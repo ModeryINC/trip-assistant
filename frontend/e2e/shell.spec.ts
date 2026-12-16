@@ -49,7 +49,12 @@ test.describe('app shell on a phone', () => {
   test('“+ Entry” says what is coming', async ({ page }) => {
     await page.goto('/trips');
     await nav(page).getByRole('button', { name: 'Nowy wpis' }).click();
-    await expect(page.getByText('Dodawanie wpisów pojawi się wkrótce.')).toBeVisible();
+    // the visible toast (a hidden live region repeats the text for screen readers)
+    await expect(
+      page
+        .getByRole('region', { name: 'Powiadomienia' })
+        .getByText('Dodawanie wpisów pojawi się wkrótce.'),
+    ).toBeVisible();
   });
 });
 
@@ -88,6 +93,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await page.setViewportSize({ width, height: 800 });
       await page.emulateMedia({ colorScheme });
       await page.goto('/trips');
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible(); // the lazy view has rendered
       const results = await new AxeBuilder({ page }).analyze();
       expect(results.violations).toEqual([]);
     });

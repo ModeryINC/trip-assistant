@@ -54,6 +54,7 @@ test.describe('settings', () => {
     for (const colorScheme of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme });
       await page.goto('/settings');
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible(); // the lazy view has rendered
       const results = await new AxeBuilder({ page }).analyze();
       expect(results.violations).toEqual([]);
     }
