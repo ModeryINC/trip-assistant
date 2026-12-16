@@ -104,6 +104,8 @@
   --color-warning: light-dark(#7a5200, #e8c170);
   --color-focus: light-dark(var(--forest-700), #e8c170);
   --color-backdrop: color-mix(in oklch, var(--forest-900) 50%, transparent);
+  --color-photo-viewer: oklch(16% 0.02 145deg);
+  --color-on-photo-viewer: #efe9da;
   --color-transparent: transparent;
   --color-current: currentcolor;
 

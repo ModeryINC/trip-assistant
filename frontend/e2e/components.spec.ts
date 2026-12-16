@@ -411,3 +411,89 @@ test.describe('tabs', () => {
     expect(results.violations).toEqual([]);
   });
 });
+
+test.describe('photo gallery', () => {
+  const openAt = async (page: import('@playwright/test').Page, name: string) => {
+    await page.goto(PAGE);
+    const thumb = page.getByRole('button', { name });
+    await thumb.click();
+    const viewer = page.getByRole('dialog', { name: 'Zdjęcia: Bieszczady 2026' });
+    await expect(viewer).toBeVisible();
+    return { thumb, viewer };
+  };
+
+  test('opens at the chosen photo and steps with the buttons', async ({ page }) => {
+    const { viewer } = await openAt(page, 'Połonina Caryńska w południe');
+    await expect(viewer.getByText('3 / 5')).toBeVisible();
+    await expect(
+      viewer.getByRole('img', { name: 'Połonina Caryńska w południe' }),
+    ).toBeInViewport();
+
+    await viewer.getByRole('button', { name: 'Następne zdjęcie' }).click();
+    await expect(viewer.getByText('4 / 5')).toBeVisible();
+    await expect(viewer.getByRole('status')).toHaveText('Zdjęcie 4 z 5');
+    await expect(viewer.getByRole('img', { name: 'Zejście do Wołosatego' })).toBeInViewport({
+      ratio: 0.9,
+    });
+  });
+
+  test('stops at the last photo and keeps focus on a working button', async ({ page }) => {
+    const { viewer } = await openAt(page, 'Zejście do Wołosatego');
+    const nextButton = viewer.getByRole('button', { name: 'Następne zdjęcie' });
+    await nextButton.focus();
+    await page.keyboard.press('Enter');
+    await expect(viewer.getByText('5 / 5')).toBeVisible();
+    await expect(nextButton).toBeDisabled();
+    await expect(viewer.getByRole('button', { name: 'Poprzednie zdjęcie' })).toBeFocused();
+  });
+
+  test('arrow keys on the photos scroll one photo', async ({ page }) => {
+    const { viewer } = await openAt(page, 'Tarnica o świcie');
+    await viewer.getByRole('group', { name: 'Zdjęcia' }).focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(viewer.getByText('2 / 5')).toBeVisible();
+  });
+
+  test.describe(() => {
+    test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+
+    test('swipes to the next photo', async ({ page, browserName }) => {
+      // eslint-disable-next-line playwright/no-skipped-test -- needs Chromium's DevTools Protocol
+      test.skip(
+        browserName !== 'chromium',
+        'touch input goes through the Chrome DevTools Protocol',
+      );
+      const { viewer } = await openAt(page, 'Tarnica o świcie');
+      const cdp = await page.context().newCDPSession(page);
+      const touch = (type: string, x: number) =>
+        cdp.send('Input.dispatchTouchEvent', {
+          type,
+          touchPoints: type === 'touchEnd' ? [] : [{ x, y: 420 }],
+        });
+      await touch('touchStart', 320);
+      for (let x = 310; x > 60; x -= 10) await touch('touchMove', x);
+      await touch('touchEnd', 60);
+      await expect(viewer.getByText('2 / 5')).toBeVisible();
+    });
+  });
+
+  test('jumps between photos instead of gliding with reduced motion', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const { viewer } = await openAt(page, 'Tarnica o świcie');
+    const trackEl = viewer.getByRole('group', { name: 'Zdjęcia' });
+    await expect(trackEl).toHaveCSS('scroll-behavior', 'auto');
+  });
+
+  test('closes with Esc back to its photo', async ({ page }) => {
+    const { thumb, viewer } = await openAt(page, 'Solinka po deszczu');
+    await page.keyboard.press('Escape');
+    await expect(viewer).toBeHidden();
+    await expect(thumb).toBeFocused();
+  });
+
+  test('has no accessibility violations when open', async ({ page }) => {
+    await openAt(page, 'Tarnica o świcie');
+    const results = await new AxeBuilder({ page }).include('dialog[open]').analyze();
+    expect(results.violations).toEqual([]);
+  });
+});

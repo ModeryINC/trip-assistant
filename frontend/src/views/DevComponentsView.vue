@@ -21,6 +21,7 @@ import BaseDialog from '@/components/BaseDialog.vue';
 import BaseTabs from '@/components/BaseTabs.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import ErrorState from '@/components/ErrorState.vue';
+import PhotoGallery from '@/components/PhotoGallery.vue';
 import BottomSheet from '@/components/BottomSheet.vue';
 import ContentCard from '@/components/ContentCard.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
@@ -73,6 +74,18 @@ const tripTabs = [
   { id: 'map', label: 'Mapa', icon: Map },
   { id: 'photos', label: 'Zdjęcia', icon: Images },
 ];
+const galleryPhotos = [
+  ['', 'Tarnica o świcie'],
+  ['-2', 'Solinka po deszczu'],
+  ['-3', 'Połonina Caryńska w południe'],
+  ['', 'Zejście do Wołosatego'],
+  ['-2', 'Zalew w Myczkowcach'],
+].map(([v, alt]) => ({
+  src: `/dev/placeholder-photo${v}.svg`,
+  alt: alt!,
+  width: 800,
+  height: 600,
+}));
 const retrying = ref(false);
 function retry() {
   retrying.value = true;
@@ -239,6 +252,11 @@ const tags = ref(['Bieszczady', 'połonina']);
       <template #map><p class="py-4">Tu będzie mapa trasy.</p></template>
       <template #photos><p class="py-4">12 zdjęć z połonin.</p></template>
     </BaseTabs>
+  </section>
+
+  <section class="grid gap-4 rounded-3xl bg-surface p-4 shadow-paper" aria-labelledby="gallery">
+    <h2 id="gallery">Galeria zdjęć</h2>
+    <PhotoGallery title="Bieszczady 2026" :photos="galleryPhotos" />
   </section>
 
   <section class="grid gap-4 rounded-3xl bg-surface p-4 shadow-paper" aria-labelledby="states">

@@ -1,0 +1,296 @@
+<script setup lang="ts">
+import { ChevronLeft, ChevronRight, X } from '@lucide/vue';
+import { nextTick, onMounted, ref, useTemplateRef } from 'vue';
+
+import IconButton from './ui/IconButton.vue';
+
+export interface Photo {
+  src: string;
+  alt: string;
+  width: number;
+  height: number;
+}
+
+/**
+ * Photo grid that opens a full-screen viewer (modern-web-guidance `carousel`, in a modal
+ * <dialog>). The track is native scrolling with mandatory snap, so swipe, trackpad and arrow
+ * keys work without script; buttons scroll one photo, the counter follows the scroll, and the
+ * settled photo is announced. Finite: the buttons stop at the ends (photos are a sequence,
+ * not a loop) and a counter replaces per-slide dots, which mean nothing at 40 photos.
+ */
+const { title, photos } = defineProps<{ title: string; photos: Photo[] }>();
+
+const viewer = useTemplateRef<HTMLDialogElement>('viewer');
+const track = useTemplateRef<HTMLElement>('track');
+const prev = useTemplateRef<InstanceType<typeof IconButton>>('prev');
+const next = useTemplateRef<InstanceType<typeof IconButton>>('next');
+const current = ref(0);
+const announcement = ref('');
+let settled = -1;
+
+const nearest = () => {
+  const el = track.value!;
+  return Math.round(el.scrollLeft / Math.max(el.clientWidth, 1));
+};
+
+async function open(index: number) {
+  current.value = index;
+  settled = index;
+  announcement.value = '';
+  viewer.value!.showModal();
+  await nextTick();
+  const el = track.value!;
+  el.scrollTo({ left: index * el.clientWidth, behavior: 'instant' });
+}
+
+function go(step: -1 | 1) {
+  const target = Math.min(Math.max(current.value + step, 0), photos.length - 1);
+  current.value = target; // the counter moves when the user decides, not when the photo arrives
+  // The button that just reached an end disables and would drop focus: hand it to the other one.
+  const prevEl = prev.value?.$el as HTMLButtonElement | undefined;
+  const nextEl = next.value?.$el as HTMLButtonElement | undefined;
+  if (target === 0 && document.activeElement === prevEl) nextEl?.focus();
+  if (target === photos.length - 1 && document.activeElement === nextEl) prevEl?.focus();
+  const el = track.value!;
+  el.scrollTo({ left: target * el.clientWidth, behavior: 'auto' }); // smooth unless reduced motion
+}
+
+let frame = 0;
+function onScroll() {
+  cancelAnimationFrame(frame);
+  frame = requestAnimationFrame(() => (current.value = nearest()));
+}
+
+/** After scrolling settles: announce a photo the user moved to. */
+function onSettled() {
+  const index = nearest();
+  current.value = index;
+  if (index !== settled) announcement.value = `Zdjęcie ${index + 1} z ${photos.length}`;
+  settled = index;
+}
+
+onMounted(() => {
+  const el = track.value!;
+  if ('onscrollend' in window) el.addEventListener('scrollend', onSettled);
+  else {
+    let timer: ReturnType<typeof setTimeout>;
+    el.addEventListener('scroll', () => {
+      clearTimeout(timer);
+      timer = setTimeout(onSettled, 150);
+    });
+  }
+});
+</script>
+
+<template>
+  <ul class="photos" :aria-label="`Zdjęcia: ${title}`">
+    <li v-for="(photo, index) in photos" :key="photo.src">
+      <button type="button" class="photos__thumb" :aria-label="photo.alt" @click="open(index)">
+        <img
+          :src="photo.src"
+          alt=""
+          :width="photo.width"
+          :height="photo.height"
+          loading="lazy"
+          decoding="async"
+        />
+      </button>
+    </li>
+  </ul>
+
+  <dialog ref="viewer" class="viewer" :aria-label="`Zdjęcia: ${title}`">
+    <div class="viewer__bar">
+      <p class="viewer__count" aria-hidden="true">{{ current + 1 }} / {{ photos.length }}</p>
+      <IconButton label="Zamknij" :icon="X" class="viewer__button" @click="viewer?.close()" />
+    </div>
+    <!-- Previous/next come before the track in the DOM, as the carousel guide asks. -->
+    <IconButton
+      ref="prev"
+      label="Poprzednie zdjęcie"
+      :icon="ChevronLeft"
+      class="viewer__button viewer__prev"
+      :disabled="current === 0"
+      @click="go(-1)"
+    />
+    <IconButton
+      ref="next"
+      label="Następne zdjęcie"
+      :icon="ChevronRight"
+      class="viewer__button viewer__next"
+      :disabled="current === photos.length - 1"
+      @click="go(1)"
+    />
+    <div
+      ref="track"
+      class="viewer__track"
+      tabindex="0"
+      role="group"
+      aria-label="Zdjęcia"
+      @scroll.passive="onScroll"
+    >
+      <div
+        v-for="(photo, index) in photos"
+        :key="photo.src"
+        class="viewer__slide"
+        role="group"
+        aria-roledescription="zdjęcie"
+        :aria-label="`${index + 1} z ${photos.length}`"
+      >
+        <img
+          :src="photo.src"
+          :alt="photo.alt"
+          :width="photo.width"
+          :height="photo.height"
+          loading="lazy"
+          decoding="async"
+        />
+        <p class="viewer__caption" aria-hidden="true">{{ photo.alt }}</p>
+      </div>
+    </div>
+    <p class="visually-hidden" role="status">{{ announcement }}</p>
+  </dialog>
+</template>
+
+<style scoped>
+.photos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(8rem, 30%), 1fr));
+  gap: var(--space-2);
+  padding: 0;
+  list-style: none;
+}
+
+.photos__thumb {
+  display: block;
+  inline-size: 100%;
+  padding: 0;
+  cursor: zoom-in;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-md);
+
+  img {
+    inline-size: 100%;
+    block-size: auto;
+    aspect-ratio: 1;
+    object-fit: cover;
+    border-radius: inherit;
+  }
+}
+
+/* Full screen, dark whatever the theme: photos read best on near-black. */
+.viewer {
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  max-inline-size: none;
+  max-block-size: none;
+  padding: 0;
+  margin: 0;
+  color: var(--color-on-photo-viewer);
+  background: var(--color-photo-viewer);
+  border: 0;
+
+  &:modal {
+    overscroll-behavior: contain;
+  }
+
+  &[open] {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  &::backdrop {
+    overflow: hidden;
+    overscroll-behavior: contain;
+    background: var(--color-photo-viewer);
+  }
+}
+
+.viewer__bar {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-2) var(--space-2) 0 var(--space-4);
+}
+
+.viewer__count {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Light on dark, on a scrim so the arrows stay visible over a bright photo. */
+.viewer .viewer__button {
+  color: var(--color-on-photo-viewer);
+  background: color-mix(in oklch, var(--color-photo-viewer) 60%, transparent);
+  border-radius: var(--radius-full);
+
+  &:disabled {
+    opacity: 0.4;
+  }
+}
+
+.viewer__prev,
+.viewer__next {
+  z-index: 1;
+  grid-row: 2;
+  align-self: center;
+}
+
+.viewer__prev {
+  grid-column: 1;
+  margin-inline-start: var(--space-2);
+}
+
+.viewer__next {
+  grid-column: 3;
+  margin-inline-end: var(--space-2);
+}
+
+.viewer__track {
+  display: flex;
+  grid-area: 2 / 1 / 3 / -1;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  touch-action: manipulation;
+  scroll-snap-type: x mandatory;
+
+  &:focus-visible {
+    outline-offset: calc(-1 * var(--focus-ring-width));
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .viewer__track {
+    scroll-behavior: smooth;
+  }
+}
+
+.viewer__slide {
+  display: grid;
+  flex: 0 0 100%;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: var(--space-2);
+  place-items: center;
+  padding: var(--space-4) var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom));
+  margin: 0;
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+
+  img {
+    max-inline-size: 100%;
+    max-block-size: 100%;
+    inline-size: auto;
+    block-size: auto;
+    object-fit: contain;
+  }
+
+  .viewer__caption {
+    font-size: var(--text-sm);
+    line-height: var(--text-sm--line-height);
+    text-align: center;
+  }
+}
+</style>
