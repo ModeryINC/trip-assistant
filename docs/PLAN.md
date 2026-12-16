@@ -1,0 +1,190 @@
+# Trip Assistant — plan budowy
+
+Legenda: [ ] do zrobienia · [~] w toku · [x] gotowe (hash commita) · [!] zablokowane (patrz *Problemy*)
+Gałęzie: każda sekcja ma własną gałąź `feature/<nr>-<slug>` / `chore/<slug>` (zgodnie z celem 1 projektu); nigdy commit do `main`; merge przez PR po akceptacji użytkownika.
+Źródło zakresu: `DESIGN.md`. Ściągawka platformy: `docs/web-platform.md`. Ostatnia aktualizacja: 2026-12-16.
+
+Struktura repozytorium: `frontend/` (Vue 3 + Vite + TS), `backend/` (FastAPI), `scripts/` (kontrole webcraft), `docs/`, `.github/workflows/`.
+
+## Mapa celów projektu → sekcje planu
+
+| Cel | Zakres | Sekcje |
+|---|---|---|
+| 1. Gałęzie feature/*, wczesna integracja backend–frontend, testy, Code Review | fundamenty i pierwszy pionowy przepływ (logowanie → wyprawa) | 1–5 |
+| 2. Pierwsze wdrożenie produkcyjne, CI | offline, wyprawy, dziennik, mapa → GitHub Pages + Render | 6–10 |
+| 3. Równoległe zaawansowane funkcje, testy jednostkowe i integracyjne | GPX, społeczność, AI, analityka (gałęzie równoległe) | 11–14 |
+| 4. Agentic Coding, weryfikacja kodu, dług techniczny | przegląd, uproszczenia, audyt | 15 |
+| 5. Odbiór: demo na smartfonach, metryki, ryzyko | finisz, metryki, raport ryzyka | 16 |
+
+## 0. Przygotowanie
+- [x] 0.1 Wywiad etapowy, brief potwierdzony: DESIGN.md §1 (08742e7)
+- [x] 0.2 Ściągawka platformy: docs/web-platform.md (2de495b)
+- [x] 0.3 DESIGN.md + design-preview zaakceptowane (08742e7)
+- [x] 0.4 Plan zadań zaakceptowany: docs/PLAN.md (ten commit)
+
+## 1. Narzędzia · gałąź `chore/setup`
+- [ ] 1.1 Szkielet frontendu: `npm create vue@latest` (TS strict, Router, Pinia, Vitest, Playwright, ESLint, Prettier) w `frontend/`
+  - Gotowe gdy: `npm run dev` działa, `npm run build` przechodzi, `noUnusedLocals`/`noUnusedParameters` włączone
+- [ ] 1.2 Tailwind v4 (`@tailwindcss/vite`), `@theme` mapujący zmienne z `variables.css`; `prettier-plugin-tailwindcss`
+  - Biblioteki: tailwindcss v4 (wybór użytkownika); sprawdzić aktualną instalację (`npm view tailwindcss`)
+- [ ] 1.3 Lintery: ESLint flat (typescript-eslint, eslint-plugin-vue, eslint-plugin-vuejs-accessibility), Stylelint (`assets/stylelint.config.mjs` + postcss-html), Prettier (`assets/.prettierrc.json`), knip jako `check:unused`
+- [ ] 1.4 Skopiować skrypty webcraft do `scripts/`; **naprawić warunek CLI** (`import.meta.url === file://…` nie działa na Windows → `pathToFileURL(process.argv[1]).href`) w check-grid, check-css-vars, check-structure, spring-easing (patrz Problemy #1)
+  - Testy: każdy skrypt wypisuje wynik na Windows i Linux (CI)
+- [ ] 1.5 `frontend/src/styles/variables.css` (wszystkie tokeny z DESIGN.md §3, kolory przez `light-dark()`, liczby bez `light-dark()`) + `index.css` (`@layer`, reset, typografia, `:focus-visible` 2px/4px, reduced motion, `.visually-hidden`, skip link, ziarno papieru, mapowanie `<meta color-scheme>` przez `:has()`)
+  - Testy: test jednostkowy par kontrastu (≥ 4.5 tekst, ≥ 3 UI) dla obu motywów; `check:vars`, `check:grid` czyste
+- [ ] 1.6 Fonty self-hosted: Fraunces 500/600 + Source Sans 3 400/600, WOFF2 subset latin + latin-ext; potwierdzić licencję OFL i polskie znaki; preload 2 plików; `font-size-adjust: from-font`
+  - Gotowe gdy: brak żądań do Google Fonts, „zażółć gęślą jaźń” renderuje się poprawnie
+- [ ] 1.7 Testy: Vitest + @testing-library/vue + vitest-axe; Playwright (chromium, firefox, webkit) + @axe-core/playwright; po jednym teście dymnym
+- [ ] 1.8 Szkielet backendu w `backend/`: FastAPI, uv lub pip-tools (do wyboru wg kryteriów), ruff + mypy, pytest + httpx; `GET /api/health`
+  - Testy: pytest health 200, ruff i mypy czyste
+- [ ] 1.9 Skrypty npm: `format`, `lint`, `typecheck`, `test`, `test:e2e`, `check:grid`, `check:vars`, `check:structure`, `check:unused`, `check:radius`, `check:responsive`, `check`; analogicznie `make check`/skrypt dla backendu
+- [ ] 1.10 CI GitHub Actions: workflow PR (frontend check + unit, backend ruff/mypy/pytest, e2e chromium) — szybki feedback dla Code Review
+  - Gotowe gdy: workflow zielony na PR z gałęzi `chore/setup`
+- [ ] 1.11 `README.md`: uruchomienie lokalne, zmienne środowiskowe (`.env.example` bez sekretów), konwencje gałęzi i commitów
+
+## 2. Rdzeń backendu · gałąź `feature/2-backend-core`
+- [ ] 2.1 Konfiguracja (pydantic-settings): `DATABASE_URL`, `JWT_SECRET`, `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `CORS_ORIGINS`; brak sekretów w repo
+  - Testy: brak wymaganej zmiennej → czytelny błąd startu
+- [ ] 2.2 SQLAlchemy 2 + Alembic; Postgres w Supabase, SQLite/Postgres w testach; modele: User, Trip (visibility: private/link/public, share_token, status: active/finished), Entry (lat, lng, accuracy, altitude, weather, tags, taken_at, client_id do idempotencji), Photo, GpxTrack, Like, Report
+  - Testy: migracje up/down, ograniczenia (FK, unikalne share_token, client_id)
+- [ ] 2.3 Auth: rejestracja/logowanie e-mail + hasło (argon2), access JWT (15 min) w odpowiedzi, refresh JWT (30 dni) w httpOnly Secure SameSite cookie z rotacją, `/auth/refresh`, `/auth/logout`, `/me`
+  - Testy: pełny cykl, wygasły/podrobiony token, rotacja refresh, brute-force limit, hasło nigdy w odpowiedzi/logu
+  - Uwaga: frontend na GitHub Pages i backend na Render to różne domeny → cookie `SameSite=None; Secure` + CORS z credentials (zweryfikować w 10.x)
+- [ ] 2.4 CRUD wypraw i wpisów z autoryzacją właściciela; paginacja; endpoint wsadowy sync (`POST /sync` z listą operacji, idempotentny po `client_id`)
+  - Testy integracyjne: cudza wyprawa → 404, powtórzona operacja sync nie duplikuje
+- [ ] 2.5 Storage zdjęć: upload do Supabase Storage (kompresja/limit rozmiaru po stronie klienta i serwera), podpisane URL-e dla prywatnych, publiczne dla wypraw publicznych
+  - Testy: walidacja typu MIME/rozmiaru, brak dostępu do cudzych zdjęć (storage mockowany w testach)
+- [ ] 2.6 Diagnostyka: `GET /api/health` (DB, storage, wersja, commit), logowanie błędów strukturalne
+- [ ] 2.7 Kontrakt API: OpenAPI eksportowany do `frontend/src/services/api/schema.d.ts` (openapi-typescript — do oceny) i sprawdzany w CI
+
+## 3. Prymitywy UI · gałąź `feature/3-primitives`
+Każde zadanie: pętla komponentu (testy najpierw, axe, reduced motion, check:grid/vars/radius, przegląd ruchu, UX, a11y).
+- [ ] 3.1 Icon (lucide-vue-next po ocenie kryteriów): dekoracyjna domyślnie, etykieta opcjonalna, rozmiary 16/20/24, stroke 1.75
+- [ ] 3.2 Button: primary (accent) / secondary / ghost / danger × sm 40 / md 48; loading (`aria-busy`), disabled; press 0.97 → spring-subtle
+  - Testy: rola i nazwa, klawiatura, ≥ 44px (md 48), loading blokuje podwójne wysłanie, tokeny ruchu, reduced motion
+- [ ] 3.3 IconButton + MorphIcon (menu ↔ x, plus ↔ check; `assets/morph-path.ts` lub CSS jak w podglądzie)
+- [ ] 3.4 FormField + Input + Textarea (`field-sizing: content` + fallback) + Select: etykieta, podpowiedź nad polem, błąd po interakcji (`:user-invalid` + `aria-describedby` tylko gdy niepoprawne)
+  - Platforma: web-platform.md → Forms
+- [ ] 3.5 Checkbox / Switch (accent-color = secondary; test Safari w obu motywach)
+- [ ] 3.6 Tag/Chip, Badge (stany sync: zsynchronizowano / czeka / offline), Avatar
+- [ ] 3.7 Spinner, Skeleton
+- [ ] 3.8 Toast (popover, `role="status"`/`aria-live`, auto-hide z pauzą na hover/focus)
+- [ ] 3.9 Strona `/dev/components` (tylko w dev) z wszystkimi stanami do check:radius i responsive-check
+- [ ] 3.10 Checkpoint: zrzut ekranu prymitywów dla użytkownika
+
+## 4. Komponenty złożone · gałąź `feature/4-composites`
+- [ ] 4.1 Card (wyprawa / wpis): zdjęcie 4 + padding 16 = 20; `@container` poziomo ≥ 30rem; cała karta klikalna przez jeden link (bez zagnieżdżonych akcji)
+- [ ] 4.2 Dialog: `<dialog>` + `showModal()`, `aria-labelledby`, autofocus, blokada przewijania przez `overscroll-behavior`, wejście/wyjście `@starting-style` + `allow-discrete` + `overlay`
+- [ ] 4.3 BottomSheet: `<dialog>` + scroll-snap (zamknięty / peek / pełny), swipe w dół zamyka, przycisk Zamknij, `env(safe-area-inset-bottom)`; na desktopie wariant panelu bocznego
+  - Testy: gest dotykowy (Playwright touch) + alternatywa przyciskiem, Esc, fokus wraca do wywołującego, reduced motion
+  - Platforma: modern-web-guidance `navigation-drawer` (scroll-snap + IntersectionObserver)
+- [ ] 4.4 Drawer „Więcej” (ten sam mechanizm od dołu) + Menu (popover) z obsługą klawiatury
+- [ ] 4.5 Tabs (oś czasu / mapa / zdjęcia w widoku wyprawy na mobile)
+- [ ] 4.6 EmptyState (szkic kompasu SVG `[PLACEHOLDER]`), ErrorState z akcją ponowienia
+- [ ] 4.7 PhotoGallery: pełny ekran, scroll-snap swipe + przyciski, licznik „3 / 12”, lazy zdjęcia
+- [ ] 4.8 Checkpoint: zrzuty mobile/desktop dla użytkownika
+
+## 5. Szkielet aplikacji i logowanie · gałąź `feature/5-shell-auth`
+- [ ] 5.1 vue-i18n: PL (domyślny) + EN, wykrywanie z `navigator.language`, przełącznik w Ustawieniach, `lang` na `<html>`; formaty dat/liczb przez `Intl`
+  - Testy: brak brakujących kluczy (test porównujący słowniki)
+- [ ] 5.2 Store `preferences` + motyw 3-stanowy (System/Jasny/Ciemny) wg modern-web-guidance `dark-mode-toggle` (inline skrypt przy `<meta>`, `storage` event)
+- [ ] 5.3 AppShell: sidebar ≥ 64rem, dolny pasek < 64rem (Wyprawy · Mapa · + Wpis · Odkrywaj · Więcej), jedna lista destynacji, `aria-current`, skip link, safe area
+  - Testy: przełączenie układu na 360 i 1280, klawiatura, cele ≥ 44px; responsive-check
+- [ ] 5.4 Router: lazy widoki, guardy auth, View Transitions w hooku routera (feature check, fokus na `<h1 tabindex="-1">` po `finished`, wyłączone przy reduced motion); historia: hash lub `404.html` fallback dla GitHub Pages (decyzja w zadaniu)
+- [ ] 5.5 Klient API: fetch wrapper, access token w pamięci, automatyczny refresh przy 401 (jedno odświeżenie naraz), typy z 2.7
+  - Testy: równoległe 401 → jeden refresh; wylogowanie przy nieudanym refresh
+- [ ] 5.6 Widoki Logowanie / Rejestracja (autocomplete `email`, `current-password`, `new-password`), błędy serwera, link do polityki prywatności
+- [ ] 5.7 Polityka prywatności (treść `[PLACEHOLDER]`), 404
+- [ ] 5.8 E2E: rejestracja → logowanie → pusty dashboard → wylogowanie (backend lokalnie w CI)
+
+## 6. Rdzeń offline · gałąź `feature/6-offline`
+- [ ] 6.1 Warstwa IndexedDB (ocena: `idb` vs Dexie vs własny cienki wrapper — kryteria: rozmiar, typy, migracje schematu): stores `trips`, `entries`, `photos` (Blob), `drafts`, `queue`
+  - Testy: fake-indexeddb w Vitest; migracja wersji schematu
+- [ ] 6.2 Kolejka synchronizacji: operacje z `client_id`, ponawianie z backoffem, wysyłka przy `online`/starcie/ręcznie, konflikt = ostatni zapis wygrywa (zapisane w DESIGN.md)
+- [ ] 6.3 Store `sync` + SyncStatus (licznik niezsynchronizowanych, przycisk „Synchronizuj”, stan offline)
+- [ ] 6.4 PWA: vite-plugin-pwa (ocena kryteriów), manifest (nazwa, ikony `[PLACEHOLDER]`, `theme_color` forest-900, `display: standalone`), precache shell, runtime cache kafelków OSM z limitem (zgodnie z polityką OSM), strona offline
+  - Testy e2e: aplikacja ładuje się offline po pierwszej wizycie
+- [ ] 6.5 Wybudzanie backendu Render: ping `/health` przy starcie aplikacji, stan „Łączenie z serwerem…” bez blokowania pracy offline
+
+## 7. Wyprawy i dashboard · gałąź `feature/7-trips`
+- [ ] 7.1 Store `trips` (offline-first) + API
+- [ ] 7.2 Formularz nowej/edycji wyprawy (nazwa, daty, opis, okładka, widoczność); CTA „Nowa wyprawa” = akcent dashboardu
+- [ ] 7.3 Dashboard: „Kontynuuj aktywną wyprawę” (Zeigarnik), ostatnie wyprawy, 4 szybkie statystyki, pusty stan; LCP okładka `fetchpriority="high"`
+- [ ] 7.4 Lista wypraw (filtr: aktywne / zakończone), usuwanie z potwierdzeniem (Dialog, autofocus na Anuluj)
+- [ ] 7.5 E2E: utworzenie wyprawy offline → pojawia się na liście → synchronizuje się po powrocie sieci
+
+## 8. Dziennik terenowy · gałąź `feature/8-journal`
+- [ ] 8.1 Usługa geolokalizacji: `getCurrentPosition` (wysoka dokładność, timeout), dokładność ±m, obsługa odmowy uprawnień, prośba tylko po akcji użytkownika
+- [ ] 8.2 Backend: pogoda + wysokość terenu z Open-Meteo (zweryfikować warunki licencji i limity), cache, uzupełnianie po sync dla wpisów offline
+- [ ] 8.3 EntryForm w BottomSheet: tytuł, treść, zdjęcia (aparat `capture`, kompresja Canvas/`createImageBitmap` przed zapisem), tagi (zwinięte), korekta pozycji pinezką (zwinięta); CTA „Dodaj wpis” = akcent widoku wyprawy
+  - Testy: autozapis szkicu co zmianę (debounce), wznowienie szkicu, walidacja, działanie offline
+- [ ] 8.4 Widok wyprawy: oś czasu (Timeline, grupowanie po dniach), lista zdjęć, przejście do wpisu
+- [ ] 8.5 Widok wpisu: treść, galeria, metadane (czas · miejsce · wysokość · pogoda), edycja/usuwanie
+- [ ] 8.6 Opcjonalnie Screen Wake Lock przy dodawaniu wpisu (feature detect)
+- [ ] 8.7 E2E: dodanie wpisu z GPS (emulowana geolokalizacja) i zdjęciem → widoczny na osi czasu → zsynchronizowany
+
+## 9. Mapa · gałąź `feature/9-map`
+- [ ] 9.1 MapView (Leaflet ładowany leniwie, kafelki OSM z atrybucją, style Leaflet nadpisane tokenami), kontrolki ≥ 44px, alternatywa listowa dla czytników ekranu
+- [ ] 9.2 Pinezki wpisów (copper z obwódką), klastrowanie przy wielu punktach (ocena biblioteki lub własne proste), animacja „siadania” ease-spring
+- [ ] 9.3 PointSheet: szczegóły punktu w BottomSheet (mobile) / panelu (desktop)
+- [ ] 9.4 Widok wyprawy na desktopie: oś czasu + mapa obok; mapa globalna `/map` ze wszystkimi wyprawami
+- [ ] 9.5 Korekta pozycji wpisu przeciąganiem pinezki + alternatywa: pola współrzędnych
+- [ ] 9.6 E2E: kliknięcie pinezki otwiera arkusz z właściwym wpisem; klawiatura dociera do punktów
+
+## 10. Pierwsze wdrożenie · gałąź `chore/deploy`
+- [ ] 10.1 Supabase: projekt, baza, bucket zdjęć, polityki; migracje Alembic na produkcji (sekrety tylko w panelach usług — wykonuje użytkownik)
+- [ ] 10.2 Render: Dockerfile/`render.yaml`, zmienne środowiskowe, health check
+- [ ] 10.3 GitHub Pages: workflow deploy z `main`, `base` Vite, fallback SPA, `VITE_API_URL`
+- [ ] 10.4 Cross-origin: CORS + cookie refresh `SameSite=None; Secure` działa między domenami (Safari iOS!) — jeśli nie, plan B (refresh token w pamięci + krótka sesja) z decyzją użytkownika
+- [ ] 10.5 CI: e2e w 3 silnikach na PR, deploy po merge; smoke test produkcji (health + logowanie)
+- [ ] 10.6 Release v0.1 (MVP) — tag, notatki wydania; demo na telefonie
+
+## 11. GPX i profil wysokości · gałąź `feature/11-gpx`
+- [ ] 11.1 Parser GPX (najpierw `DOMParser`; biblioteka tylko gdy nie wystarczy) w Web Workerze dla dużych plików; uproszczenie trasy do wyświetlania
+  - Testy: pliki przykładowe (trk, rte, wpt, bez wysokości, uszkodzony)
+- [ ] 11.2 Import GPX do wyprawy (frontend + backend), trasa forest-600 na mapie, dystans i przewyższenia
+- [ ] 11.3 ElevationProfile: własny SVG (lazy), kursor zsynchronizowany z mapą, opis tekstowy dla czytników ekranu
+- [ ] 11.4 Eksport GPX wyprawy (trasa + wpisy jako waypointy)
+
+## 12. Społeczność · gałąź `feature/12-community`
+- [ ] 12.1 Widoczność wyprawy (prywatna / link / publiczna) + link udostępniania (Web Share z fallbackiem: kopiowanie do schowka)
+- [ ] 12.2 Publiczny widok wyprawy dla niezalogowanych (tylko odczyt)
+- [ ] 12.3 Odkrywaj: feed publicznych wypraw (paginacja), karta z autorem
+- [ ] 12.4 Profile (własny/publiczny): awatar, opis, wyprawy publiczne
+- [ ] 12.5 Polubienia (optymistyczne UI, idempotentne API)
+- [ ] 12.6 Testy integracyjne uprawnień: prywatne nigdy w feedzie ani przez zgadywanie ID
+
+## 13. Asystent AI i eksport · gałąź `feature/13-ai-report`
+- [ ] 13.1 Ekran „Wyprawa zakończona” (peak-end): statystyki, trasa rysowana ease-spring, CTA „Generuj relację”
+- [ ] 13.2 Backend: abstrakcja dostawcy AI + Gemini (`GEMINI_MODEL` w konfiguracji; SDK zweryfikować `pip index`/dokumentacja), prompt z wpisów i statystyk, język PL/EN, limit wywołań na użytkownika, streaming postępu
+  - Testy: dostawca mockowany, limit, błąd dostawcy → czytelny komunikat
+- [ ] 13.3 Widok relacji: postęp generowania, edytor szkicu (autozapis, wznowienie — Zeigarnik), regeneracja sekcji
+- [ ] 13.4 Eksport jednego pliku HTML: zdjęcia base64 (zmniejszone), trasa jako statyczny SVG, style inline, bez zewnętrznych zasobów; pobranie przez `download`
+  - Testy: plik otwiera się offline, waliduje się, rozmiar w rozsądnym limicie
+
+## 14. Analityka i diagnostyka · gałąź `feature/14-analytics`
+- [ ] 14.1 Analityka: dystans, przewyższenia, liczba wypraw/wpisów, aktywność w czasie (własne SVG; dataviz wg skilla `dataviz`), tabela jako alternatywa
+- [ ] 14.2 Diagnostyka: wersja frontu i backendu, health, online/offline, kolejka sync, uprawnienia (Permissions API), zajętość (`navigator.storage.estimate()`), przycisk „Wyczyść dane lokalne” z potwierdzeniem
+- [ ] 14.3 Ustawienia: motyw, język, jednostki
+
+## 15. Agentic Coding i dług techniczny · gałąź `chore/debt`
+- [ ] 15.1 Przegląd kodu wygenerowanego przez agenta: `/code-review`, `simplify`, `security-review`; lista ustaleń w `docs/REVIEW.md`
+- [ ] 15.2 knip / nieużywany kod, duplikaty, zależności do usunięcia
+- [ ] 15.3 Pokrycie testami: cel ≥ 80% logiki (stores, services, backend services); brakujące testy integracyjne
+- [ ] 15.4 Aktualizacja DESIGN.md (changelog) i web-platform.md
+
+## 16. Finisz i odbiór · gałąź `chore/finish`
+- [ ] 16.1 `npm run check` + backend check + e2e (chromium, firefox, webkit) zielone
+- [ ] 16.2 check:radius i responsive-check (360–1440, jasny/ciemny) na każdym widoku, zrzuty przejrzane, axe 0 naruszeń, ręczny przegląd a11y (klawiatura, VoiceOver/TalkBack)
+- [ ] 16.3 `scripts/audit.mjs` czysty
+- [ ] 16.4 Lighthouse / Core Web Vitals na produkcji (LCP < 2.5 s 4G, CLS < 0.1, INP < 200 ms, JS początkowy ≤ 200 KB gzip)
+- [ ] 16.5 Test na prawdziwych smartfonach (iOS Safari + Android Chrome): instalacja PWA, GPS, aparat, offline w terenie
+- [ ] 16.6 `docs/METRICS.md`: metryki projektu (commity, PR, testy, pokrycie, wyniki Lighthouse, czas CI) i `docs/RISKS.md`: rejestr ryzyk (usypianie Render, limity Supabase/Gemini/Open-Meteo, cookie cross-site w Safari, GPS w PWA) z działaniami
+- [ ] 16.7 Scenariusz demo na żywo (z wybudzeniem backendu), końcowe zrzuty (desktop, mobile, ciemny)
+
+## Problemy
+| # | Data | Zadanie | Problem | Rozwiązanie / nowe zadania |
+|---|---|---|---|---|
+| 1 | 2026-12-16 | 0.3 | Skrypty webcraft (spring-easing, check-grid, check-css-vars, check-structure) nic nie wypisują na Windows: warunek `import.meta.url === file://${argv[1]}` | Uruchamiane z poprawioną kopią; trwała poprawka w 1.4 |
+| 2 | 2026-12-16 | 0.3 | `light-dark()` przyjmuje tylko kolory — krycie ziarna jako `light-dark(0.06, 0.04)` było nieważne | Token liczbowy `--grain-opacity: 0.08` + `mix-blend-mode: multiply`; reguła zapisana w 1.5 |
+| 3 | 2026-12-16 | 0.3 | Playwright w piaskownicy: `spawn UNKNOWN` przy uruchamianiu przeglądarki | Kontrole przeglądarkowe uruchamiane poza piaskownicą; w CI bez problemu |
