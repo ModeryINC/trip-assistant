@@ -109,6 +109,7 @@ export function checkMarkup(text, file) {
   for (const m of text.matchAll(/<button\b([^>]*)>([\s\S]*?)<\/button>/gi)) {
     const [, attrs, inner] = m;
     const visibleText = inner
+      .replace(/<slot\b[^>]*>/gi, 'slot') // Vue/Svelte/Astro: the slot supplies the name
       .replace(/<svg[\s\S]*?<\/svg>/gi, '')
       .replace(/<[^>]+>/g, '')
       .replace(/\{[^}]*\}/g, 'x')

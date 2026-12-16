@@ -7,5 +7,13 @@
   "categories": {
     "correctness": "error"
   },
-  "ignorePatterns": ["scripts/*.mjs"]
+  "ignorePatterns": ["scripts/*.mjs"],
+  "rules": {
+    "vitest/expect-expect": [
+      "error",
+      {
+        "assertFunctionNames": ["expect", "expectNoAxeViolations"]
+      }
+    ]
+  }
 }

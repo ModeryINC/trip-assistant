@@ -1,5 +1,8 @@
 // @vitest-environment node
 import { execFileSync } from 'node:child_process';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
@@ -27,5 +30,16 @@ describe('webcraft check scripts run as CLIs on every OS', () => {
     expect(run('check-structure.mjs', projectRoot)).not.toMatch(
       /css-variables-file|css-index-file/,
     );
+  });
+
+  it('check-structure accepts a Vue button named by its <slot /> and flags an empty one', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'structure-'));
+    writeFileSync(join(dir, 'Named.vue'), '<template><button><slot /></button></template>\n');
+    writeFileSync(join(dir, 'Empty.vue'), '<template><button><svg></svg></button></template>\n');
+
+    const report = run('check-structure.mjs', dir);
+
+    expect(report).toMatch(/Empty\.vue.*button-name/);
+    expect(report).not.toMatch(/Named\.vue.*button-name/);
   });
 });

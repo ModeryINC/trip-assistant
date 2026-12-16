@@ -64,18 +64,21 @@ Struktura repozytorium: `frontend/` (Vue 3 + Vite + TS), `backend/` (FastAPI), `
 
 ## 3. Prymitywy UI · gałąź `feature/3-primitives`
 Każde zadanie: pętla komponentu (testy najpierw, axe, reduced motion, check:grid/vars/radius, przegląd ruchu, UX, a11y).
-- [ ] 3.1 Icon (lucide-vue-next po ocenie kryteriów): dekoracyjna domyślnie, etykieta opcjonalna, rozmiary 16/20/24, stroke 1.75
-- [ ] 3.2 Button: primary (accent) / secondary / ghost / danger × sm 40 / md 48; loading (`aria-busy`), disabled; press 0.97 → spring-subtle
+- [x] 3.1 Icon (`@lucide/vue`; lucide-vue-next jest przestarzały): dekoracyjna domyślnie, etykieta opcjonalna, rozmiary 16/20/24, stroke 1.75 (1d944fb)
+- [x] 3.2 Button: primary (accent) / secondary / ghost / danger × sm 40 / md 48; loading (`aria-busy`), disabled; press 0.97 → spring-subtle (1d944fb)
+  - Zmiana: sm ma 44 px (nie 40), żeby każdy cel dotyku miał ≥ 44 px
   - Testy: rola i nazwa, klawiatura, ≥ 44px (md 48), loading blokuje podwójne wysłanie, tokeny ruchu, reduced motion
-- [ ] 3.3 IconButton + MorphIcon (menu ↔ x, plus ↔ check; `assets/morph-path.ts` lub CSS jak w podglądzie)
-- [ ] 3.4 FormField + Input + Textarea (`field-sizing: content` + fallback) + Select: etykieta, podpowiedź nad polem, błąd po interakcji (`:user-invalid` + `aria-describedby` tylko gdy niepoprawne)
+- [x] 3.3 IconButton + MorphIcon (menu ↔ x, plus ↔ check; `assets/morph-path.ts` lub CSS jak w podglądzie) (307202f)
+- [x] 3.4 FormField + Input + Textarea (`field-sizing: content` + fallback) + Select: etykieta, podpowiedź nad polem, błąd po interakcji (`:user-invalid` + `aria-describedby` tylko gdy niepoprawne) (938792a)
   - Platforma: web-platform.md → Forms
-- [ ] 3.5 Checkbox / Switch (accent-color = secondary; test Safari w obu motywach)
-- [ ] 3.6 Tag/Chip, Badge (stany sync: zsynchronizowano / czeka / offline), Avatar
-- [ ] 3.7 Spinner, Skeleton
-- [ ] 3.8 Toast (popover, `role="status"`/`aria-live`, auto-hide z pauzą na hover/focus)
-- [ ] 3.9 Strona `/dev/components` (tylko w dev) z wszystkimi stanami do check:radius i responsive-check
-- [ ] 3.10 Checkpoint: zrzut ekranu prymitywów dla użytkownika
+- [x] 3.5 Checkbox / Switch (accent-color = secondary; test Safari w obu motywach) (adfb046)
+- [x] 3.6 Tag/Chip, Badge (stany sync: zsynchronizowano / czeka / offline), Avatar (d38cd73)
+- [x] 3.7 Spinner, Skeleton (967980e)
+- [x] 3.8 Toast (popover, `role="status"`/`aria-live`, auto-hide z pauzą na hover/focus) (967980e)
+  - Wg modern-web-guidance: `popover="manual"` + region „Powiadomienia”, `ariaNotify()` lub live region od startu, błędy bez auto-ukrywania, fokus przechodzi na następny toast
+  - [ ] 3.8a Bez toastów, gdy otwarty jest modal (powód: zależy od Dialogu, zrobić w 4.2)
+- [x] 3.9 Strona `/dev/components` (tylko w dev) z wszystkimi stanami do check:radius i responsive-check (d90ec2c)
+- [x] 3.10 Checkpoint: zrzut ekranu prymitywów dla użytkownika (d90ec2c)
 
 ## 4. Komponenty złożone · gałąź `feature/4-composites`
 - [ ] 4.1 Card (wyprawa / wpis): zdjęcie 4 + padding 16 = 20; `@container` poziomo ≥ 30rem; cała karta klikalna przez jeden link (bez zagnieżdżonych akcji)

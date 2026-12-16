@@ -24,6 +24,7 @@ export default defineConfig({
   ],
   webServer: {
     command: `npm run build-only && npm run preview -- --port ${port} --strictPort`,
+    env: { VITE_DEV_COMPONENTS: 'true' },
     port,
     reuseExistingServer: !process.env.CI,
   },
