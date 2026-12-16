@@ -28,6 +28,8 @@ export default defineConfig({
   plugins: [vue(), tailwindcss(), vueDevTools(), spaFallback()],
   // dev: the FastAPI backend on its default port, same origin as far as the browser knows
   server: { proxy: { '/api': 'http://localhost:8000' } },
+  // integration e2e: the production build in front of the real backend (playwright.integration.config.ts)
+  preview: { proxy: { '/api': 'http://localhost:8000' } },
   // vue-i18n feature flags: Composition API only, no devtools hooks in production.
   define: {
     __VUE_I18N_FULL_INSTALL__: true,

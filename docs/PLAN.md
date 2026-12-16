@@ -2,7 +2,7 @@
 
 Legenda: [ ] do zrobienia · [~] w toku · [x] gotowe (hash commita) · [!] zablokowane (patrz *Problemy*)
 Gałęzie: każda sekcja ma własną gałąź `feature/<nr>-<slug>` / `chore/<slug>` (zgodnie z celem 1 projektu); nigdy commit do `main`; merge przez PR po akceptacji użytkownika.
-Źródło zakresu: `DESIGN.md`. Ściągawka platformy: `docs/web-platform.md`. Ostatnia aktualizacja: 2026-12-16 (sekcja 1).
+Źródło zakresu: `DESIGN.md`. Ściągawka platformy: `docs/web-platform.md`. Ostatnia aktualizacja: 2026-12-16 (sekcja 5).
 
 Struktura repozytorium: `frontend/` (Vue 3 + Vite + TS), `backend/` (FastAPI), `scripts/` (kontrole webcraft), `docs/`, `.github/workflows/`.
 
@@ -95,17 +95,19 @@ Każde zadanie: pętla komponentu (testy najpierw, axe, reduced motion, check:gr
 - [x] 4.8 Checkpoint: zrzuty mobile/desktop dla użytkownika (`docs/screens/composites/`)
 
 ## 5. Szkielet aplikacji i logowanie · gałąź `feature/5-shell-auth`
-- [ ] 5.1 vue-i18n: PL (domyślny) + EN, wykrywanie z `navigator.language`, przełącznik w Ustawieniach, `lang` na `<html>`; formaty dat/liczb przez `Intl`
+- [x] 5.1 vue-i18n: PL (domyślny) + EN, wykrywanie z `navigator.language`, przełącznik w Ustawieniach, `lang` na `<html>`; formaty dat/liczb przez `Intl` (3dbabb7)
   - Testy: brak brakujących kluczy (test porównujący słowniki)
-- [ ] 5.2 Store `preferences` + motyw 3-stanowy (System/Jasny/Ciemny) wg modern-web-guidance `dark-mode-toggle` (inline skrypt przy `<meta>`, `storage` event)
-- [ ] 5.3 AppShell (+ szuflada „Więcej” z 4.4a): sidebar ≥ 64rem, dolny pasek < 64rem (Wyprawy · Mapa · + Wpis · Odkrywaj · Więcej), jedna lista destynacji, `aria-current`, skip link, safe area
+- [x] 5.2 Store `preferences` + motyw 3-stanowy (System/Jasny/Ciemny) wg modern-web-guidance `dark-mode-toggle` (inline skrypt przy `<meta>`, `storage` event) (8a55e97)
+- [x] 5.3 AppShell (+ szuflada „Więcej” z 4.4a): sidebar ≥ 64rem, dolny pasek < 64rem (Wyprawy · Mapa · + Wpis · Odkrywaj · Więcej), jedna lista destynacji, `aria-current`, skip link, safe area (b40a72f)
   - Testy: przełączenie układu na 360 i 1280, klawiatura, cele ≥ 44px; responsive-check
-- [ ] 5.4 Router: lazy widoki, guardy auth, View Transitions w hooku routera (feature check, fokus na `<h1 tabindex="-1">` po `finished`, wyłączone przy reduced motion); historia: hash lub `404.html` fallback dla GitHub Pages (decyzja w zadaniu)
-- [ ] 5.5 Klient API: fetch wrapper, access token w pamięci, automatyczny refresh przy 401 (jedno odświeżenie naraz), typy z 2.7
+- [x] 5.4 Router: lazy widoki, guardy auth, View Transitions w hooku routera (feature check, fokus na `<h1 tabindex="-1">` po `finished`, wyłączone przy reduced motion); historia: hash lub `404.html` fallback dla GitHub Pages (decyzja w zadaniu) (073181f)
+  - Decyzja: historia `createWebHistory` + kopia `index.html` jako `404.html` w buildzie (GitHub Pages serwuje ją dla każdego nieznanego adresu). Guardy auth w 45b514d
+- [x] 5.5 Klient API: fetch wrapper, access token w pamięci, automatyczny refresh przy 401 (jedno odświeżenie naraz), typy z 2.7 (45b514d)
   - Testy: równoległe 401 → jeden refresh; wylogowanie przy nieudanym refresh
-- [ ] 5.6 Widoki Logowanie / Rejestracja (autocomplete `email`, `current-password`, `new-password`), błędy serwera, link do polityki prywatności
-- [ ] 5.7 Polityka prywatności (treść `[PLACEHOLDER]`), 404
-- [ ] 5.8 E2E: rejestracja → logowanie → pusty dashboard → wylogowanie (backend lokalnie w CI)
+- [x] 5.6 Widoki Logowanie / Rejestracja (autocomplete `email`, `current-password`, `new-password`), błędy serwera, link do polityki prywatności (82caa2a)
+- [x] 5.7 Polityka prywatności (treść `[PLACEHOLDER]`), 404 (20f1893)
+- [x] 5.8 E2E: rejestracja → logowanie → pusty dashboard → wylogowanie (backend lokalnie w CI) (<hash 5.8>)
+  - Zwykłe e2e (3 silniki) używają fałszywego backendu w `page.route` (`e2e/fixtures.ts`); osobny job CI `integration` uruchamia prawdziwy FastAPI + Postgres (`playwright.integration.config.ts`)
 
 ## 6. Rdzeń offline · gałąź `feature/6-offline`
 - [ ] 6.1 Warstwa IndexedDB (ocena: `idb` vs Dexie vs własny cienki wrapper — kryteria: rozmiar, typy, migracje schematu): stores `trips`, `entries`, `photos` (Blob), `drafts`, `queue`

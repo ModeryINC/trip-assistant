@@ -1,7 +1,7 @@
 <script setup lang="ts" generic="T extends string">
 import { useId } from 'vue';
 
-export interface RadioOption<V extends string> {
+interface RadioOption<V extends string> {
   value: V;
   label: string;
   hint?: string;

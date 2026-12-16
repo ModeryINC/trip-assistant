@@ -27,7 +27,8 @@
     "check:responsive": "node scripts/responsive-check.mjs http://localhost:5173",
     "audit": "node scripts/audit.mjs . --url http://localhost:5173",
     "check": "run-s format:check lint typecheck check:grid check:vars check:structure test",
-    "check:ci": "run-s check check:unused"
+    "check:ci": "run-s check check:unused",
+    "test:integration": "playwright test --config playwright.integration.config.ts --trace off"
   },
   "dependencies": {
     "@fontsource-variable/fraunces": "^5.3.2",

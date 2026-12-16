@@ -6,6 +6,7 @@ const port = 4173;
 /** E2E runs against the production build (vite preview): no dev-only overlays, real bundling. */
 export default defineConfig({
   testDir: './e2e',
+  testIgnore: 'integration/**', // needs the real backend: playwright.integration.config.ts
   timeout: 30_000,
   expect: { timeout: 5_000 },
   forbidOnly: !!process.env.CI,
