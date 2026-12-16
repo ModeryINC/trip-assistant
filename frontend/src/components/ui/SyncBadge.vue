@@ -4,7 +4,7 @@ import { computed } from 'vue';
 
 import BaseIcon from './BaseIcon.vue';
 
-export type SyncStatus = 'synced' | 'pending' | 'offline';
+type SyncStatus = 'synced' | 'pending' | 'offline';
 
 /** Sync state of local data: icon + text, never color alone. */
 const { status, count } = defineProps<{ status: SyncStatus; count?: number }>();

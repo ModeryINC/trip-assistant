@@ -93,24 +93,24 @@ const tags = ref(['Bieszczady', 'połonina']);
   >
     <h2 id="forms">Formularz</h2>
     <form class="grid gap-5" novalidate @submit.prevent>
-      <FormField label="Tytuł wpisu" v-slot="field">
+      <FormField v-slot="field" label="Tytuł wpisu">
         <BaseInput v-bind="field" v-model="title" placeholder="np. Widok z Tarnicy" />
       </FormField>
       <FormField
+        v-slot="field"
         label="E-mail"
         hint="Na ten adres wyślemy link do logowania"
         error-message="Podaj poprawny adres e-mail"
-        v-slot="field"
       >
         <BaseInput v-bind="field" v-model="email" type="email" required autocomplete="email" />
       </FormField>
-      <FormField label="Hasło" error="Hasło jest za krótkie (min. 10 znaków)" v-slot="field">
+      <FormField v-slot="field" label="Hasło" error="Hasło jest za krótkie (min. 10 znaków)">
         <BaseInput v-bind="field" type="password" autocomplete="new-password" />
       </FormField>
-      <FormField label="Notatka" v-slot="field">
+      <FormField v-slot="field" label="Notatka">
         <BaseTextarea v-bind="field" v-model="note" />
       </FormField>
-      <FormField label="Widoczność" v-slot="field">
+      <FormField v-slot="field" label="Widoczność">
         <BaseSelect v-bind="field" v-model="visibility">
           <option value="private">Prywatna</option>
           <option value="link">Przez link</option>
