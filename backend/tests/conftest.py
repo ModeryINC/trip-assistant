@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.config import Settings
 from app.db import Base, make_engine
 from app.main import create_app
+from tests.fakes import FakeStorage
 
 
 @pytest.fixture
@@ -39,8 +40,13 @@ def db(engine: Engine) -> Iterator[Session]:
 
 
 @pytest.fixture
-def client(settings: Settings, engine: Engine) -> Iterator[TestClient]:
-    with TestClient(create_app(settings, engine=engine)) as client:
+def storage() -> FakeStorage:
+    return FakeStorage()
+
+
+@pytest.fixture
+def client(settings: Settings, engine: Engine, storage: FakeStorage) -> Iterator[TestClient]:
+    with TestClient(create_app(settings, engine=engine, storage=storage)) as client:
         yield client
 
 

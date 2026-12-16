@@ -1,7 +1,7 @@
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Query, Response, status
+from fastapi import APIRouter, Query, Request, Response, status
 from sqlalchemy import func, select
 
 from app.deps import CurrentUser, DbSession
@@ -15,6 +15,7 @@ from app.schemas.trips import (
     TripOut,
     TripUpdate,
 )
+from app.services.photos import entry_photo_paths, remove_files
 from app.services.trips import (
     apply_visibility,
     entry_by_client_id,
@@ -69,9 +70,12 @@ def update_trip(trip_id: uuid.UUID, data: TripUpdate, user: CurrentUser, db: DbS
 
 
 @router.delete("/trips/{trip_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_trip(trip_id: uuid.UUID, user: CurrentUser, db: DbSession) -> None:
-    db.delete(owned_trip(db, user, trip_id))
+def delete_trip(trip_id: uuid.UUID, user: CurrentUser, db: DbSession, request: Request) -> None:
+    trip = owned_trip(db, user, trip_id)
+    paths = entry_photo_paths(db, trip.entries)
+    db.delete(trip)
     db.commit()
+    remove_files(request.app.state.storage, paths)
 
 
 @router.get("/trips/{trip_id}/entries")
@@ -111,6 +115,9 @@ def update_entry(
 
 
 @router.delete("/entries/{entry_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_entry(entry_id: uuid.UUID, user: CurrentUser, db: DbSession) -> None:
-    db.delete(owned_entry(db, user, entry_id))
+def delete_entry(entry_id: uuid.UUID, user: CurrentUser, db: DbSession, request: Request) -> None:
+    entry = owned_entry(db, user, entry_id)
+    paths = entry_photo_paths(db, [entry])
+    db.delete(entry)
     db.commit()
+    remove_files(request.app.state.storage, paths)

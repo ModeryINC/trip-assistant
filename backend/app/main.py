@@ -6,10 +6,16 @@ from sqlalchemy.orm import sessionmaker
 from app.config import Settings, get_settings
 from app.db import make_engine
 from app.ratelimit import LoginRateLimiter
-from app.routers import auth, health, sync, trips
+from app.routers import auth, health, photos, sync, trips
+from app.storage import PhotoStorage, storage_from_settings
 
 
-def create_app(settings: Settings | None = None, *, engine: Engine | None = None) -> FastAPI:
+def create_app(
+    settings: Settings | None = None,
+    *,
+    engine: Engine | None = None,
+    storage: PhotoStorage | None = None,
+) -> FastAPI:
     settings = settings or get_settings()
     engine = engine or make_engine(settings.database_url)
 
@@ -18,6 +24,7 @@ def create_app(settings: Settings | None = None, *, engine: Engine | None = None
     app.state.engine = engine
     app.state.sessionmaker = sessionmaker(engine, expire_on_commit=False)
     app.state.login_limiter = LoginRateLimiter()
+    app.state.storage = storage or storage_from_settings(settings)
 
     app.add_middleware(
         CORSMiddleware,
@@ -27,6 +34,6 @@ def create_app(settings: Settings | None = None, *, engine: Engine | None = None
         allow_headers=["*"],
         expose_headers=["Retry-After"],
     )
-    for module in (health, auth, trips, sync):
+    for module in (health, auth, trips, photos, sync):
         app.include_router(module.router, prefix="/api")
     return app

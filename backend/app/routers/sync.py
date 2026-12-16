@@ -1,4 +1,4 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 from sqlalchemy.orm import Session
 
 from app.deps import CurrentUser, DbSession
@@ -13,12 +13,13 @@ from app.schemas.sync import (
     UpsertEntry,
     UpsertTrip,
 )
+from app.services.photos import entry_photo_paths, remove_files
 from app.services.trips import as_utc, entry_by_client_id, trip_by_client_id
 
 router = APIRouter(tags=["sync"])
 
 
-def _apply(db: Session, user: User, op: Operation) -> SyncResult:
+def _apply(db: Session, user: User, op: Operation, orphans: list[str]) -> SyncResult:
     """Last write wins on the client's updated_at; replaying an operation changes nothing."""
     match op:
         case UpsertTrip():
@@ -37,6 +38,7 @@ def _apply(db: Session, user: User, op: Operation) -> SyncResult:
             trip = trip_by_client_id(db, user, op.client_id)
             if trip is None:
                 return SyncResult(client_id=op.client_id, status="not_found")
+            orphans.extend(entry_photo_paths(db, trip.entries))
             db.delete(trip)
             db.flush()
             return SyncResult(client_id=op.client_id, status="applied", id=trip.id)
@@ -45,6 +47,7 @@ def _apply(db: Session, user: User, op: Operation) -> SyncResult:
             entry = entry_by_client_id(db, trip, op.client_id) if trip else None
             if entry is None:
                 return SyncResult(client_id=op.client_id, status="not_found")
+            orphans.extend(entry_photo_paths(db, [entry]))
             db.delete(entry)
             db.flush()
             return SyncResult(client_id=op.client_id, status="applied", id=entry.id)
@@ -66,7 +69,9 @@ def _apply(db: Session, user: User, op: Operation) -> SyncResult:
 
 
 @router.post("/sync")
-def sync(data: SyncRequest, user: CurrentUser, db: DbSession) -> SyncResponse:
-    results = [_apply(db, user, op) for op in data.operations]
+def sync(data: SyncRequest, user: CurrentUser, db: DbSession, request: Request) -> SyncResponse:
+    orphans: list[str] = []
+    results = [_apply(db, user, op, orphans) for op in data.operations]
     db.commit()
+    remove_files(request.app.state.storage, orphans)
     return SyncResponse(results=results)
