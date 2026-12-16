@@ -6,7 +6,7 @@ from sqlalchemy.orm import sessionmaker
 from app.config import Settings, get_settings
 from app.db import make_engine
 from app.ratelimit import LoginRateLimiter
-from app.routers import auth, health
+from app.routers import auth, health, sync, trips
 
 
 def create_app(settings: Settings | None = None, *, engine: Engine | None = None) -> FastAPI:
@@ -27,6 +27,6 @@ def create_app(settings: Settings | None = None, *, engine: Engine | None = None
         allow_headers=["*"],
         expose_headers=["Retry-After"],
     )
-    for module in (health, auth):
+    for module in (health, auth, trips, sync):
         app.include_router(module.router, prefix="/api")
     return app

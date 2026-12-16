@@ -12,7 +12,7 @@ from app.db import utcnow
 from app.deps import AppSettings, CurrentUser, DbSession, require_csrf_header
 from app.models import RefreshToken, User
 from app.ratelimit import LoginRateLimiter
-from app.schemas import Credentials, Registration, TokenOut, UserOut
+from app.schemas.auth import Credentials, Registration, TokenOut, UserOut
 from app.security import (
     InvalidTokenError,
     create_access_token,

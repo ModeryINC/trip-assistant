@@ -1,5 +1,5 @@
 import os
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 
 import pytest
 from fastapi.testclient import TestClient
@@ -42,3 +42,28 @@ def db(engine: Engine) -> Iterator[Session]:
 def client(settings: Settings, engine: Engine) -> Iterator[TestClient]:
     with TestClient(create_app(settings, engine=engine)) as client:
         yield client
+
+
+@pytest.fixture
+def login_as(client: TestClient) -> Callable[[str], dict[str, str]]:
+    """Registers a user and returns Authorization headers for them."""
+
+    def _login(email: str) -> dict[str, str]:
+        response = client.post(
+            "/api/auth/register",
+            json={"email": email, "password": "mech-i-kompas-2026", "display_name": email[:3]},
+        )
+        assert response.status_code == 201, response.text
+        return {"Authorization": f"Bearer {response.json()['access_token']}"}
+
+    return _login
+
+
+@pytest.fixture
+def ala(login_as: Callable[[str], dict[str, str]]) -> dict[str, str]:
+    return login_as("ala@example.com")
+
+
+@pytest.fixture
+def bob(login_as: Callable[[str], dict[str, str]]) -> dict[str, str]:
+    return login_as("bob@example.com")
