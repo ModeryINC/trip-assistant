@@ -103,3 +103,24 @@ def test_batch_size_is_limited(client: TestClient, ala: Headers) -> None:
     operations = [upsert_trip(str(uuid.uuid4()), "T") for _ in range(201)]
     response = client.post("/api/sync", json={"operations": operations}, headers=ala)
     assert response.status_code == 422
+
+
+def test_upsert_trip_carries_status_and_visibility(client: TestClient, ala: Headers) -> None:
+    trip = str(uuid.uuid4())
+    op = upsert_trip(trip, "Bieszczady", "2026-07-02T10:00:00Z")
+    op["data"] |= {"status": "finished", "visibility": "link"}
+    sync(client, ala, op)
+
+    stored = client.get("/api/trips", headers=ala).json()["items"][0]
+    assert stored["status"] == "finished"
+    assert stored["visibility"] == "link"
+    assert stored["share_token"]  # a link to share was made, as with PATCH
+
+    # without the fields (an older client) both stay as they are
+    sync(client, ala, upsert_trip(trip, "Bieszczady 2026", "2026-07-03T10:00:00Z"))
+    stored = client.get("/api/trips", headers=ala).json()["items"][0]
+    assert (stored["title"], stored["status"], stored["visibility"]) == (
+        "Bieszczady 2026",
+        "finished",
+        "link",
+    )

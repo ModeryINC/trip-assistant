@@ -14,7 +14,7 @@ from app.schemas.sync import (
     UpsertTrip,
 )
 from app.services.photos import entry_photo_paths, remove_files
-from app.services.trips import as_utc, entry_by_client_id, trip_by_client_id
+from app.services.trips import apply_visibility, as_utc, entry_by_client_id, trip_by_client_id
 
 router = APIRouter(tags=["sync"])
 
@@ -29,8 +29,12 @@ def _apply(db: Session, user: User, op: Operation, orphans: list[str]) -> SyncRe
             if trip is None:
                 trip = Trip(owner_id=user.id, client_id=op.client_id, title=op.data.title)
                 db.add(trip)
-            for name, value in op.data.model_dump().items():
+            for name, value in op.data.model_dump(exclude={"status", "visibility"}).items():
                 setattr(trip, name, value)
+            if op.data.status is not None:
+                trip.status = op.data.status
+            if op.data.visibility is not None:
+                apply_visibility(trip, op.data.visibility)
             trip.updated_at = op.updated_at
             db.flush()
             return SyncResult(client_id=op.client_id, status="applied", id=trip.id)
