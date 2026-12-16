@@ -9,7 +9,8 @@ import ToastItem from './ToastItem.vue';
  * light-dismiss); new messages are announced with ariaNotify() or a live region that
  * exists from page load. Toasts never take focus; closing a focused one moves focus on.
  * While a modal dialog is open the stack is hidden (the page behind is inert) and comes
- * back, on top again, when it closes.
+ * back, on top again, when it closes. A closed toast fades out (TransitionGroup) and the
+ * stack goes away only after the last one has finished leaving.
  */
 const store = useToasts();
 const region = useTemplateRef<HTMLElement>('region');
@@ -42,8 +43,9 @@ watch(
     const popover = region.value;
     const visible = count > 0 && !modal;
     if (popover && visible && !open.value) popover.showPopover();
-    if (popover && !visible && open.value) popover.hidePopover();
-    open.value = visible;
+    // Behind a modal: hide at once. Emptied: wait for the leave animation (onAfterLeave).
+    if (popover && modal && open.value) popover.hidePopover();
+    if (visible || modal) open.value = visible;
     if (count > previous) pendingAnnouncement = store.toasts.at(-1)!.message;
     // Announce only once the modal is gone: the page behind it is inert.
     if (!modal && pendingAnnouncement !== null) {
@@ -53,6 +55,12 @@ watch(
   },
   { flush: 'post' },
 );
+
+function onAfterLeave() {
+  if (store.toasts.length > 0 || !open.value) return;
+  region.value?.hidePopover();
+  open.value = false;
+}
 
 function rememberOrigin(event: FocusEvent) {
   const from = event.relatedTarget as HTMLElement | null;
@@ -81,27 +89,32 @@ async function dismiss(id: number, index: number) {
     :aria-label="$t('toasts.region')"
     @focusin="rememberOrigin"
   >
-    <ToastItem
-      v-for="(toast, index) in store.toasts"
-      :key="toast.id"
-      :toast="toast"
-      :paused="!open"
-      @dismiss="dismiss(toast.id, index)"
-    />
+    <TransitionGroup name="toast" @after-leave="onAfterLeave">
+      <ToastItem
+        v-for="(toast, index) in store.toasts"
+        :key="toast.id"
+        :toast="toast"
+        :paused="!open"
+        @dismiss="dismiss(toast.id, index)"
+      />
+    </TransitionGroup>
   </section>
 </template>
 
 <style scoped>
-/* Above the mobile bottom bar; bottom-right on desktop. Scrolls when space is short (reflow). */
+/*
+ * Above the mobile bottom bar; bottom-right on desktop. Scrolls when space is short (reflow).
+ * The bottom padding holds a toast while it slides in from below (16px), so the entry never
+ * overflows the region and flashes a scrollbar; the inset is smaller by the same amount.
+ */
 .toasts {
   position: fixed;
-  inset: auto var(--space-4)
-    calc(var(--bottom-bar-height) + var(--space-4) + env(safe-area-inset-bottom));
+  inset: auto var(--space-4) calc(var(--bottom-bar-height) + env(safe-area-inset-bottom));
   display: none;
   flex-direction: column;
   gap: var(--space-2);
   max-block-size: 50dvh;
-  padding: 0;
+  padding: 0 0 var(--space-4);
   margin: 0 auto;
   overflow: auto;
   background: transparent;
@@ -111,8 +124,25 @@ async function dismiss(id: number, index: number) {
     display: flex;
   }
 
+  /* leaving: shrink a little and fade, without moving out of the region */
+  & .toast-leave-active {
+    transition:
+      opacity var(--duration-exit) var(--ease-exit),
+      scale var(--duration-exit) var(--ease-exit);
+  }
+
+  & .toast-leave-to {
+    opacity: 0;
+    scale: 0.96;
+  }
+
+  /* the others glide to their new place when one arrives */
+  & .toast-move {
+    transition: transform var(--duration-spring-subtle) var(--ease-spring-subtle);
+  }
+
   @media (width >= 64rem) {
-    inset: auto var(--space-6) var(--space-6) auto;
+    inset: auto var(--space-6) var(--space-2) auto;
     inline-size: min(100% - var(--space-12), 24rem);
   }
 }
