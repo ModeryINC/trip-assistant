@@ -41,6 +41,35 @@ export default {
       http: 'Coś poszło nie tak po stronie serwera. Spróbuj ponownie.',
     },
   },
+  notFound: {
+    title: 'Nie ma takiej strony',
+    text: 'Adres mógł się zmienić albo zawiera literówkę.',
+    back: 'Wróć do wypraw',
+  },
+  privacy: {
+    title: 'Polityka prywatności',
+    draft: 'Wersja robocza: części oznaczone [PLACEHOLDER] uzupełni administrator danych.',
+    controller: {
+      title: 'Administrator danych',
+      text: '[PLACEHOLDER: nazwa administratora, adres i e-mail do spraw danych osobowych]',
+    },
+    data: {
+      title: 'Jakie dane przechowujemy',
+      text: 'Adres e-mail, imię lub pseudonim i hasło (zapisane wyłącznie jako skrót, którego nie da się odwrócić). Do tego wyprawy, wpisy, zdjęcia i położenie GPS, które sam dodajesz. Położenie zapisujemy tylko wtedy, gdy na to pozwolisz w przeglądarce.',
+    },
+    storage: {
+      title: 'Ciasteczka i pamięć przeglądarki',
+      text: 'Używamy jednego niezbędnego ciasteczka, które utrzymuje zalogowanie; nie ma ciasteczek reklamowych ani analitycznych. W pamięci przeglądarki zapisujemy wybrany motyw i język oraz wpisy przygotowane bez internetu, dopóki się nie zsynchronizują.',
+    },
+    ai: {
+      title: 'Relacje AI',
+      text: 'Gdy poprosisz o relację z wyprawy, jej wpisy trafiają przez nasz serwer do modelu AI, który pisze tekst. [PLACEHOLDER: dostawca modelu, kraj przetwarzania, czy dostawca przechowuje dane]',
+    },
+    rights: {
+      title: 'Twoje prawa i okres przechowywania',
+      text: '[PLACEHOLDER: podstawa prawna, jak długo przechowujemy dane, prawo dostępu, poprawienia, usunięcia i przeniesienia danych, prawo skargi do organu nadzorczego]',
+    },
+  },
   settings: {
     title: 'Ustawienia',
     language: 'Język',

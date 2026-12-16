@@ -18,6 +18,7 @@ declare module 'vue-router' {
 const comingSoon = () => import('@/views/ComingSoonView.vue');
 const views: Record<string, RouteRecordRaw['component']> = {
   settings: () => import('@/views/SettingsView.vue'),
+  privacy: () => import('@/views/PrivacyView.vue'),
 };
 
 const routes: RouteRecordRaw[] = [
@@ -46,6 +47,14 @@ if (import.meta.env.DEV || import.meta.env.VITE_DEV_COMPONENTS === 'true') {
     meta: { public: true },
   });
 }
+
+// Last: anything else is a 404 page, open to guests too.
+routes.push({
+  path: '/:pathMatch(.*)*',
+  name: 'not-found',
+  component: () => import('@/views/NotFoundView.vue'),
+  meta: { titleKey: 'notFound.title', public: true },
+});
 
 const router = createRouter({ history: createWebHistory(import.meta.env.BASE_URL), routes });
 

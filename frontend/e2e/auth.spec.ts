@@ -70,3 +70,12 @@ for (const colorScheme of ['light', 'dark'] as const) {
     });
   }
 }
+
+test('the privacy policy and an unknown address open without an account', async ({ page }) => {
+  await page.goto('/privacy');
+  await expect(page.getByRole('heading', { level: 1, name: 'Polityka prywatności' })).toBeVisible();
+  await page.goto('/nie-ma-mnie');
+  await expect(page.getByRole('heading', { level: 1, name: 'Nie ma takiej strony' })).toBeVisible();
+  await expect(page).toHaveTitle('Nie ma takiej strony · Trip Assistant');
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});
