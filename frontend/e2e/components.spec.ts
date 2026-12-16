@@ -103,6 +103,11 @@ test.describe('content card', () => {
         ?.tagName;
     });
     expect(button).toBe('BUTTON');
+
+    // and the text really navigates to the card destination
+    const text = (await card.getByText('Krutynia').boundingBox())!;
+    await page.mouse.click(text.x + 4, text.y + text.height / 2); // a real click on the text
+    await expect(page).toHaveURL(/\/$/);
   });
 });
 
@@ -215,6 +220,19 @@ test.describe('bottom sheet', () => {
       .toBe(true);
     return { opener, sheet, panel: sheet.locator('.sheet__panel') };
   };
+
+  test('Esc while it is still opening closes it for good', async ({ page }) => {
+    await page.goto(PAGE);
+    await page.getByRole('button', { name: 'Filtry trasy' }).click();
+    await page.keyboard.press('Escape'); // before the slide-in has scrolled the sheet up
+    const sheet = page.getByRole('dialog', { name: 'Filtry trasy' });
+    await expect(sheet).toBeHidden();
+    // the slide-in waits two frames before it scrolls: let several pass, nothing may reopen it
+    await page.evaluate(async () => {
+      for (let i = 0; i < 6; i++) await new Promise(requestAnimationFrame);
+    });
+    await expect(sheet).toBeHidden();
+  });
 
   test('slides up from the bottom on a phone', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
@@ -433,6 +451,17 @@ test.describe('photo gallery', () => {
     await expect(viewer.getByText('4 / 5')).toBeVisible();
     await expect(viewer.getByRole('status')).toHaveText('Zdjęcie 4 z 5');
     await expect(viewer.getByRole('img', { name: 'Zejście do Wołosatego' })).toBeInViewport({
+      ratio: 0.9,
+    });
+  });
+
+  test('quick repeated taps move one photo per tap', async ({ page }) => {
+    const { viewer } = await openAt(page, 'Tarnica o świcie');
+    const next = viewer.getByRole('button', { name: 'Następne zdjęcie' });
+    await next.click();
+    await next.click();
+    await expect(viewer.getByText('3 / 5')).toBeVisible();
+    await expect(viewer.getByRole('img', { name: 'Połonina Caryńska w południe' })).toBeInViewport({
       ratio: 0.9,
     });
   });

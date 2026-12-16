@@ -33,7 +33,18 @@ watch(open, sync, { flush: 'post' });
 onMounted(() => {
   sync(open.value);
   addLightDismissFallback();
+  if (import.meta.env.DEV) warnOnNonSubmitActions();
 });
+
+/** Actions close the dialog by submitting its method=dialog form; a type=button never does. */
+function warnOnNonSubmitActions() {
+  const stray = dialog.value?.querySelectorAll('.dialog__actions button:not([type=submit])');
+  if (stray?.length)
+    console.warn(
+      'BaseDialog: action buttons need type="submit" and a value to close the dialog',
+      stray,
+    );
+}
 
 function onClose() {
   const el = dialog.value!;
@@ -48,18 +59,21 @@ function requestClose() {
   else el?.close();
 }
 
-/** Safari has no `closedby`: close on a press and release both outside the dialog box. */
+/**
+ * Safari has no `closedby`: close on a press and release both outside the dialog box.
+ * `dismissible` is read at event time, so changing it later takes effect.
+ */
 function addLightDismissFallback() {
   const el = dialog.value;
-  if (!el || !dismissible || 'closedBy' in HTMLDialogElement.prototype) return;
+  if (!el || 'closedBy' in HTMLDialogElement.prototype) return;
   const outside = (e: PointerEvent) => {
     const r = el.getBoundingClientRect();
     return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
   };
   let pressedOutside = false;
-  el.addEventListener('pointerdown', (e) => (pressedOutside = outside(e)));
+  el.addEventListener('pointerdown', (e) => (pressedOutside = dismissible && outside(e)));
   el.addEventListener('pointerup', (e) => {
-    if (pressedOutside && outside(e)) el.close();
+    if (pressedOutside && dismissible && outside(e)) el.close();
   });
 }
 </script>

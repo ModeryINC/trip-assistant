@@ -68,7 +68,6 @@ defineSlots<{ default?(): unknown; meta?(): unknown; footer?(): unknown }>();
   background: var(--color-surface);
   border-radius: calc(var(--radius-md) + var(--content-card-pad));
   box-shadow: var(--shadow-paper);
-  transition: translate var(--duration-spring-subtle) var(--ease-spring-subtle);
 
   > img {
     inline-size: 100%;
@@ -118,12 +117,17 @@ defineSlots<{ default?(): unknown; meta?(): unknown; footer?(): unknown }>();
   }
 
   @media (hover: hover) {
+    &:has(.card-link:hover) .content-card__title {
+      color: var(--color-link);
+    }
+  }
+
+  /* The lift is motion: only for users who have not asked for less. */
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    transition: translate var(--duration-spring-subtle) var(--ease-spring-subtle);
+
     &:has(.card-link:hover) {
       translate: 0 calc(-1 * var(--space-1));
-
-      .content-card__title {
-        color: var(--color-link);
-      }
     }
   }
 }

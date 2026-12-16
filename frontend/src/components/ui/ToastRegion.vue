@@ -15,8 +15,9 @@ const store = useToasts();
 const region = useTemplateRef<HTMLElement>('region');
 const announcement = ref('');
 let returnFocusTo: HTMLElement | null = null;
-let open = false;
+const open = ref(false);
 const modalOpen = ref(false);
+let pendingAnnouncement: string | null = null; // held while a modal hides the stack
 
 // dialogs fire a non-bubbling `toggle` when they open or close: listen in the capture phase
 const onToggle = () => (modalOpen.value = document.querySelector('dialog:modal') !== null);
@@ -40,10 +41,15 @@ watch(
   ([count, modal], [previous] = [0, false]) => {
     const popover = region.value;
     const visible = count > 0 && !modal;
-    if (popover && visible && !open) popover.showPopover();
-    if (popover && !visible && open) popover.hidePopover();
-    open = visible;
-    if (count > previous) announce(store.toasts.at(-1)!.message);
+    if (popover && visible && !open.value) popover.showPopover();
+    if (popover && !visible && open.value) popover.hidePopover();
+    open.value = visible;
+    if (count > previous) pendingAnnouncement = store.toasts.at(-1)!.message;
+    // Announce only once the modal is gone: the page behind it is inert.
+    if (!modal && pendingAnnouncement !== null) {
+      announce(pendingAnnouncement);
+      pendingAnnouncement = null;
+    }
   },
   { flush: 'post' },
 );
@@ -79,6 +85,7 @@ async function dismiss(id: number, index: number) {
       v-for="(toast, index) in store.toasts"
       :key="toast.id"
       :toast="toast"
+      :paused="!open"
       @dismiss="dismiss(toast.id, index)"
     />
   </section>

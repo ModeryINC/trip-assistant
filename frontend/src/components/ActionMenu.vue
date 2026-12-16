@@ -48,6 +48,7 @@ function onToggle(event: Event) {
 }
 
 function onTriggerKeydown(event: KeyboardEvent) {
+  openedByPointer = false; // a pointer press that never became a click must not count
   if (event.key !== 'ArrowDown') return;
   event.preventDefault();
   if (expanded) menuItems()[0]?.focus();

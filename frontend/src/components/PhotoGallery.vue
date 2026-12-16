@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ChevronLeft, ChevronRight, X } from '@lucide/vue';
-import { nextTick, onMounted, ref, useTemplateRef } from 'vue';
+import { nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue';
 
 import IconButton from './ui/IconButton.vue';
 
@@ -27,15 +27,18 @@ const next = useTemplateRef<InstanceType<typeof IconButton>>('next');
 const current = ref(0);
 const announcement = ref('');
 let settled = -1;
+let requested: number | null = null; // where the buttons sent the track, until it settles there
 
 const nearest = () => {
-  const el = track.value!;
+  const el = track.value;
+  if (!el) return current.value;
   return Math.round(el.scrollLeft / Math.max(el.clientWidth, 1));
 };
 
 async function open(index: number) {
   current.value = index;
   settled = index;
+  requested = null;
   announcement.value = '';
   viewer.value!.showModal();
   await nextTick();
@@ -44,7 +47,9 @@ async function open(index: number) {
 }
 
 function go(step: -1 | 1) {
-  const target = Math.min(Math.max(current.value + step, 0), photos.length - 1);
+  // Repeated taps build on the photo already on its way, not on the one still in view.
+  const target = Math.min(Math.max((requested ?? current.value) + step, 0), photos.length - 1);
+  requested = target;
   current.value = target; // the counter moves when the user decides, not when the photo arrives
   // The button that just reached an end disables and would drop focus: hand it to the other one.
   const prevEl = prev.value?.$el as HTMLButtonElement | undefined;
@@ -58,27 +63,35 @@ function go(step: -1 | 1) {
 let frame = 0;
 function onScroll() {
   cancelAnimationFrame(frame);
-  frame = requestAnimationFrame(() => (current.value = nearest()));
+  // While a button scroll is in flight the counter already shows its destination.
+  frame = requestAnimationFrame(() => {
+    if (requested === null) current.value = nearest();
+  });
 }
 
 /** After scrolling settles: announce a photo the user moved to. */
 function onSettled() {
   const index = nearest();
+  requested = null;
   current.value = index;
   if (index !== settled) announcement.value = `Zdjęcie ${index + 1} z ${photos.length}`;
   settled = index;
 }
 
+let settleTimer: ReturnType<typeof setTimeout> | undefined;
 onMounted(() => {
   const el = track.value!;
   if ('onscrollend' in window) el.addEventListener('scrollend', onSettled);
   else {
-    let timer: ReturnType<typeof setTimeout>;
     el.addEventListener('scroll', () => {
-      clearTimeout(timer);
-      timer = setTimeout(onSettled, 150);
+      clearTimeout(settleTimer);
+      settleTimer = setTimeout(onSettled, 150);
     });
   }
+});
+onBeforeUnmount(() => {
+  cancelAnimationFrame(frame);
+  clearTimeout(settleTimer);
 });
 </script>
 

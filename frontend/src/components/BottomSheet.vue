@@ -21,6 +21,7 @@ const sheet = useTemplateRef<HTMLElement>('sheet');
 const titleId = useId();
 let observer: IntersectionObserver | undefined;
 let shown = false; // the sheet has been on screen since the dialog opened
+let opening = 0; // bumped by every slide-out and unmount, so a slide-in in flight gives up
 
 const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
 
@@ -28,15 +29,23 @@ async function slideIn() {
   const el = dialog.value!;
   if (el.open) return;
   shown = false;
+  const attempt = ++opening;
   el.showModal(); // the scroller starts at 0: spacer in view, sheet off screen
   await nextFrame();
   await nextFrame(); // let the layout commit, or the scroll below is lost
-  const s = scroller.value!;
+  const s = scroller.value;
+  if (attempt !== opening || !s) return; // closed or unmounted meanwhile
   s.scrollTo({ top: s.scrollHeight, left: s.scrollWidth, behavior: 'auto' }); // smooth unless reduced motion
 }
 
 /** Slide out; the observer closes the dialog when the sheet is gone. */
 function slideOut() {
+  opening++;
+  // Never on screen yet (closed while opening): there is nothing to slide, so close now.
+  if (!shown) {
+    dialog.value?.close();
+    return;
+  }
   scroller.value?.scrollTo({ top: 0, left: 0, behavior: 'auto' });
 }
 
@@ -71,7 +80,10 @@ onMounted(() => {
   observer.observe(sheet.value!);
   if (open.value) void slideIn();
 });
-onBeforeUnmount(() => observer?.disconnect());
+onBeforeUnmount(() => {
+  opening++;
+  observer?.disconnect();
+});
 </script>
 
 <template>
@@ -156,10 +168,11 @@ onBeforeUnmount(() => observer?.disconnect());
 /*
  * A sheet of paper floating 8px off the screen edges, so every corner is rounded.
  * Nested radius: inner controls 8 + padding 16 = 24.
+ * Rows: handle, header, body (the one that scrolls), footer.
  */
 .sheet__panel {
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
   max-block-size: calc(90svh - var(--space-2));
   padding: var(--space-2) var(--sheet-pad) var(--sheet-pad);
   margin: 0 var(--space-2) calc(var(--space-2) + env(safe-area-inset-bottom));
@@ -218,7 +231,6 @@ onBeforeUnmount(() => observer?.disconnect());
   }
 
   .sheet__panel {
-    grid-template-rows: auto auto minmax(0, 1fr) auto;
     max-block-size: none;
     margin: var(--space-2);
     scroll-margin: var(--space-2);

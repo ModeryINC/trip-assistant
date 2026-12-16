@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { CircleAlert, CircleCheck, Info, X } from '@lucide/vue';
-import { onBeforeUnmount, onMounted, useTemplateRef } from 'vue';
+import { onBeforeUnmount, onMounted, useTemplateRef, watch } from 'vue';
 
 import type { Toast } from '@/stores/toasts';
 import BaseIcon from './BaseIcon.vue';
 import IconButton from './IconButton.vue';
 
-const { toast } = defineProps<{ toast: Toast }>();
+/** paused: the stack is hidden (a modal is open), so the countdown waits until it is seen. */
+const { toast, paused = false } = defineProps<{ toast: Toast; paused?: boolean }>();
 const emit = defineEmits<{ dismiss: [] }>();
 
 const ICONS = { info: Info, success: CircleCheck, error: CircleAlert } as const;
@@ -17,7 +18,7 @@ let remaining = toast.duration ?? 0;
 let startedAt = 0;
 
 function start() {
-  if (toast.duration === null || timer !== undefined) return;
+  if (toast.duration === null || timer !== undefined || paused) return;
   startedAt = Date.now();
   timer = setTimeout(() => emit('dismiss'), remaining);
 }
@@ -44,6 +45,10 @@ onMounted(() => {
   el.addEventListener('focusout', onFocusout);
   start();
 });
+watch(
+  () => paused,
+  (isPaused) => (isPaused ? pause() : start()),
+);
 onBeforeUnmount(pause);
 </script>
 
