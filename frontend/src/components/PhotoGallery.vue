@@ -4,7 +4,7 @@ import { nextTick, onMounted, ref, useTemplateRef } from 'vue';
 
 import IconButton from './ui/IconButton.vue';
 
-export interface Photo {
+interface Photo {
   src: string;
   alt: string;
   width: number;

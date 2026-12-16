@@ -5,7 +5,7 @@ import { onBeforeUnmount, onMounted, useId, useTemplateRef } from 'vue';
 
 import BaseIcon from './ui/BaseIcon.vue';
 
-export interface MenuItem {
+interface MenuItem {
   id: string;
   label: string;
   icon?: Component;

@@ -4,7 +4,7 @@ import { useId, useTemplateRef } from 'vue';
 
 import BaseIcon from './ui/BaseIcon.vue';
 
-export interface TabItem {
+interface TabItem {
   id: string;
   label: string;
   icon?: Component;
