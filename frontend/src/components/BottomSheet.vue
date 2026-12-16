@@ -104,7 +104,7 @@ onBeforeUnmount(() => {
       <section ref="sheet" class="sheet__panel">
         <header class="sheet__header">
           <h1 :id="titleId" class="sheet__title">{{ title }}</h1>
-          <IconButton label="Zamknij" :icon="X" size="sm" @click="slideOut" />
+          <IconButton :label="$t('common.close')" :icon="X" size="sm" @click="slideOut" />
         </header>
         <div class="sheet__body"><slot /></div>
         <footer v-if="$slots.footer" class="sheet__footer"><slot name="footer" /></footer>

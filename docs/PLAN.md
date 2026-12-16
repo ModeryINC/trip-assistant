@@ -2,7 +2,7 @@
 
 Legenda: [ ] do zrobienia · [~] w toku · [x] gotowe (hash commita) · [!] zablokowane (patrz *Problemy*)
 Gałęzie: każda sekcja ma własną gałąź `feature/<nr>-<slug>` / `chore/<slug>` (zgodnie z celem 1 projektu); nigdy commit do `main`; merge przez PR po akceptacji użytkownika.
-Źródło zakresu: `DESIGN.md`. Ściągawka platformy: `docs/web-platform.md`. Ostatnia aktualizacja: 2026-12-16 (sekcja 1).
+Źródło zakresu: `DESIGN.md`. Ściągawka platformy: `docs/web-platform.md`. Ostatnia aktualizacja: 2026-12-16 (sekcja 5).
 
 Struktura repozytorium: `frontend/` (Vue 3 + Vite + TS), `backend/` (FastAPI), `scripts/` (kontrole webcraft), `docs/`, `.github/workflows/`.
 
@@ -95,17 +95,19 @@ Każde zadanie: pętla komponentu (testy najpierw, axe, reduced motion, check:gr
 - [x] 4.8 Checkpoint: zrzuty mobile/desktop dla użytkownika (`docs/screens/composites/`)
 
 ## 5. Szkielet aplikacji i logowanie · gałąź `feature/5-shell-auth`
-- [ ] 5.1 vue-i18n: PL (domyślny) + EN, wykrywanie z `navigator.language`, przełącznik w Ustawieniach, `lang` na `<html>`; formaty dat/liczb przez `Intl`
+- [x] 5.1 vue-i18n: PL (domyślny) + EN, wykrywanie z `navigator.language`, przełącznik w Ustawieniach, `lang` na `<html>`; formaty dat/liczb przez `Intl` (3dbabb7)
   - Testy: brak brakujących kluczy (test porównujący słowniki)
-- [ ] 5.2 Store `preferences` + motyw 3-stanowy (System/Jasny/Ciemny) wg modern-web-guidance `dark-mode-toggle` (inline skrypt przy `<meta>`, `storage` event)
-- [ ] 5.3 AppShell (+ szuflada „Więcej” z 4.4a): sidebar ≥ 64rem, dolny pasek < 64rem (Wyprawy · Mapa · + Wpis · Odkrywaj · Więcej), jedna lista destynacji, `aria-current`, skip link, safe area
+- [x] 5.2 Store `preferences` + motyw 3-stanowy (System/Jasny/Ciemny) wg modern-web-guidance `dark-mode-toggle` (inline skrypt przy `<meta>`, `storage` event) (8a55e97)
+- [x] 5.3 AppShell (+ szuflada „Więcej” z 4.4a): sidebar ≥ 64rem, dolny pasek < 64rem (Wyprawy · Mapa · + Wpis · Odkrywaj · Więcej), jedna lista destynacji, `aria-current`, skip link, safe area (b40a72f)
   - Testy: przełączenie układu na 360 i 1280, klawiatura, cele ≥ 44px; responsive-check
-- [ ] 5.4 Router: lazy widoki, guardy auth, View Transitions w hooku routera (feature check, fokus na `<h1 tabindex="-1">` po `finished`, wyłączone przy reduced motion); historia: hash lub `404.html` fallback dla GitHub Pages (decyzja w zadaniu)
-- [ ] 5.5 Klient API: fetch wrapper, access token w pamięci, automatyczny refresh przy 401 (jedno odświeżenie naraz), typy z 2.7
+- [x] 5.4 Router: lazy widoki, guardy auth, View Transitions w hooku routera (feature check, fokus na `<h1 tabindex="-1">` po `finished`, wyłączone przy reduced motion); historia: hash lub `404.html` fallback dla GitHub Pages (decyzja w zadaniu) (073181f)
+  - Decyzja: historia `createWebHistory` + kopia `index.html` jako `404.html` w buildzie (GitHub Pages serwuje ją dla każdego nieznanego adresu). Guardy auth w 45b514d
+- [x] 5.5 Klient API: fetch wrapper, access token w pamięci, automatyczny refresh przy 401 (jedno odświeżenie naraz), typy z 2.7 (45b514d)
   - Testy: równoległe 401 → jeden refresh; wylogowanie przy nieudanym refresh
-- [ ] 5.6 Widoki Logowanie / Rejestracja (autocomplete `email`, `current-password`, `new-password`), błędy serwera, link do polityki prywatności
-- [ ] 5.7 Polityka prywatności (treść `[PLACEHOLDER]`), 404
-- [ ] 5.8 E2E: rejestracja → logowanie → pusty dashboard → wylogowanie (backend lokalnie w CI)
+- [x] 5.6 Widoki Logowanie / Rejestracja (autocomplete `email`, `current-password`, `new-password`), błędy serwera, link do polityki prywatności (82caa2a)
+- [x] 5.7 Polityka prywatności (treść `[PLACEHOLDER]`), 404 (20f1893)
+- [x] 5.8 E2E: rejestracja → logowanie → pusty dashboard → wylogowanie (backend lokalnie w CI) (fff278c)
+  - Zwykłe e2e (3 silniki) używają fałszywego backendu w `page.route` (`e2e/fixtures.ts`); osobny job CI `integration` uruchamia prawdziwy FastAPI + Postgres (`playwright.integration.config.ts`)
 
 ## 6. Rdzeń offline · gałąź `feature/6-offline`
 - [ ] 6.1 Warstwa IndexedDB (ocena: `idb` vs Dexie vs własny cienki wrapper — kryteria: rozmiar, typy, migracje schematu): stores `trips`, `entries`, `photos` (Blob), `drafts`, `queue`
@@ -144,6 +146,8 @@ Każde zadanie: pętla komponentu (testy najpierw, axe, reduced motion, check:gr
 ## 10. Pierwsze wdrożenie · gałąź `chore/deploy`
 - [ ] 10.1 Supabase: projekt, baza, bucket zdjęć, polityki; migracje Alembic na produkcji (sekrety tylko w panelach usług — wykonuje użytkownik)
 - [ ] 10.2 Render: Dockerfile/`render.yaml`, zmienne środowiskowe, health check
+  - [ ] 10.2a Ciasteczko refresh przy wdrożeniu (powód: review PR #5): GitHub Pages i Render to różne witryny, więc ciasteczko jest „third-party” i przeglądarki blokujące takie ciasteczka (Safari, tryby prywatne) zgubią sesję po przeładowaniu. Decyzja z użytkownikiem: wspólna domena dla frontendu i API (np. `app.` i `api.` jednej domeny — ciasteczko first-party) albo inny projekt sesji
+  - [ ] 10.2b `CORS_ORIGINS` backendu = dokładny origin frontendu na produkcji (opisane w `.env.example`); test dymny logowania po wdrożeniu
 - [ ] 10.3 GitHub Pages: workflow deploy z `main`, `base` Vite, fallback SPA, `VITE_API_URL`
 - [ ] 10.4 Cross-origin: CORS + cookie refresh `SameSite=None; Secure` działa między domenami (Safari iOS!) — jeśli nie, plan B (refresh token w pamięci + krótka sesja) z decyzją użytkownika
 - [ ] 10.5 CI: e2e w 3 silnikach na PR, deploy po merge; smoke test produkcji (health + logowanie)
@@ -207,3 +211,4 @@ Każde zadanie: pętla komponentu (testy najpierw, axe, reduced motion, check:gr
 | 10 | 2026-12-16 | 2.7 | openapi-typescript 7.13 ma peer `typescript ^5`, projekt używa TS 6 | Kontrakt jako `openapi.json` z testem zgodności; generowanie typów → 2.7a |
 | 11 | 2026-12-16 | 4.4 | Chromium 160 przesuwa fokus natywnym `focusgroup`, ale nie wystawia wywnioskowanych ról menu/tablist | Role ustawiane jawnie; fallback klawiatury tam, gdzie brak `focusgroup` (Firefox, Safari) |
 | 12 | 2026-12-16 | 4.3 | Arkusz i menu (scroll-snap, anchor positioning) sprawdzone lokalnie tylko w Chromium | Firefox i WebKit w CI przed scaleniem |
+| 13 | 2026-12-16 | 5.5 | Review PR #5: przy frontendzie i API na różnych witrynach ciasteczko refresh jest third-party; Safari/ITP i blokady ciasteczek zgubią sesję po przeładowaniu | Do decyzji przy wdrożeniu → 10.2a |

@@ -5,6 +5,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response, status
 from sqlalchemy import select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.config import Settings
@@ -69,19 +70,29 @@ def _revoke_family(db: Session, family: uuid.UUID) -> None:
     db.commit()
 
 
+def _email_taken(db: Session, email: str) -> bool:
+    return db.scalar(select(User.id).where(User.email == email)) is not None
+
+
 @router.post("/auth/register", status_code=status.HTTP_201_CREATED)
 def register(
     data: Registration, response: Response, db: DbSession, settings: AppSettings
 ) -> TokenOut:
-    if db.scalar(select(User.id).where(User.email == data.email)):
-        raise HTTPException(status.HTTP_409_CONFLICT, "email_taken")
+    taken = HTTPException(status.HTTP_409_CONFLICT, "email_taken")
+    if _email_taken(db, data.email):
+        raise taken
     user = User(
         email=data.email,
         password_hash=hash_password(data.password),
-        display_name=data.display_name.strip(),
+        display_name=data.display_name,
     )
     db.add(user)
-    db.flush()
+    try:
+        db.flush()
+    except IntegrityError:
+        # Two sign-ups for one address at once: both passed the check, the unique index decides.
+        db.rollback()
+        raise taken from None
     return _issue(user, db, settings, response, uuid.uuid4())
 
 

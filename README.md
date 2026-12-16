@@ -18,7 +18,7 @@ Wymagania: Node.js ≥ 24.12, [uv](https://docs.astral.sh/uv/) (Python ≥ 3.13)
 cd backend
 cp .env.example .env
 uv sync
-uv run python -m uvicorn app.main:app --reload
+uv run python -m uvicorn app.main:create_app --factory --reload
 
 # frontend: http://localhost:5173
 cd frontend

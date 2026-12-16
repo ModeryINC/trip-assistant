@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 
 const PAGE = '/dev/components';
 
@@ -107,7 +107,7 @@ test.describe('content card', () => {
     // and the text really navigates to the card destination
     const text = (await card.getByText('Krutynia').boundingBox())!;
     await page.mouse.click(text.x + 4, text.y + text.height / 2); // a real click on the text
-    await expect(page).toHaveURL(/\/$/);
+    await expect(page).toHaveURL(/\/trips$/);
   });
 });
 
@@ -436,6 +436,7 @@ test.describe('tabs', () => {
 
   test('has no accessibility violations', async ({ page }) => {
     await page.goto(PAGE);
+    await expect(page.locator('.tabs').first()).toBeVisible(); // the lazy view has rendered
     const results = await new AxeBuilder({ page }).include('.tabs').analyze();
     expect(results.violations).toEqual([]);
   });

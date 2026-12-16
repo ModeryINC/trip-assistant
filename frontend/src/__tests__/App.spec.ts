@@ -8,18 +8,18 @@ import { expectNoAxeViolations } from '@/test/axe';
 import App from '../App.vue';
 
 describe('App', () => {
-  it('renders the home route inside the main landmark, with a skip link', async () => {
+  it('opens on trips, inside the main landmark beside the navigation, with a skip link', async () => {
     await router.push('/');
+    expect(router.currentRoute.value.path).toBe('/trips');
     const { container } = render(App, { global: { plugins: [router, createPinia()] } });
 
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'Trip Assistant' }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Wyprawy' })).toBeInTheDocument();
     expect(screen.getByRole('main')).toContainElement(screen.getByRole('heading', { level: 1 }));
     expect(screen.getByRole('link', { name: 'Przejdź do treści' })).toHaveAttribute(
       'href',
       '#main',
     );
+    expect(screen.getByRole('navigation', { name: 'Główna nawigacja' })).toBeInTheDocument();
     await expectNoAxeViolations(container);
   });
 });

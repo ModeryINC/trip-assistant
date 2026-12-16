@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight, X } from '@lucide/vue';
 import { nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue';
 
 import IconButton from './ui/IconButton.vue';
+import { useI18n } from 'vue-i18n';
 
 interface Photo {
   src: string;
@@ -19,6 +20,7 @@ interface Photo {
  * not a loop) and a counter replaces per-slide dots, which mean nothing at 40 photos.
  */
 const { title, photos } = defineProps<{ title: string; photos: Photo[] }>();
+const { t } = useI18n();
 
 const viewer = useTemplateRef<HTMLDialogElement>('viewer');
 const track = useTemplateRef<HTMLElement>('track');
@@ -74,7 +76,8 @@ function onSettled() {
   const index = nearest();
   requested = null;
   current.value = index;
-  if (index !== settled) announcement.value = `Zdjęcie ${index + 1} z ${photos.length}`;
+  if (index !== settled)
+    announcement.value = t('gallery.announce', { n: index + 1, total: photos.length });
   settled = index;
 }
 
@@ -96,7 +99,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <ul class="photos" :aria-label="`Zdjęcia: ${title}`">
+  <ul class="photos" :aria-label="$t('gallery.label', { title })">
     <li v-for="(photo, index) in photos" :key="photo.src">
       <button type="button" class="photos__thumb" :aria-label="photo.alt" @click="open(index)">
         <img
@@ -111,15 +114,20 @@ onBeforeUnmount(() => {
     </li>
   </ul>
 
-  <dialog ref="viewer" class="viewer" :aria-label="`Zdjęcia: ${title}`">
+  <dialog ref="viewer" class="viewer" :aria-label="$t('gallery.label', { title })">
     <div class="viewer__bar">
       <p class="viewer__count" aria-hidden="true">{{ current + 1 }} / {{ photos.length }}</p>
-      <IconButton label="Zamknij" :icon="X" class="viewer__button" @click="viewer?.close()" />
+      <IconButton
+        :label="$t('common.close')"
+        :icon="X"
+        class="viewer__button"
+        @click="viewer?.close()"
+      />
     </div>
     <!-- Previous/next come before the track in the DOM, as the carousel guide asks. -->
     <IconButton
       ref="prev"
-      label="Poprzednie zdjęcie"
+      :label="$t('gallery.previous')"
       :icon="ChevronLeft"
       class="viewer__button viewer__prev"
       :disabled="current === 0"
@@ -127,7 +135,7 @@ onBeforeUnmount(() => {
     />
     <IconButton
       ref="next"
-      label="Następne zdjęcie"
+      :label="$t('gallery.next')"
       :icon="ChevronRight"
       class="viewer__button viewer__next"
       :disabled="current === photos.length - 1"
@@ -138,7 +146,7 @@ onBeforeUnmount(() => {
       class="viewer__track"
       tabindex="0"
       role="group"
-      aria-label="Zdjęcia"
+      :aria-label="$t('gallery.track')"
       @scroll.passive="onScroll"
     >
       <div
@@ -146,8 +154,8 @@ onBeforeUnmount(() => {
         :key="photo.src"
         class="viewer__slide"
         role="group"
-        aria-roledescription="zdjęcie"
-        :aria-label="`${index + 1} z ${photos.length}`"
+        :aria-roledescription="$t('gallery.slide')"
+        :aria-label="$t('gallery.position', { n: index + 1, total: photos.length })"
       >
         <img
           :src="photo.src"

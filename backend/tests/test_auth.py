@@ -60,6 +60,32 @@ def test_register_rejects_duplicate_email_case_insensitively(client: TestClient)
     assert response.json()["detail"] == "email_taken"
 
 
+def test_concurrent_duplicate_registration_is_a_conflict_not_a_server_error(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    register(client)
+
+    # The second request passed the existence check before the first one committed.
+    def never_taken(db: object, email: str) -> bool:
+        return False
+
+    monkeypatch.setattr("app.routers.auth._email_taken", never_taken)
+    response = client.post(
+        "/api/auth/register",
+        json={"email": "ala@example.com", "password": "dlugie-haslo-1", "display_name": "B"},
+    )
+    assert response.status_code == 409
+    assert response.json()["detail"] == "email_taken"
+
+
+def test_register_rejects_a_blank_name(client: TestClient) -> None:
+    response = client.post(
+        "/api/auth/register",
+        json={"email": "b@example.com", "password": "dlugie-haslo-1", "display_name": "   "},
+    )
+    assert response.status_code == 422
+
+
 def test_register_rejects_short_password(client: TestClient) -> None:
     response = client.post(
         "/api/auth/register",

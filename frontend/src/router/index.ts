@@ -1,7 +1,41 @@
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router';
 
+import { DESTINATIONS } from '@/navigation';
+
+declare module 'vue-router' {
+  interface RouteMeta {
+    /** Message key of the view title (placeholder views, document title). */
+    titleKey?: string;
+    /** “+ Entry” in the bottom bar takes the copper accent: adding an entry is the main action. */
+    entryAccent?: boolean;
+    /** Open without signing in (all other pages need a session). */
+    public?: boolean;
+    /** Only for guests: login, register. */
+    guestOnly?: boolean;
+  }
+}
+
+const comingSoon = () => import('@/views/ComingSoonView.vue');
+const views: Record<string, RouteRecordRaw['component']> = {
+  settings: () => import('@/views/SettingsView.vue'),
+  privacy: () => import('@/views/PrivacyView.vue'),
+};
+
 const routes: RouteRecordRaw[] = [
-  { path: '/', name: 'home', component: () => import('@/views/HomeView.vue') },
+  { path: '/', redirect: '/trips' },
+  ...DESTINATIONS.map(({ name, to, labelKey, public: open }) => ({
+    name,
+    path: to,
+    component: views[name] ?? comingSoon,
+    meta: { titleKey: labelKey, public: open },
+  })),
+  ...(['login', 'register'] as const).map((mode) => ({
+    name: mode,
+    path: `/${mode}`,
+    component: () => import('@/views/AuthView.vue'),
+    props: { mode },
+    meta: { titleKey: `auth.${mode}Title`, public: true, guestOnly: true },
+  })),
 ];
 
 // Component gallery: in development, and in the e2e build (VITE_DEV_COMPONENTS=true) only.
@@ -10,8 +44,17 @@ if (import.meta.env.DEV || import.meta.env.VITE_DEV_COMPONENTS === 'true') {
     path: '/dev/components',
     name: 'dev-components',
     component: () => import('@/views/DevComponentsView.vue'),
+    meta: { public: true },
   });
 }
+
+// Last: anything else is a 404 page, open to guests too.
+routes.push({
+  path: '/:pathMatch(.*)*',
+  name: 'not-found',
+  component: () => import('@/views/NotFoundView.vue'),
+  meta: { titleKey: 'notFound.title', public: true },
+});
 
 const router = createRouter({ history: createWebHistory(import.meta.env.BASE_URL), routes });
 

@@ -88,7 +88,7 @@ function addLightDismissFallback() {
   >
     <header class="dialog__header">
       <h1 :id="titleId" class="dialog__title">{{ title }}</h1>
-      <IconButton label="Zamknij" :icon="X" size="sm" @click="requestClose" />
+      <IconButton :label="$t('common.close')" :icon="X" size="sm" @click="requestClose" />
     </header>
     <slot />
     <form v-if="$slots.actions" method="dialog" class="dialog__actions">

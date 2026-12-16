@@ -223,11 +223,11 @@ const tags = ref(['Bieszczady', 'połonina']);
   <section class="grid gap-4" aria-labelledby="cards">
     <h2 id="cards">Karty</h2>
     <div class="grid gap-4 md:grid-cols-[20rem_1fr]">
-      <ContentCard data-testid="card-narrow" title="Bieszczady 2026" to="/" :image="photo">
+      <ContentCard data-testid="card-narrow" title="Bieszczady 2026" to="/trips" :image="photo">
         <template #meta><p>12–16 sierpnia · 64 km</p></template>
         <p>Pięć dni na połoninach, nocleg w bazie pod Tarnicą.</p>
       </ContentCard>
-      <ContentCard data-testid="card-wide" title="Mazury kajakiem" to="/" :image="photo">
+      <ContentCard data-testid="card-wide" title="Mazury kajakiem" to="/trips" :image="photo">
         <template #meta><p>2–9 lipca · 112 km</p></template>
         <p>Krutynia od źródeł do Bełdan.</p>
         <template #footer>
