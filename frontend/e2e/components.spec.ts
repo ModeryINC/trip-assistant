@@ -292,3 +292,91 @@ test.describe('bottom sheet', () => {
     expect(results.violations).toEqual([]);
   });
 });
+
+test.describe('action menu', () => {
+  const setup = async (page: import('@playwright/test').Page) => {
+    await page.goto(PAGE);
+    const trigger = page.getByRole('button', { name: 'Więcej akcji: Mazury kajakiem' });
+    return { trigger, menu: page.getByRole('menu', { name: 'Więcej akcji: Mazury kajakiem' }) };
+  };
+
+  test('opens from the keyboard into the first item and moves with arrows', async ({ page }) => {
+    const { trigger, menu } = await setup(page);
+    await trigger.focus();
+    await page.keyboard.press('Enter');
+    await expect(menu).toBeVisible();
+    await expect(menu.getByRole('menuitem', { name: 'Edytuj' })).toBeFocused();
+
+    await page.keyboard.press('ArrowDown');
+    await expect(menu.getByRole('menuitem', { name: 'Eksportuj HTML' })).toBeFocused();
+    await page.keyboard.press('End');
+    await expect(menu.getByRole('menuitem', { name: 'Usuń' })).toBeFocused();
+    await page.keyboard.press('ArrowDown'); // wraps
+    await expect(menu.getByRole('menuitem', { name: 'Edytuj' })).toBeFocused();
+
+    await page.keyboard.press('Escape');
+    await expect(menu).toBeHidden();
+    await expect(trigger).toBeFocused();
+    await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  test('opens on click without entering; ArrowDown then enters', async ({ page }) => {
+    const { trigger, menu } = await setup(page);
+    await trigger.click();
+    await expect(menu).toBeVisible();
+    await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    await expect(trigger).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    await expect(menu.getByRole('menuitem', { name: 'Edytuj' })).toBeFocused();
+  });
+
+  test('sits under its button', async ({ page }) => {
+    const { trigger, menu } = await setup(page);
+    await trigger.click();
+    const t = (await trigger.boundingBox())!;
+    await expect(async () => {
+      const m = (await menu.boundingBox())!;
+      expect(Math.abs(m.y - (t.y + t.height)) < 16 || Math.abs(m.y + m.height - t.y) < 16).toBe(
+        true,
+      );
+    }).toPass();
+  });
+
+  test('choosing an item closes the menu and acts', async ({ page }) => {
+    const { trigger, menu } = await setup(page);
+    await trigger.click();
+    await menu.getByRole('menuitem', { name: 'Usuń' }).click();
+    await expect(menu).toBeHidden();
+    await expect(page.getByRole('dialog', { name: 'Usunąć wyprawę?' })).toBeVisible();
+  });
+
+  test('Tab leaves and closes it; a click outside closes it', async ({ page }) => {
+    const { trigger, menu } = await setup(page);
+    await trigger.focus();
+    await page.keyboard.press('Enter');
+    await expect(menu.getByRole('menuitem', { name: 'Edytuj' })).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(menu).toBeHidden();
+
+    await trigger.click();
+    await expect(menu).toBeVisible();
+    await page.mouse.click(4, 4);
+    await expect(menu).toBeHidden();
+  });
+
+  test('has no accessibility violations when open', async ({ page }) => {
+    const { trigger, menu } = await setup(page);
+    await trigger.click();
+    await expect(menu).toBeVisible();
+    await menu.evaluate((el) =>
+      Promise.all(
+        el
+          .closest('[popover]')!
+          .getAnimations({ subtree: true })
+          .map((a) => a.finished),
+      ),
+    );
+    const results = await new AxeBuilder({ page }).include('.menu').analyze();
+    expect(results.violations).toEqual([]);
+  });
+});

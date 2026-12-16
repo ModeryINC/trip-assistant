@@ -1,7 +1,19 @@
 <script setup lang="ts">
-import { Check, CloudOff, Cloud, Moon, Plus, Settings, Sun, Trash2 } from '@lucide/vue';
+import {
+  Check,
+  CloudOff,
+  Cloud,
+  FileDown,
+  Moon,
+  Pencil,
+  Plus,
+  Settings,
+  Sun,
+  Trash2,
+} from '@lucide/vue';
 import { ref } from 'vue';
 
+import ActionMenu from '@/components/ActionMenu.vue';
 import BaseDialog from '@/components/BaseDialog.vue';
 import BottomSheet from '@/components/BottomSheet.vue';
 import ContentCard from '@/components/ContentCard.vue';
@@ -44,7 +56,16 @@ const photo = {
   width: 800,
   height: 600,
 };
+const tripActions = [
+  { id: 'edit', label: 'Edytuj', icon: Pencil },
+  { id: 'export', label: 'Eksportuj HTML', icon: FileDown },
+  { id: 'delete', label: 'Usuń', icon: Trash2, danger: true },
+];
 const confirmOpen = ref(false);
+function onTripAction(id: string) {
+  if (id === 'delete') confirmOpen.value = true;
+  else toasts.show(id === 'edit' ? 'Edycja: wkrótce' : 'Eksport: wkrótce');
+}
 const filtersOpen = ref(false);
 const sheetOpen = ref(false);
 function onConfirmClose(choice: string) {
@@ -179,7 +200,14 @@ const tags = ref(['Bieszczady', 'połonina']);
       <ContentCard data-testid="card-wide" title="Mazury kajakiem" to="/" :image="photo">
         <template #meta><p>2–9 lipca · 112 km</p></template>
         <p>Krutynia od źródeł do Bełdan.</p>
-        <template #footer><BaseButton size="sm">Udostępnij</BaseButton></template>
+        <template #footer>
+          <BaseButton size="sm">Udostępnij</BaseButton>
+          <ActionMenu
+            label="Więcej akcji: Mazury kajakiem"
+            :items="tripActions"
+            @select="onTripAction"
+          />
+        </template>
       </ContentCard>
     </div>
     <ContentCard title="Wpis bez zdjęcia">
