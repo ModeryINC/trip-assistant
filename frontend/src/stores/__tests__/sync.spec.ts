@@ -1,0 +1,128 @@
+// @vitest-environment node -- see services/db tests
+import 'fake-indexeddb/auto';
+import { IDBFactory } from 'fake-indexeddb';
+import { createPinia, setActivePinia } from 'pinia';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import type { SyncOperation } from '@/services/db';
+import { useSync } from '../sync';
+
+const op = (client_id: string): SyncOperation => ({
+  op: 'upsert_trip',
+  client_id,
+  updated_at: '2026-07-01T08:00:00Z',
+  data: { title: 'Bieszczady', description: null, start_date: null, end_date: null },
+});
+
+type Body = { operations: { client_id: string }[] };
+const applied = async (_path: string, body: unknown) => ({
+  results: (body as Body).operations.map((o) => ({ client_id: o.client_id, status: 'applied' })),
+});
+
+function setup({ online = true } = {}) {
+  const events = new EventTarget();
+  const api = { post: vi.fn<typeof applied>(applied) };
+  const sync = useSync();
+  sync.use({ api, events, isOnline: () => online });
+  return { sync, api, events };
+}
+
+beforeEach(() => {
+  globalThis.indexedDB = new IDBFactory();
+  setActivePinia(createPinia());
+});
+afterEach(() => {
+  useSync().stop();
+  vi.useRealTimers();
+});
+
+describe('sync store', () => {
+  it('sends what was waiting from an earlier visit as soon as it starts', async () => {
+    const first = setup({ online: false });
+    await first.sync.start('u1');
+    await first.sync.record(op('t1'));
+    expect(first.sync.pending).toBe(1);
+    expect(first.sync.status).toBe('offline');
+    first.sync.stop();
+
+    setActivePinia(createPinia());
+    const { sync, api } = setup();
+    await sync.start('u1');
+    expect(api.post).toHaveBeenCalledTimes(1);
+    expect(sync.pending).toBe(0);
+    expect(sync.status).toBe('synced');
+  });
+
+  it('a change made online goes out at once', async () => {
+    const { sync, api } = setup();
+    await sync.start('u1');
+    await sync.record(op('t1'));
+    expect(api.post).toHaveBeenCalledTimes(1);
+    expect(sync.pending).toBe(0);
+  });
+
+  it('offline it waits and counts; back online it goes', async () => {
+    const { sync, api, events } = setup({ online: false });
+    await sync.start('u1');
+    await sync.record(op('t1'));
+    await sync.record(op('t2'));
+    expect(api.post).not.toHaveBeenCalled();
+    expect(sync.pending).toBe(2);
+
+    events.dispatchEvent(new Event('online'));
+    await vi.waitFor(() => expect(sync.pending).toBe(0));
+    expect(sync.online).toBe(true);
+    expect(sync.status).toBe('synced');
+
+    events.dispatchEvent(new Event('offline'));
+    expect(sync.status).toBe('offline');
+  });
+
+  it('shows the waiting state while the server cannot be reached, and retries on its own', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+    const { sync, api } = setup();
+    api.post.mockRejectedValueOnce(new Error('down'));
+    await sync.start('u1');
+    await sync.record(op('t1'));
+    expect(sync.status).toBe('pending');
+    expect(sync.pending).toBe(1);
+
+    await vi.advanceTimersByTimeAsync(5 * 60_000); // past the longest backoff
+    await vi.waitFor(() => expect(sync.pending).toBe(0));
+    expect(api.post).toHaveBeenCalledTimes(2);
+  });
+
+  it('the button sends now and says how it went', async () => {
+    const { sync, api } = setup();
+    api.post.mockRejectedValueOnce(new Error('down'));
+    await sync.start('u1');
+    await sync.record(op('t1'));
+    expect(await sync.syncNow()).toBe(true);
+    expect(sync.pending).toBe(0);
+    api.post.mockRejectedValueOnce(new Error('down'));
+    await sync.record(op('t2'));
+    // a manual try ignores the backoff wait, and reports the failure
+    api.post.mockRejectedValueOnce(new Error('down'));
+    expect(await sync.syncNow()).toBe(false);
+  });
+
+  it('switching accounts switches databases and drops the other one’s count', async () => {
+    const { sync } = setup({ online: false });
+    await sync.start('ala');
+    await sync.record(op('t1'));
+    sync.stop();
+    expect(sync.pending).toBe(0);
+    await sync.start('olek');
+    expect(sync.pending).toBe(0);
+  });
+
+  it('after stop it no longer listens', async () => {
+    const { sync, api, events } = setup({ online: false });
+    await sync.start('u1');
+    await sync.record(op('t1'));
+    sync.stop();
+    events.dispatchEvent(new Event('online'));
+    await new Promise((r) => setTimeout(r, 10));
+    expect(api.post).not.toHaveBeenCalled();
+  });
+});

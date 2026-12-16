@@ -83,7 +83,7 @@ describe('sync queue', () => {
     const api = fakeApi();
     const outcome = await createSyncEngine({ db, api }).flush();
     expect(api.post).toHaveBeenCalledWith('/sync', expect.anything());
-    expect(outcome).toEqual({ sent: 1, pending: 0 });
+    expect(outcome).toMatchObject({ sent: 1, pending: 0 });
     expect(await pendingCount(db)).toBe(0);
     expect((await db.get('trips', 't1'))?.id).toBe('srv-t1');
   });
@@ -104,16 +104,18 @@ describe('sync queue', () => {
     api.post.mockRejectedValueOnce(new ApiError(0, 'network'));
     const engine = createSyncEngine({ db, api, now: () => now });
 
-    expect(await engine.flush()).toEqual({ sent: 0, pending: 1 });
+    const failed = await engine.flush();
+    expect(failed).toMatchObject({ sent: 0, pending: 1 });
     const [item] = await db.getAll('queue');
     expect(item).toMatchObject({ attempts: 1 });
     expect(item!.next_at).toBeGreaterThan(now);
+    expect(failed.retryAt).toBe(item!.next_at); // the caller knows when to try again
 
     await engine.flush(); // too early: nothing is sent
     expect(api.post).toHaveBeenCalledTimes(1);
 
     now = item!.next_at;
-    expect(await engine.flush()).toEqual({ sent: 1, pending: 0 });
+    expect(await engine.flush()).toMatchObject({ sent: 1, pending: 0 });
   });
 
   it('waits longer after each failure, up to five minutes', () => {
@@ -126,7 +128,7 @@ describe('sync queue', () => {
     const db = await openTripDb('u');
     await enqueue(db, entryOp('e1', 't-unknown'));
     const api = fakeApi(() => ({ results: [{ client_id: 'e1', status: 'not_found' }] }));
-    expect(await createSyncEngine({ db, api }).flush()).toEqual({ sent: 0, pending: 1 });
+    expect(await createSyncEngine({ db, api }).flush()).toMatchObject({ sent: 0, pending: 1 });
   });
 
   it('keeps a newer change made while the older one was being sent', async () => {
@@ -156,24 +158,9 @@ describe('sync queue', () => {
     const db = await openTripDb('u');
     for (let i = 0; i < 450; i++) await enqueue(db, tripOp(`t${i}`, 'X'));
     const api = fakeApi();
-    expect(await createSyncEngine({ db, api }).flush()).toEqual({ sent: 450, pending: 0 });
+    expect(await createSyncEngine({ db, api }).flush()).toMatchObject({ sent: 450, pending: 0 });
     expect(api.post.mock.calls.map(([, b]) => (b as Body).operations.length)).toEqual([
       200, 200, 50,
     ]);
-  });
-
-  it('flushes on start and when the device comes back online', async () => {
-    const db = await openTripDb('u');
-    await enqueue(db, tripOp('t1', 'X'));
-    const api = fakeApi();
-    const target = new EventTarget();
-    const stop = createSyncEngine({ db, api }).start(target);
-    await vi.waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
-    await enqueue(db, tripOp('t2', 'Y'));
-    target.dispatchEvent(new Event('online'));
-    await vi.waitFor(() => expect(api.post).toHaveBeenCalledTimes(2));
-    stop();
-    target.dispatchEvent(new Event('online'));
-    expect(api.post).toHaveBeenCalledTimes(2);
   });
 });

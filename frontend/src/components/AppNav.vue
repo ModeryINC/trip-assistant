@@ -6,8 +6,10 @@ import { useRoute } from 'vue-router';
 
 import { DESTINATIONS } from '@/navigation';
 import { useSession } from '@/stores/session';
+import { useSync } from '@/stores/sync';
 import { useToasts } from '@/stores/toasts';
 import BottomSheet from './BottomSheet.vue';
+import SyncStatus from './SyncStatus.vue';
 import BaseIcon from './ui/BaseIcon.vue';
 import MenuMorphIcon from './ui/MenuMorphIcon.vue';
 
@@ -22,6 +24,7 @@ const { t } = useI18n();
 const route = useRoute();
 const toasts = useToasts();
 const session = useSession();
+const sync = useSync();
 // The auth guard takes the user to the login page once the session is gone.
 const logout = () => session.logout().catch(() => toasts.show(t('auth.logoutFailed')));
 
@@ -30,6 +33,10 @@ const lower = DESTINATIONS.filter((d) => d.sidebar === 'bottom');
 const more = DESTINATIONS.filter((d) => d.more);
 
 const moreOpen = ref(false);
+// The visible label first (label in name), then what waits for upload, if anything.
+const moreLabel = computed(() =>
+  sync.pending ? t('nav.more') + t('sync.waiting', { count: sync.pending }) : undefined,
+);
 watch(
   () => route.fullPath,
   () => (moreOpen.value = false),
@@ -72,14 +79,22 @@ const entryAccent = computed(() => route.meta.entryAccent === true);
           class="app-nav__item"
           aria-haspopup="dialog"
           :aria-expanded="moreOpen"
+          :aria-label="moreLabel"
           @click="moreOpen = !moreOpen"
         >
-          <span class="app-nav__icon"><MenuMorphIcon :open="moreOpen" /></span>
+          <span class="app-nav__icon">
+            <MenuMorphIcon :open="moreOpen" />
+            <!-- what waits for upload: the status itself is in the sheet -->
+            <span v-if="sync.pending" class="app-nav__count" aria-hidden="true">
+              {{ sync.pending }}
+            </span>
+          </span>
           <span class="app-nav__label">{{ t('nav.more') }}</span>
         </button>
       </li>
     </ul>
-    <ul class="app-nav__list app-nav__list--lower only-wide">
+    <div class="app-nav__sync only-wide"><SyncStatus /></div>
+    <ul class="app-nav__list only-wide">
       <li v-for="item in lower" :key="item.name">
         <RouterLink :to="item.to" class="app-nav__item">
           <span class="app-nav__icon"><BaseIcon :icon="item.icon" :size="24" /></span>
@@ -96,6 +111,7 @@ const entryAccent = computed(() => route.meta.entryAccent === true);
   </nav>
 
   <BottomSheet v-model:open="moreOpen" :title="t('nav.more')">
+    <SyncStatus class="more-sync" />
     <ul class="more-list">
       <li v-for="item in more" :key="item.name">
         <RouterLink :to="item.to" class="more-list__item">
@@ -178,6 +194,7 @@ const entryAccent = computed(() => route.meta.entryAccent === true);
 
   /* Current page: a pill behind the icon (a shape, not only a colour). */
   .app-nav__icon {
+    position: relative; /* holds the waiting-changes count */
     inline-size: var(--space-16);
     block-size: var(--space-8);
     border-radius: var(--radius-full);
@@ -200,6 +217,20 @@ const entryAccent = computed(() => route.meta.entryAccent === true);
   .app-nav__entry[data-accent] .app-nav__icon {
     color: var(--color-on-accent);
     background: var(--color-accent);
+  }
+
+  .app-nav__count {
+    position: absolute;
+    inset: calc(-1 * var(--space-1)) var(--space-2) auto auto;
+    min-inline-size: var(--space-5);
+    padding-inline: var(--space-1);
+    font-size: var(--text-xs);
+    font-weight: 700;
+    line-height: var(--space-5);
+    color: var(--color-surface);
+    text-align: center;
+    background: var(--color-warning);
+    border-radius: var(--radius-full);
   }
 }
 
@@ -233,8 +264,14 @@ const entryAccent = computed(() => route.meta.entryAccent === true);
     gap: var(--space-1);
   }
 
-  .app-nav__list--lower {
+  /* sync state and the lower links sit at the bottom of the sidebar */
+  .app-nav__sync {
+    padding: var(--space-3) var(--space-4);
     margin-block-start: auto;
+
+    & :deep(.badge) {
+      color: inherit; /* status colours are for paper; the text says the state */
+    }
   }
 
   .app-nav__item {
@@ -262,6 +299,10 @@ const entryAccent = computed(() => route.meta.entryAccent === true);
       }
     }
   }
+}
+
+.more-sync {
+  padding: var(--space-2) var(--space-2) var(--space-4);
 }
 
 .more-list {

@@ -100,6 +100,11 @@ export default {
     synced: 'Zsynchronizowano',
     pending: 'Czeka na wysłanie',
     offline: 'Offline',
+    now: 'Synchronizuj',
+    done: 'Wysłano wszystkie zmiany',
+    failed: 'Nie udało się wysłać zmian. Spróbujemy ponownie sami.',
+    offlineHint: 'Zmiany są zapisane na tym urządzeniu. Wyślemy je, gdy wróci sieć.',
+    waiting: ', niewysłane zmiany: {count}',
   },
   tag: {
     remove: 'Usuń tag {name}',

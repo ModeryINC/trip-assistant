@@ -1,7 +1,7 @@
 import { expect, test as base, type Route } from '@playwright/test';
 
 /**
- * A tiny in-memory stand-in for the FastAPI auth endpoints, so the e2e suite runs on the
+ * A tiny in-memory stand-in for the FastAPI auth and sync endpoints, so the e2e suite runs on the
  * static build alone. Tests that need no account use `test.use({ signedIn: false })`.
  */
 export const DEMO = { email: 'ala@example.test', password: 'dlugie-haslo-1', name: 'Ala' };
@@ -36,6 +36,7 @@ function fakeBackend(signedIn: boolean) {
     const request = route.request();
     const path = new URL(request.url()).pathname.replace(/^\/api/, '');
     const body = request.postDataJSON() as Record<string, string> | null;
+    const operations = (body as { operations?: { client_id: string }[] } | null)?.operations;
     const reply = (status: number, json?: unknown) =>
       route.fulfill({ status, json, headers: { 'Access-Control-Allow-Origin': '*' } });
 
@@ -62,6 +63,11 @@ function fakeBackend(signedIn: boolean) {
       case 'POST /auth/logout':
         current = null;
         return route.fulfill({ status: 204 });
+      case 'POST /sync':
+        if (!current) return reply(401, { detail: 'invalid_token' });
+        return reply(200, {
+          results: operations!.map(({ client_id }) => ({ client_id, status: 'applied' })),
+        });
       case 'GET /me':
         return current ? reply(200, user(current)) : reply(401, { detail: 'invalid_token' });
       default:

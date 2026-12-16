@@ -9,6 +9,7 @@ import type { QueueItem, SyncOperation, TripDb } from '@/services/db';
  * - The server decides conflicts by `updated_at` (newer wins, `skipped` = it already has
  *   something newer); either way the change is done.
  * - A failed send waits longer each time (backoff with jitter, at most 5 min).
+ * When to flush (start, online, retryAt, the button) is up to the caller: stores/sync.
  */
 /** The part of ApiClient the queue needs (ApiClient fits; tests pass a fake). */
 export interface SyncApi {
@@ -22,6 +23,13 @@ interface SyncResult {
 }
 
 type Db = IDBPDatabase<TripDb>;
+
+/** retryAt: when the earliest waiting change may be tried again (null: nothing waits). */
+interface FlushOutcome {
+  sent: number;
+  pending: number;
+  retryAt: number | null;
+}
 
 const BATCH = 200; // backend: SyncRequest.operations max_length
 const BASE_MS = 1_000;
@@ -54,7 +62,7 @@ export function createSyncEngine({
   api: SyncApi;
   now?: () => number;
 }) {
-  let flushing: Promise<{ sent: number; pending: number }> | null = null;
+  let flushing: Promise<FlushOutcome> | null = null;
 
   async function retryLater(items: QueueItem[]) {
     const tx = db.transaction('queue', 'readwrite');
@@ -103,10 +111,10 @@ export function createSyncEngine({
     return { done, again };
   }
 
-  async function run() {
+  async function run(force: boolean) {
     let sent = 0;
     for (;;) {
-      const due = (await db.getAll('queue')).filter((item) => item.next_at <= now());
+      const due = (await db.getAll('queue')).filter((item) => force || item.next_at <= now());
       if (due.length === 0) break;
       const batch = due.slice(0, BATCH);
       let results: SyncResult[];
@@ -123,22 +131,19 @@ export function createSyncEngine({
       await retryLater(again);
       if (due.length <= BATCH) break;
     }
-    return { sent, pending: await pendingCount(db) };
+    const waiting = await db.getAll('queue');
+    const retryAt = waiting.length ? Math.min(...waiting.map((item) => item.next_at)) : null;
+    return { sent, pending: waiting.length, retryAt };
   }
 
-  /** Sends what is due; one flush at a time (callers share the running one). */
-  function flush() {
-    flushing ??= run().finally(() => (flushing = null));
+  /**
+   * Sends what is due (force: everything, e.g. the user pressed the button); one flush at
+   * a time (callers share the running one).
+   */
+  function flush({ force = false } = {}) {
+    flushing ??= run(force).finally(() => (flushing = null));
     return flushing;
   }
 
-  /** Flush now and whenever the device comes back online. Returns a stop function. */
-  function start(target: EventTarget = window) {
-    const onOnline = () => void flush();
-    target.addEventListener('online', onOnline);
-    void flush();
-    return () => target.removeEventListener('online', onOnline);
-  }
-
-  return { flush, start };
+  return { flush };
 }

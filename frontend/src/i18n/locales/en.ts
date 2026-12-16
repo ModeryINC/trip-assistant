@@ -101,6 +101,12 @@ export default {
     synced: 'Synced',
     pending: 'Waiting to upload',
     offline: 'Offline',
+    now: 'Sync now',
+    done: 'All changes sent',
+    failed: 'Could not send the changes. We will try again on our own.',
+    offlineHint:
+      'Your changes are saved on this device. They will be sent when you are back online.',
+    waiting: ', unsent changes: {count}',
   },
   tag: {
     remove: 'Remove tag {name}',
