@@ -20,7 +20,7 @@ Struktura repozytorium: `frontend/` (Vue 3 + Vite + TS), `backend/` (FastAPI), `
 - [x] 0.1 Wywiad etapowy, brief potwierdzony: DESIGN.md §1 (08742e7)
 - [x] 0.2 Ściągawka platformy: docs/web-platform.md (2de495b)
 - [x] 0.3 DESIGN.md + design-preview zaakceptowane (08742e7)
-- [x] 0.4 Plan zadań zaakceptowany: docs/PLAN.md (ten commit)
+- [x] 0.4 Plan zadań zaakceptowany: docs/PLAN.md (765670c)
 
 ## 1. Narzędzia · gałąź `chore/setup`
 - [x] 1.1 Szkielet frontendu: `npm create vue@latest` (TS strict, Router, Pinia, Vitest, Playwright, ESLint, Prettier) w `frontend/` (611176f)
@@ -40,24 +40,27 @@ Struktura repozytorium: `frontend/` (Vue 3 + Vite + TS), `backend/` (FastAPI), `
 - [x] 1.8 Szkielet backendu w `backend/`: FastAPI, uv, ruff + pyright strict (zamiast mypy — Problemy #6), pytest + httpx2; `GET /api/health` (4cf3e44)
   - Testy: pytest health 200 + CORS, ruff i pyright czyste
 - [x] 1.9 Skrypty npm: `format`, `lint`, `typecheck`, `test`, `test:e2e`, `check:grid`, `check:vars`, `check:structure`, `check:unused`, `check:radius`, `check:responsive`, `check`; analogicznie `make check`/skrypt dla backendu (27ca3a7)
-- [~] 1.10 CI GitHub Actions: workflow PR (frontend check + knip + build, backend ruff/pyright/pytest, e2e w 3 silnikach) — szybki feedback dla Code Review (ten commit)
-  - Gotowe gdy: workflow zielony na PR z gałęzi `chore/setup` — **czeka na repozytorium GitHub** (brak zdalnego repo)
-- [x] 1.11 `README.md`: uruchomienie lokalne, zmienne środowiskowe (`.env.example` bez sekretów), konwencje gałęzi i commitów (ten commit)
+- [x] 1.10 CI GitHub Actions: workflow PR (frontend check + knip + build, backend ruff/pyright/pytest, e2e w 3 silnikach) — szybki feedback dla Code Review (5bac658)
+  - Gotowe gdy: workflow zielony na PR z gałęzi `chore/setup` — zielony w PR #1 (3d632f5)
+- [x] 1.11 `README.md`: uruchomienie lokalne, zmienne środowiskowe (`.env.example` bez sekretów), konwencje gałęzi i commitów (5bac658)
 
 ## 2. Rdzeń backendu · gałąź `feature/2-backend-core`
-- [ ] 2.1 Konfiguracja (pydantic-settings): `DATABASE_URL`, `JWT_SECRET`, `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `CORS_ORIGINS`; brak sekretów w repo
+- [x] 2.1 Konfiguracja (pydantic-settings): `DATABASE_URL`, `JWT_SECRET`, `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `CORS_ORIGINS`; brak sekretów w repo (aae0381)
   - Testy: brak wymaganej zmiennej → czytelny błąd startu
-- [ ] 2.2 SQLAlchemy 2 + Alembic; Postgres w Supabase, SQLite/Postgres w testach; modele: User, Trip (visibility: private/link/public, share_token, status: active/finished), Entry (lat, lng, accuracy, altitude, weather, tags, taken_at, client_id do idempotencji), Photo, GpxTrack, Like, Report
+- [x] 2.2 SQLAlchemy 2 + Alembic; Postgres w Supabase, SQLite/Postgres w testach; modele: User, Trip (visibility: private/link/public, share_token, status: active/finished), Entry (lat, lng, accuracy, altitude, weather, tags, taken_at, client_id do idempotencji), Photo, GpxTrack, Like, Report (aae0381)
   - Testy: migracje up/down, ograniczenia (FK, unikalne share_token, client_id)
-- [ ] 2.3 Auth: rejestracja/logowanie e-mail + hasło (argon2), access JWT (15 min) w odpowiedzi, refresh JWT (30 dni) w httpOnly Secure SameSite cookie z rotacją, `/auth/refresh`, `/auth/logout`, `/me`
+- [x] 2.3 Auth: rejestracja/logowanie e-mail + hasło (argon2), access JWT (15 min) w odpowiedzi, refresh JWT (30 dni) w httpOnly Secure SameSite cookie z rotacją, `/auth/refresh`, `/auth/logout`, `/me` (fdd5a30)
   - Testy: pełny cykl, wygasły/podrobiony token, rotacja refresh, brute-force limit, hasło nigdy w odpowiedzi/logu
   - Uwaga: frontend na GitHub Pages i backend na Render to różne domeny → cookie `SameSite=None; Secure` + CORS z credentials (zweryfikować w 10.x)
-- [ ] 2.4 CRUD wypraw i wpisów z autoryzacją właściciela; paginacja; endpoint wsadowy sync (`POST /sync` z listą operacji, idempotentny po `client_id`)
+  - Limit prób logowania w pamięci procesu (jedna instancja na Render); przy skalowaniu przenieść do bazy
+- [x] 2.4 CRUD wypraw i wpisów z autoryzacją właściciela; paginacja; endpoint wsadowy sync (`POST /sync` z listą operacji, idempotentny po `client_id`) (71252ff)
   - Testy integracyjne: cudza wyprawa → 404, powtórzona operacja sync nie duplikuje
-- [ ] 2.5 Storage zdjęć: upload do Supabase Storage (kompresja/limit rozmiaru po stronie klienta i serwera), podpisane URL-e dla prywatnych, publiczne dla wypraw publicznych
+- [x] 2.5 Storage zdjęć: upload do Supabase Storage (kompresja/limit rozmiaru po stronie klienta i serwera), podpisane URL-e dla prywatnych, publiczne dla wypraw publicznych (e4ddac4)
   - Testy: walidacja typu MIME/rozmiaru, brak dostępu do cudzych zdjęć (storage mockowany w testach)
-- [ ] 2.6 Diagnostyka: `GET /api/health` (DB, storage, wersja, commit), logowanie błędów strukturalne
-- [ ] 2.7 Kontrakt API: OpenAPI eksportowany do `frontend/src/services/api/schema.d.ts` (openapi-typescript — do oceny) i sprawdzany w CI
+  - Zmiana: zawsze podpisane URL-e z prywatnego bucketu (także dla wypraw publicznych) — prościej i bez ryzyka wycieku przy zmianie widoczności; kompresja tylko po stronie klienta (5.x), serwer waliduje typ i rozmiar
+- [x] 2.6 Diagnostyka: `GET /api/health` (DB, storage, wersja, commit), logowanie błędów strukturalne (9cdb59d)
+- [x] 2.7 Kontrakt API: OpenAPI eksportowany do `frontend/src/services/api/schema.d.ts` (openapi-typescript — do oceny) i sprawdzany w CI (8814774)
+  - [ ] 2.7a Typy TS z `openapi.json` dla klienta API (powód: openapi-typescript 7.13 wymaga TypeScript 5; ocenić ponownie przy 5.1)
 
 ## 3. Prymitywy UI · gałąź `feature/3-primitives`
 Każde zadanie: pętla komponentu (testy najpierw, axe, reduced motion, check:grid/vars/radius, przegląd ruchu, UX, a11y).
@@ -195,3 +198,5 @@ Każde zadanie: pętla komponentu (testy najpierw, axe, reduced motion, check:gr
 | 6 | 2026-12-16 | 1.8 | App Control blokuje `.exe` w `.venv\\Scripts` i natywny runtime mypy (`librt`); `uv` nie instaluje Pythona do wirtualizowanego `%APPDATA%` | Narzędzia przez `python -m`; pyright zamiast mypy; lokalnie Python 3.15, CI 3.13 |
 | 7 | 2026-12-16 | 1.7 | Nakładka Vue DevTools (tylko dev) łamie axe w e2e | E2E na `vite preview` (build produkcyjny) |
 | 8 | 2026-12-16 | 1.4 | check-structure porównywał ścieżki z `/` — na Windows nie znajdował variables.css | `basename()`, test w scripts/__tests__/cli.spec.ts |
+| 9 | 2026-12-16 | 2.2 | App Control blokuje natywne moduły SQLAlchemy (Cython) i psycopg (libpq) | SQLAlchemy budowany lokalnie bez rozszerzeń C (README backendu); testy lokalnie na SQLite, w CI na Postgres 17 |
+| 10 | 2026-12-16 | 2.7 | openapi-typescript 7.13 ma peer `typescript ^5`, projekt używa TS 6 | Kontrakt jako `openapi.json` z testem zgodności; generowanie typów → 2.7a |
