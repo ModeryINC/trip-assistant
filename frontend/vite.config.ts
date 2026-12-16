@@ -26,6 +26,8 @@ export default defineConfig({
   // GitHub Pages serves the app from /<repo>/; set VITE_BASE in the deploy workflow
   base: process.env.VITE_BASE ?? '/',
   plugins: [vue(), tailwindcss(), vueDevTools(), spaFallback()],
+  // dev: the FastAPI backend on its default port, same origin as far as the browser knows
+  server: { proxy: { '/api': 'http://localhost:8000' } },
   // vue-i18n feature flags: Composition API only, no devtools hooks in production.
   define: {
     __VUE_I18N_FULL_INSTALL__: true,

@@ -83,6 +83,7 @@
 
   a {
     color: var(--color-link);
+    text-decoration-line: underline; /* preflight removes it; links in text need more than colour (WCAG 1.4.1) */
     text-underline-offset: var(--space-1);
   }
 

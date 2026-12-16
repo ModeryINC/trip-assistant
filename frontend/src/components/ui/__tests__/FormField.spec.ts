@@ -37,7 +37,7 @@ describe('FormField with BaseInput', () => {
     render(EmailField);
 
     expect(screen.queryByText('Podaj poprawny e-mail')).not.toBeInTheDocument();
-    expect(screen.getByLabelText('E-mail')).not.toHaveAttribute('aria-invalid');
+    expect(screen.getByLabelText('E-mail')).toHaveAttribute('aria-invalid', 'false');
   });
 
   it('shows and links the error after leaving an invalid field, and clears it when fixed', async () => {
@@ -53,7 +53,7 @@ describe('FormField with BaseInput', () => {
 
     await user.type(input, 'example.com');
 
-    expect(input).not.toHaveAttribute('aria-invalid');
+    expect(input).toHaveAttribute('aria-invalid', 'false');
     expect(screen.queryByText('Podaj poprawny e-mail')).not.toBeInTheDocument();
   });
 

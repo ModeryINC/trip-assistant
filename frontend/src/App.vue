@@ -1,12 +1,20 @@
 <script setup lang="ts">
 import AppNav from '@/components/AppNav.vue';
 import ToastRegion from '@/components/ui/ToastRegion.vue';
+import { useSession } from '@/stores/session';
+import { computed } from 'vue';
+import { useRoute } from 'vue-router';
+
+const session = useSession();
+const route = useRoute();
+// Guests on public pages (login, privacy) get no navigation: every destination needs a session.
+const withNav = computed(() => Boolean(session.user) || !route.meta.public);
 </script>
 
 <template>
   <a class="skip-link visually-hidden" href="#main">{{ $t('app.skipToContent') }}</a>
-  <div class="app">
-    <AppNav />
+  <div class="app" :data-nav="withNav || undefined">
+    <AppNav v-if="withNav" />
     <main id="main" class="app__main" tabindex="-1">
       <RouterView />
     </main>
@@ -22,8 +30,7 @@ import ToastRegion from '@/components/ui/ToastRegion.vue';
   align-content: start;
   inline-size: 100%;
   max-inline-size: var(--content-max);
-  padding: var(--space-8) var(--space-4)
-    calc(var(--bottom-bar-height) + env(safe-area-inset-bottom) + var(--space-8));
+  padding: var(--space-8) var(--space-4) calc(env(safe-area-inset-bottom) + var(--space-8));
   margin-inline: auto;
 
   &:focus {
@@ -31,8 +38,17 @@ import ToastRegion from '@/components/ui/ToastRegion.vue';
   }
 }
 
+/* room for the fixed bottom bar */
+@media (width < 64rem) {
+  .app[data-nav] .app__main {
+    padding-block-end: calc(
+      var(--bottom-bar-height) + env(safe-area-inset-bottom) + var(--space-8)
+    );
+  }
+}
+
 @media (width >= 64rem) {
-  .app {
+  .app[data-nav] {
     display: grid;
     grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
   }

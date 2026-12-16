@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { Plus } from '@lucide/vue';
+import { LogOut, Plus } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
 
 import { DESTINATIONS } from '@/navigation';
+import { useSession } from '@/stores/session';
 import { useToasts } from '@/stores/toasts';
 import BottomSheet from './BottomSheet.vue';
 import BaseIcon from './ui/BaseIcon.vue';
@@ -20,6 +21,9 @@ import MenuMorphIcon from './ui/MenuMorphIcon.vue';
 const { t } = useI18n();
 const route = useRoute();
 const toasts = useToasts();
+const session = useSession();
+// The auth guard takes the user to the login page once the session is gone.
+const logout = () => session.logout();
 
 const main = DESTINATIONS.filter((d) => d.bar || d.sidebar === 'top');
 const lower = DESTINATIONS.filter((d) => d.sidebar === 'bottom');
@@ -82,6 +86,12 @@ const entryAccent = computed(() => route.meta.entryAccent === true);
           <span class="app-nav__label">{{ t(item.labelKey) }}</span>
         </RouterLink>
       </li>
+      <li>
+        <button type="button" class="app-nav__item" @click="logout">
+          <span class="app-nav__icon"><BaseIcon :icon="LogOut" :size="24" /></span>
+          <span class="app-nav__label">{{ t('auth.logout') }}</span>
+        </button>
+      </li>
     </ul>
   </nav>
 
@@ -92,6 +102,12 @@ const entryAccent = computed(() => route.meta.entryAccent === true);
           <BaseIcon :icon="item.icon" :size="24" />
           {{ t(item.labelKey) }}
         </RouterLink>
+      </li>
+      <li>
+        <button type="button" class="more-list__item" @click="logout">
+          <BaseIcon :icon="LogOut" :size="24" />
+          {{ t('auth.logout') }}
+        </button>
       </li>
     </ul>
   </BottomSheet>
@@ -257,6 +273,11 @@ const entryAccent = computed(() => route.meta.entryAccent === true);
 
 .more-list__item {
   display: flex;
+  inline-size: 100%;
+  font: inherit;
+  cursor: pointer;
+  background: none;
+  border: 0;
   gap: var(--space-3);
   align-items: center;
   min-block-size: var(--touch-target);

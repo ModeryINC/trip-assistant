@@ -22,11 +22,18 @@ const views: Record<string, RouteRecordRaw['component']> = {
 
 const routes: RouteRecordRaw[] = [
   { path: '/', redirect: '/trips' },
-  ...DESTINATIONS.map(({ name, to, labelKey }) => ({
+  ...DESTINATIONS.map(({ name, to, labelKey, public: open }) => ({
     name,
     path: to,
     component: views[name] ?? comingSoon,
-    meta: { titleKey: labelKey },
+    meta: { titleKey: labelKey, public: open },
+  })),
+  ...(['login', 'register'] as const).map((mode) => ({
+    name: mode,
+    path: `/${mode}`,
+    component: () => import('@/views/AuthView.vue'),
+    props: { mode },
+    meta: { titleKey: `auth.${mode}Title`, public: true, guestOnly: true },
   })),
 ];
 
@@ -36,6 +43,7 @@ if (import.meta.env.DEV || import.meta.env.VITE_DEV_COMPONENTS === 'true') {
     path: '/dev/components',
     name: 'dev-components',
     component: () => import('@/views/DevComponentsView.vue'),
+    meta: { public: true },
   });
 }
 

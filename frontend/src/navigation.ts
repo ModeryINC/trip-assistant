@@ -24,6 +24,8 @@ export interface Destination {
   bar?: true;
   sidebar?: 'top' | 'bottom';
   more?: true;
+  /** Open without signing in. */
+  public?: true;
 }
 
 export const DESTINATIONS: Destination[] = [
@@ -76,5 +78,6 @@ export const DESTINATIONS: Destination[] = [
     icon: ShieldCheck,
     sidebar: 'bottom',
     more: true,
+    public: true,
   },
 ];

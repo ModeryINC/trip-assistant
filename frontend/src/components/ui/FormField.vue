@@ -56,7 +56,9 @@ const control = computed(() => ({
   id,
   'aria-describedby':
     [hint ? hintId : '', invalid.value ? errorId : ''].filter(Boolean).join(' ') || undefined,
-  'aria-invalid': invalid.value ? ('true' as const) : undefined,
+  // "false" until interaction, not absent: Firefox and Safari expose an empty required
+  // field as invalid from page load (modern-web-guidance accessible-error-announcement)
+  'aria-invalid': invalid.value ? ('true' as const) : ('false' as const),
 }));
 </script>
 
