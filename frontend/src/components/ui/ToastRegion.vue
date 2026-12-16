@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, ref, useTemplateRef, watch } from 'vue';
+import { nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue';
 
 import { useToasts } from '@/stores/toasts';
 import ToastItem from './ToastItem.vue';
@@ -8,12 +8,20 @@ import ToastItem from './ToastItem.vue';
  * Mounted once in the app shell. One manual popover holds the stack (top layer, no
  * light-dismiss); new messages are announced with ariaNotify() or a live region that
  * exists from page load. Toasts never take focus; closing a focused one moves focus on.
+ * While a modal dialog is open the stack is hidden (the page behind is inert) and comes
+ * back, on top again, when it closes.
  */
 const store = useToasts();
 const region = useTemplateRef<HTMLElement>('region');
 const announcement = ref('');
 let returnFocusTo: HTMLElement | null = null;
 let open = false;
+const modalOpen = ref(false);
+
+// dialogs fire a non-bubbling `toggle` when they open or close: listen in the capture phase
+const onToggle = () => (modalOpen.value = document.querySelector('dialog:modal') !== null);
+onMounted(() => document.addEventListener('toggle', onToggle, true));
+onBeforeUnmount(() => document.removeEventListener('toggle', onToggle, true));
 
 type NotifyingDocument = Document & { ariaNotify?: (message: string) => void };
 
@@ -28,13 +36,14 @@ function announce(message: string) {
 }
 
 watch(
-  () => store.toasts.length,
-  (count, previous) => {
+  [() => store.toasts.length, modalOpen],
+  ([count, modal], [previous] = [0, false]) => {
     const popover = region.value;
-    if (popover && count > 0 && !open) popover.showPopover();
-    if (popover && count === 0 && open) popover.hidePopover();
-    open = count > 0;
-    if (count > (previous ?? 0)) announce(store.toasts.at(-1)!.message);
+    const visible = count > 0 && !modal;
+    if (popover && visible && !open) popover.showPopover();
+    if (popover && !visible && open) popover.hidePopover();
+    open = visible;
+    if (count > previous) announce(store.toasts.at(-1)!.message);
   },
   { flush: 'post' },
 );
@@ -57,7 +66,6 @@ async function dismiss(id: number, index: number) {
 
 <template>
   <div class="visually-hidden">
-    <p v-if="announcement">Powiadomienia</p>
     <div data-testid="toast-announcer" aria-live="polite">{{ announcement }}</div>
   </div>
   <section

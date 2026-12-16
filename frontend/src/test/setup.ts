@@ -15,3 +15,27 @@ if (typeof HTMLElement !== 'undefined' && typeof HTMLElement.prototype.showPopov
     this.style.removeProperty('display');
   };
 }
+
+// jsdom has no <dialog> API: open/close via the attribute and fire `close` like browsers do.
+if (
+  typeof HTMLDialogElement !== 'undefined' &&
+  typeof HTMLDialogElement.prototype.showModal !== 'function'
+) {
+  HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
+    this.setAttribute('open', '');
+  };
+  HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement, value?: string) {
+    if (!this.hasAttribute('open')) return;
+    if (value !== undefined) this.returnValue = value;
+    this.removeAttribute('open');
+    this.dispatchEvent(new Event('close'));
+  };
+  // <form method="dialog"> closes its dialog with the submitter's value
+  document.addEventListener('submit', (event) => {
+    const form = event.target as HTMLFormElement;
+    if (form.getAttribute('method') !== 'dialog') return;
+    event.preventDefault();
+    const submitter = (event as SubmitEvent).submitter as HTMLButtonElement | null;
+    form.closest('dialog')?.close(submitter?.value ?? '');
+  });
+}

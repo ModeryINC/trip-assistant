@@ -2,6 +2,7 @@
 import { Check, CloudOff, Cloud, Moon, Plus, Settings, Sun, Trash2 } from '@lucide/vue';
 import { ref } from 'vue';
 
+import BaseDialog from '@/components/BaseDialog.vue';
 import ContentCard from '@/components/ContentCard.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import BaseCheckbox from '@/components/ui/BaseCheckbox.vue';
@@ -42,6 +43,11 @@ const photo = {
   width: 800,
   height: 600,
 };
+const confirmOpen = ref(false);
+const filtersOpen = ref(false);
+function onConfirmClose(choice: string) {
+  if (choice === 'delete') toasts.show('Usunięto wyprawę', { tone: 'success' });
+}
 const tags = ref(['Bieszczady', 'połonina']);
 </script>
 
@@ -177,6 +183,45 @@ const tags = ref(['Bieszczady', 'połonina']);
     <ContentCard title="Wpis bez zdjęcia">
       <p>Deszcz od rana, przeczekaliśmy w schronisku.</p>
     </ContentCard>
+  </section>
+
+  <section class="grid gap-4 rounded-3xl bg-surface p-4 shadow-paper" aria-labelledby="dialogs">
+    <h2 id="dialogs">Okna dialogowe</h2>
+    <div class="flex flex-wrap gap-3">
+      <BaseButton variant="danger" :icon="Trash2" @click="confirmOpen = true"
+        >Usuń wyprawę…</BaseButton
+      >
+      <BaseButton @click="filtersOpen = true">Filtry</BaseButton>
+    </div>
+    <BaseDialog
+      v-model:open="confirmOpen"
+      title="Usunąć wyprawę?"
+      :dismissible="false"
+      @close="onConfirmClose"
+    >
+      <p>Wpisy, zdjęcia i ślady GPX znikną. Tego nie da się cofnąć.</p>
+      <template #actions>
+        <BaseButton value="delete" type="submit" variant="danger">Usuń</BaseButton>
+        <!-- initial focus in a modal dialog (modern-web-guidance dialog) -->
+        <!-- eslint-disable-next-line vuejs-accessibility/no-autofocus -->
+        <BaseButton value="cancel" type="submit" autofocus>Anuluj</BaseButton>
+      </template>
+    </BaseDialog>
+    <BaseDialog v-model:open="filtersOpen" title="Filtry">
+      <div class="grid gap-2">
+        <BaseCheckbox v-model="filters.las">las</BaseCheckbox>
+        <BaseCheckbox v-model="filters.gory">góry</BaseCheckbox>
+        <BaseCheckbox v-model="filters.woda">woda</BaseCheckbox>
+      </div>
+      <template #actions>
+        <BaseButton @click="toasts.show('Zapisano filtry jako domyślne')"
+          >Zapisz jako domyślne</BaseButton
+        >
+        <!-- initial focus in a modal dialog (modern-web-guidance dialog) -->
+        <!-- eslint-disable-next-line vuejs-accessibility/no-autofocus -->
+        <BaseButton value="apply" type="submit" variant="secondary" autofocus>Zastosuj</BaseButton>
+      </template>
+    </BaseDialog>
   </section>
 
   <section

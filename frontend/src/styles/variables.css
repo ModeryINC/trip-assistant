@@ -103,6 +103,7 @@
   --color-success: light-dark(var(--forest-600), #9cc79a);
   --color-warning: light-dark(#7a5200, #e8c170);
   --color-focus: light-dark(var(--forest-700), #e8c170);
+  --color-backdrop: color-mix(in oklch, var(--forest-900) 50%, transparent);
   --color-transparent: transparent;
   --color-current: currentcolor;
 
