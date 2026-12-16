@@ -22,6 +22,8 @@ export default defineConfigWithVueTs(
   {
     rules: {
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
+      // Optional TS props default to undefined via destructuring; a default value would be noise.
+      'vue/require-default-prop': 'off',
     },
   },
 
