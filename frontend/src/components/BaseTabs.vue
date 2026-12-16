@@ -138,7 +138,7 @@ function onKeydown(event: KeyboardEvent) {
 
     &::after {
       position: absolute;
-      inset: auto 0 -1px;
+      inset: auto 0 0;
       content: '';
       border-block-end: 3px solid currentcolor;
     }
