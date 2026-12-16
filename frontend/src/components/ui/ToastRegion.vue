@@ -78,7 +78,7 @@ async function dismiss(id: number, index: number) {
     ref="region"
     class="toasts"
     popover="manual"
-    aria-label="Powiadomienia"
+    :aria-label="$t('toasts.region')"
     @focusin="rememberOrigin"
   >
     <ToastItem

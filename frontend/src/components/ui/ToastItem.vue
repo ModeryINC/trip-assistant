@@ -56,7 +56,7 @@ onBeforeUnmount(pause);
   <div ref="item" class="toast" :data-tone="toast.tone">
     <BaseIcon class="toast__icon" :icon="ICONS[toast.tone]" :size="20" />
     <p class="toast__message">{{ toast.message }}</p>
-    <IconButton label="Zamknij powiadomienie" size="sm" @click="emit('dismiss')">
+    <IconButton :label="$t('toasts.close')" size="sm" @click="emit('dismiss')">
       <BaseIcon :icon="X" :size="20" />
     </IconButton>
   </div>

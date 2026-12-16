@@ -16,7 +16,7 @@ defineSlots<{ default?(): unknown }>();
     <p class="error-state__title">{{ title }}</p>
     <p v-if="$slots.default" class="error-state__text"><slot /></p>
     <BaseButton :icon="RotateCw" :loading="retrying" @click="emit('retry')">
-      Spróbuj ponownie
+      {{ $t('common.retry') }}
     </BaseButton>
   </div>
 </template>

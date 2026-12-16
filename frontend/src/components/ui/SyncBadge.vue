@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { Cloud, CloudOff, CloudUpload } from '@lucide/vue';
-import { computed } from 'vue';
 
 import BaseIcon from './BaseIcon.vue';
 
@@ -10,18 +9,16 @@ type SyncStatus = 'synced' | 'pending' | 'offline';
 const { status, count } = defineProps<{ status: SyncStatus; count?: number }>();
 
 const LOOK = {
-  synced: { icon: Cloud, text: 'Zsynchronizowano' },
-  pending: { icon: CloudUpload, text: 'Czeka na wysłanie' },
-  offline: { icon: CloudOff, text: 'Offline' },
+  synced: Cloud,
+  pending: CloudUpload,
+  offline: CloudOff,
 } as const;
-
-const look = computed(() => LOOK[status]);
 </script>
 
 <template>
   <span class="badge" :data-status="status">
-    <BaseIcon :icon="look.icon" :size="16" />
-    <span>{{ look.text }}{{ count ? ` (${count})` : '' }}</span>
+    <BaseIcon :icon="LOOK[status]" :size="16" />
+    <span>{{ $t(`sync.${status}`) }}{{ count ? ` (${count})` : '' }}</span>
   </span>
 </template>
 

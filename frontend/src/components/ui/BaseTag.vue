@@ -39,7 +39,7 @@ function textOf(): string {
       v-if="removable"
       type="button"
       class="tag__remove"
-      :aria-label="`Usuń tag ${textOf()}`"
+      :aria-label="$t('tag.remove', { name: textOf() })"
       @click="emit('remove')"
     >
       <BaseIcon :icon="X" :size="16" />

@@ -16,6 +16,7 @@ export default defineConfig({
     baseURL: `http://localhost:${port}`,
     trace: 'on-first-retry',
     headless: true,
+    locale: 'pl-PL', // the app follows the browser language; the suites assert Polish labels
   },
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },

@@ -1,6 +1,12 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/vue';
+import { config } from '@vue/test-utils';
 import { afterEach } from 'vitest';
+
+import { createAppI18n } from '@/i18n';
+
+// Components read their labels through vue-i18n: tests run in Polish, the default language.
+config.global.plugins.push(createAppI18n('pl'));
 
 // Vitest runs without globals, so Testing Library cannot register its own cleanup.
 afterEach(cleanup);
