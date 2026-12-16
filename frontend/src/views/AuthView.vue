@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { Eye, EyeOff } from '@lucide/vue';
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useRoute } from 'vue-router';
 
 import { ApiError } from '@/api/client';
 import BaseButton from '@/components/ui/BaseButton.vue';
@@ -19,6 +20,7 @@ const { mode } = defineProps<{ mode: 'login' | 'register' }>();
 
 const { t, te } = useI18n();
 const session = useSession();
+const route = useRoute();
 
 const name = ref('');
 const email = ref('');
@@ -29,6 +31,18 @@ const failure = ref<string | null>(null);
 
 const MIN_PASSWORD = 10; // backend: Registration.password min_length
 
+// /login and /register share this instance: an error from one is not about the other.
+watch(
+  () => mode,
+  () => (failure.value = null),
+);
+
+// Switching between them keeps where the guest was going.
+const other = computed(() => ({
+  path: mode === 'login' ? '/register' : '/login',
+  query: route.query.redirect ? { redirect: route.query.redirect } : {},
+}));
+
 const title = computed(() => t(mode === 'login' ? 'auth.loginTitle' : 'auth.registerTitle'));
 
 function explain(error: unknown) {
@@ -37,6 +51,7 @@ function explain(error: unknown) {
 }
 
 async function submit() {
+  if (busy.value) return; // Enter pressed again while the first request runs
   busy.value = true;
   failure.value = null;
   try {
@@ -66,13 +81,19 @@ async function submit() {
     <form class="auth__form" :name="mode" @submit.prevent="submit">
       <p v-if="failure" class="auth__failure" role="alert">{{ failure }}</p>
 
-      <FormField v-if="mode === 'register'" v-slot="field" :label="t('auth.name')">
+      <FormField
+        v-if="mode === 'register'"
+        v-slot="field"
+        :label="t('auth.name')"
+        :error-message="t('auth.nameMissing')"
+      >
         <BaseInput
           v-bind="field"
           v-model="name"
           name="display-name"
           autocomplete="nickname"
           maxlength="80"
+          pattern=".*\S.*"
           required
           enterkeyhint="next"
         />
@@ -121,7 +142,7 @@ async function submit() {
 
     <p class="auth__switch">
       {{ t(mode === 'login' ? 'auth.noAccount' : 'auth.haveAccount') }}
-      <RouterLink :to="mode === 'login' ? '/register' : '/login'">
+      <RouterLink :to="other">
         {{ t(mode === 'login' ? 'auth.registerTitle' : 'auth.loginTitle') }}
       </RouterLink>
     </p>

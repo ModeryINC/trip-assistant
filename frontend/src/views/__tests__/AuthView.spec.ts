@@ -11,7 +11,7 @@ import AuthView from '../AuthView.vue';
 
 const ala: User = { id: 'u1', email: 'a@b.pl', display_name: 'Ala', bio: null, created_at: '' };
 
-function setup(mode: 'login' | 'register', fail?: ApiError) {
+async function setup(mode: 'login' | 'register', fail?: ApiError, path = `/${mode}`) {
   setActivePinia(createPinia());
   const api = {
     restore: vi.fn<ApiClient['restore']>(async () => null),
@@ -28,15 +28,16 @@ function setup(mode: 'login' | 'register', fail?: ApiError) {
       { path: '/privacy', component: { template: '<p/>' } },
     ],
   });
+  await router.push(path);
   const utils = render(AuthView, { props: { mode }, global: { plugins: [router] } });
-  return { ...utils, api, user: userEvent.setup() };
+  return { ...utils, api, router, user: userEvent.setup() };
 }
 
 describe('AuthView – login', () => {
   beforeEach(() => vi.restoreAllMocks());
 
   it('is a form password managers understand', async () => {
-    const { container } = setup('login');
+    const { container } = await setup('login');
     expect(screen.getByRole('heading', { level: 1, name: 'Zaloguj się' })).toBeInTheDocument();
     const email = screen.getByLabelText('E-mail');
     expect(email).toHaveAttribute('type', 'email');
@@ -57,7 +58,7 @@ describe('AuthView – login', () => {
   });
 
   it('signs in with what was typed', async () => {
-    const { api, user } = setup('login');
+    const { api, user } = await setup('login');
     await user.type(screen.getByLabelText('E-mail'), 'a@b.pl');
     await user.type(screen.getByLabelText('Hasło'), 'sekret-haslo');
     await user.click(screen.getByRole('button', { name: 'Zaloguj się' }));
@@ -66,7 +67,7 @@ describe('AuthView – login', () => {
   });
 
   it('shows the password on request', async () => {
-    const { user } = setup('login');
+    const { user } = await setup('login');
     const toggle = screen.getByRole('button', { name: 'Pokaż hasło' });
     expect(toggle).toHaveAttribute('aria-pressed', 'false');
     await user.click(toggle);
@@ -86,7 +87,7 @@ describe('AuthView – login', () => {
     ],
     [new ApiError(500, 'http'), 'Coś poszło nie tak po stronie serwera. Spróbuj ponownie.'],
   ])('says what went wrong (%s) and keeps what was typed', async (error, message) => {
-    const { user } = setup('login', error);
+    const { user } = await setup('login', error);
     await user.type(screen.getByLabelText('E-mail'), 'a@b.pl');
     await user.type(screen.getByLabelText('Hasło'), 'zle-haslo');
     await user.click(screen.getByRole('button', { name: 'Zaloguj się' }));
@@ -102,7 +103,7 @@ describe('AuthView – login', () => {
 
 describe('AuthView – register', () => {
   it('asks for a name and a new password of at least 10 characters', async () => {
-    const { container } = setup('register');
+    const { container } = await setup('register');
     expect(screen.getByRole('heading', { level: 1, name: 'Załóż konto' })).toBeInTheDocument();
     expect(screen.getByLabelText('Imię lub pseudonim')).toHaveAttribute('autocomplete', 'nickname');
     const password = screen.getByLabelText('Hasło');
@@ -114,7 +115,7 @@ describe('AuthView – register', () => {
   });
 
   it('creates the account', async () => {
-    const { api, user } = setup('register');
+    const { api, user } = await setup('register');
     await user.type(screen.getByLabelText('Imię lub pseudonim'), '  Ala ');
     await user.type(screen.getByLabelText('E-mail'), 'a@b.pl');
     await user.type(screen.getByLabelText('Hasło'), 'dlugie-haslo-1');
@@ -127,7 +128,7 @@ describe('AuthView – register', () => {
   });
 
   it('points to signing in when the address is taken', async () => {
-    const { user } = setup('register', new ApiError(409, 'email_taken'));
+    const { user } = await setup('register', new ApiError(409, 'email_taken'));
     await user.type(screen.getByLabelText('Imię lub pseudonim'), 'Ala');
     await user.type(screen.getByLabelText('E-mail'), 'a@b.pl');
     await user.type(screen.getByLabelText('Hasło'), 'dlugie-haslo-1');
@@ -135,5 +136,47 @@ describe('AuthView – register', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Konto z tym adresem już istnieje. Zaloguj się.',
     );
+  });
+});
+
+describe('AuthView – review fixes', () => {
+  it('keeps where the guest was going when switching to sign-up', async () => {
+    await setup('login', undefined, '/login?redirect=/settings');
+    expect(screen.getByRole('link', { name: 'Załóż konto' })).toHaveAttribute(
+      'href',
+      '/register?redirect=/settings',
+    );
+  });
+
+  it('sends once however often Enter is pressed', async () => {
+    const { api, user } = await setup('login');
+    let finish!: (u: User) => void;
+    api.login.mockImplementationOnce(() => new Promise((r) => (finish = r)));
+    await user.type(screen.getByLabelText('E-mail'), 'a@b.pl');
+    await user.type(screen.getByLabelText('Hasło'), 'haslo{Enter}{Enter}{Enter}');
+    expect(api.login).toHaveBeenCalledTimes(1);
+    finish(ala);
+  });
+
+  it('refuses a name of spaces only', async () => {
+    const { api, user } = await setup('register');
+    await user.type(screen.getByLabelText('Imię lub pseudonim'), '   ');
+    await user.type(screen.getByLabelText('E-mail'), 'a@b.pl');
+    await user.type(screen.getByLabelText('Hasło'), 'dlugie-haslo-1');
+    await user.click(screen.getByRole('button', { name: 'Załóż konto' }));
+    expect(api.register).not.toHaveBeenCalled();
+    expect(screen.getByLabelText('Imię lub pseudonim')).toHaveAccessibleDescription(
+      'Podaj imię lub pseudonim (nie same spacje).',
+    );
+  });
+
+  it('forgets a sign-in error on the sign-up form', async () => {
+    const { user, rerender } = await setup('login', new ApiError(401, 'invalid_credentials'));
+    await user.type(screen.getByLabelText('E-mail'), 'a@b.pl');
+    await user.type(screen.getByLabelText('Hasło'), 'zle');
+    await user.click(screen.getByRole('button', { name: 'Zaloguj się' }));
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    await rerender({ mode: 'register' });
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 });

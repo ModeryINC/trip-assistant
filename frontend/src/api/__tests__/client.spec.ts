@@ -23,12 +23,18 @@ const json = (status: number, body: unknown) =>
 
 type Handler = (url: string, init: RequestInit) => Response | Promise<Response>;
 
-function setup(handler: Handler) {
+function setup(handler: Handler, extra: { channel?: string | null; timeoutMs?: number } = {}) {
   const fetch = vi.fn<(url: string, init: RequestInit) => Promise<Response>>(async (url, init) =>
     handler(url, init),
   );
   const onSignedOut = vi.fn<() => void>();
-  const api = createApiClient({ baseUrl: 'https://api.test/api', fetch, onSignedOut });
+  const api = createApiClient({
+    baseUrl: 'https://api.test/api',
+    fetch,
+    onSignedOut,
+    channel: null,
+    ...extra,
+  });
   return { api, fetch, onSignedOut };
 }
 
@@ -107,18 +113,115 @@ describe('api client', () => {
     await expect(api.get('/trips')).rejects.toMatchObject({ status: 0, code: 'network' });
   });
 
-  it('logs out on the server and forgets the token even if the server is unreachable', async () => {
+  it('logs out on the server and forgets the token', async () => {
+    const { api, fetch } = setup((url) =>
+      url.endsWith('/auth/login') ? json(200, token('A')) : json(204, undefined),
+    );
+    await api.login({ email: 'a@b.pl', password: 'x' });
+    await api.logout();
+    fetch.mockClear();
+    await api.get('/trips');
+    expect(header(fetch.mock.calls[0]![1], 'Authorization')).toBeNull();
+  });
+
+  it('keeps the session when sign-out cannot reach the server (the cookie would sign back in)', async () => {
     let online = true;
     const { api, fetch } = setup((url) => {
       if (!online) return Promise.reject(new TypeError('offline'));
-      return url.endsWith('/auth/login') ? json(200, token('A')) : json(204, undefined);
+      return url.endsWith('/auth/login') ? json(200, token('A')) : json(200, {});
     });
     await api.login({ email: 'a@b.pl', password: 'x' });
     online = false;
-    await api.logout();
+    await expect(api.logout()).rejects.toMatchObject({ code: 'network' });
     online = true;
     fetch.mockClear();
-    await api.get('/trips').catch(() => {});
+    await api.get('/trips');
+    expect(header(fetch.mock.calls[0]![1], 'Authorization')).toBe('Bearer A');
+  });
+
+  it('never retries a request under someone who signed in after it started', async () => {
+    let release!: () => void;
+    const slow = new Promise<void>((r) => (release = r));
+    const { api, fetch } = setup(async (url, init) => {
+      const body = init.body ? (JSON.parse(String(init.body)) as { email: string }) : null;
+      if (url.endsWith('/auth/login')) return json(200, token(body!.email));
+      if (url.endsWith('/auth/logout')) return json(204, undefined);
+      if (url.endsWith('/private')) {
+        await slow;
+        return json(401, { detail: 'invalid_token' });
+      }
+      return json(200, {});
+    });
+    await api.login({ email: 'ala', password: 'x' });
+    const pending = api.get('/private');
+    await api.logout();
+    await api.login({ email: 'olek', password: 'x' });
+    release();
+    await expect(pending).rejects.toMatchObject({ status: 401, code: 'session_changed' });
+    const retried = fetch.mock.calls.filter(([url]) => url.endsWith('/private'));
+    expect(retried).toHaveLength(1);
+  });
+
+  it('drops a refresh that finishes after sign-out', async () => {
+    let release!: () => void;
+    const slow = new Promise<void>((r) => (release = r));
+    const { api, fetch } = setup(async (url) => {
+      if (url.endsWith('/auth/refresh')) {
+        await slow;
+        return json(200, token('LATE'));
+      }
+      return json(204, undefined);
+    });
+    const restoring = api.restore();
+    await api.logout();
+    release();
+    expect(await restoring).toBeNull();
+    fetch.mockClear();
+    await api.get('/trips');
     expect(header(fetch.mock.calls[0]![1], 'Authorization')).toBeNull();
+  });
+
+  it('keeps the session when the refresh only failed to reach the server', async () => {
+    let refreshUp = true;
+    const { api, fetch, onSignedOut } = setup((url, init) => {
+      if (url.endsWith('/auth/login')) return json(200, token('A'));
+      if (url.endsWith('/auth/refresh')) {
+        return refreshUp ? json(200, token('B')) : Promise.reject(new TypeError('offline'));
+      }
+      return header(init, 'Authorization') === 'Bearer B' ? json(200, {}) : json(401, {});
+    });
+    await api.login({ email: 'a@b.pl', password: 'x' });
+    refreshUp = false;
+    await expect(api.get('/trips')).rejects.toMatchObject({ code: 'network' });
+    expect(onSignedOut).not.toHaveBeenCalled();
+    refreshUp = true;
+    await expect(api.get('/trips')).resolves.toEqual({});
+    expect(fetch.mock.calls.filter(([u]) => u.endsWith('/auth/refresh'))).toHaveLength(2);
+  });
+
+  it('gives up on a server that does not answer', async () => {
+    const { api } = setup(
+      (_url, init) =>
+        new Promise((_resolve, reject) =>
+          init.signal?.addEventListener('abort', () => reject(init.signal?.reason)),
+        ),
+      { timeoutMs: 20 },
+    );
+    await expect(api.get('/trips')).rejects.toMatchObject({ status: 0, code: 'timeout' });
+  });
+
+  it('signs out the other tabs too', async () => {
+    const channel = `test-` + Math.random();
+    const handler: Handler = (url) =>
+      url.endsWith('/auth/login') ? json(200, token('A')) : json(204, undefined);
+    const first = setup(handler, { channel });
+    const second = setup(handler, { channel });
+    await first.api.login({ email: 'a@b.pl', password: 'x' });
+    await second.api.login({ email: 'a@b.pl', password: 'x' });
+    await first.api.logout();
+    await vi.waitFor(() => expect(second.onSignedOut).toHaveBeenCalledTimes(1));
+    second.fetch.mockClear();
+    await second.api.get('/trips');
+    expect(header(second.fetch.mock.calls[0]![1], 'Authorization')).toBeNull();
   });
 });

@@ -146,6 +146,8 @@ Każde zadanie: pętla komponentu (testy najpierw, axe, reduced motion, check:gr
 ## 10. Pierwsze wdrożenie · gałąź `chore/deploy`
 - [ ] 10.1 Supabase: projekt, baza, bucket zdjęć, polityki; migracje Alembic na produkcji (sekrety tylko w panelach usług — wykonuje użytkownik)
 - [ ] 10.2 Render: Dockerfile/`render.yaml`, zmienne środowiskowe, health check
+  - [ ] 10.2a Ciasteczko refresh przy wdrożeniu (powód: review PR #5): GitHub Pages i Render to różne witryny, więc ciasteczko jest „third-party” i przeglądarki blokujące takie ciasteczka (Safari, tryby prywatne) zgubią sesję po przeładowaniu. Decyzja z użytkownikiem: wspólna domena dla frontendu i API (np. `app.` i `api.` jednej domeny — ciasteczko first-party) albo inny projekt sesji
+  - [ ] 10.2b `CORS_ORIGINS` backendu = dokładny origin frontendu na produkcji (opisane w `.env.example`); test dymny logowania po wdrożeniu
 - [ ] 10.3 GitHub Pages: workflow deploy z `main`, `base` Vite, fallback SPA, `VITE_API_URL`
 - [ ] 10.4 Cross-origin: CORS + cookie refresh `SameSite=None; Secure` działa między domenami (Safari iOS!) — jeśli nie, plan B (refresh token w pamięci + krótka sesja) z decyzją użytkownika
 - [ ] 10.5 CI: e2e w 3 silnikach na PR, deploy po merge; smoke test produkcji (health + logowanie)
@@ -209,3 +211,4 @@ Każde zadanie: pętla komponentu (testy najpierw, axe, reduced motion, check:gr
 | 10 | 2026-12-16 | 2.7 | openapi-typescript 7.13 ma peer `typescript ^5`, projekt używa TS 6 | Kontrakt jako `openapi.json` z testem zgodności; generowanie typów → 2.7a |
 | 11 | 2026-12-16 | 4.4 | Chromium 160 przesuwa fokus natywnym `focusgroup`, ale nie wystawia wywnioskowanych ról menu/tablist | Role ustawiane jawnie; fallback klawiatury tam, gdzie brak `focusgroup` (Firefox, Safari) |
 | 12 | 2026-12-16 | 4.3 | Arkusz i menu (scroll-snap, anchor positioning) sprawdzone lokalnie tylko w Chromium | Firefox i WebKit w CI przed scaleniem |
+| 13 | 2026-12-16 | 5.5 | Review PR #5: przy frontendzie i API na różnych witrynach ciasteczko refresh jest third-party; Safari/ITP i blokady ciasteczek zgubią sesję po przeładowaniu | Do decyzji przy wdrożeniu → 10.2a |

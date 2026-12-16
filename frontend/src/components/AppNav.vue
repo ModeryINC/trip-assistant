@@ -23,7 +23,7 @@ const route = useRoute();
 const toasts = useToasts();
 const session = useSession();
 // The auth guard takes the user to the login page once the session is gone.
-const logout = () => session.logout();
+const logout = () => session.logout().catch(() => toasts.show(t('auth.logoutFailed')));
 
 const main = DESTINATIONS.filter((d) => d.bar || d.sidebar === 'top');
 const lower = DESTINATIONS.filter((d) => d.sidebar === 'bottom');

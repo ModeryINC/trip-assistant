@@ -30,9 +30,10 @@ export const useSession = defineStore('session', () => {
     async register(data: Parameters<AuthApi['register']>[0]) {
       user.value = await client().register(data);
     },
+    /** Throws (and stays signed in) when the server cannot be told; see ApiClient.logout. */
     async logout() {
-      user.value = null;
       await client().logout();
+      user.value = null;
     },
     /** The API could not refresh the session. */
     signedOut: () => void (user.value = null),

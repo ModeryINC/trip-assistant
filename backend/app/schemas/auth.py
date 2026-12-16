@@ -18,6 +18,14 @@ class Registration(Credentials):
     password: str = Field(min_length=10, max_length=256)
     display_name: str = Field(min_length=1, max_length=80)
 
+    @field_validator("display_name")
+    @classmethod
+    def name_not_blank(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("display_name must not be blank")
+        return value
+
 
 class UserOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)

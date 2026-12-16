@@ -55,6 +55,18 @@ describe('session', () => {
   });
 });
 
+describe('session – failed sign-out', () => {
+  it('stays signed in when the server could not be told', async () => {
+    const api = fakeApi(null);
+    api.logout.mockRejectedValueOnce(new Error('offline'));
+    const session = useSession();
+    session.use(api);
+    await session.login({ email: 'a@b.pl', password: 'x' });
+    await expect(session.logout()).rejects.toThrow('offline');
+    expect(session.user).toEqual(ala);
+  });
+});
+
 describe('auth guard', () => {
   it('sends a guest to the login page and back where they were going', async () => {
     const session = useSession();
