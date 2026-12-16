@@ -53,6 +53,7 @@
   --duration-press: 120ms;
   --duration-fade: 160ms;
   --duration-spin: 800ms;
+  --duration-shimmer: 1600ms;
   --press-scale: 0.97;
 
   /* type */
