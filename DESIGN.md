@@ -232,7 +232,10 @@ Lucide (`lucide-vue-next`, tree-shaking), outline, stroke 1.75, rozmiary 16 / 20
 | IndexedDB wrapper (np. idb / Dexie) | offline store | do oceny w fazie 4 | – | – |
 | wykres profilu, parser GPX | GPX | do oceny w fazie 4 (najpierw własny SVG / DOMParser) | – | – |
 | fastapi, uvicorn, pydantic-settings | backend | wybór użytkownika | – | 2026-12-16 |
-| sqlalchemy, alembic, pyjwt/argon2, klient Supabase Storage, SDK Gemini | backend | do oceny w sekcji 2 i 13 | – | – |
+| sqlalchemy 2.1, alembic, psycopg 3 (binary) | baza danych | standard dla FastAPI, migracje na SQLite i Postgres | SQLModel (warstwa nad tym samym, mniej kontroli) | 2026-12-16 |
+| pyjwt, argon2-cffi, email-validator | auth | utrzymywane, małe, bez frameworka auth | python-jose (nieutrzymywany), passlib (porzucony) | 2026-12-16 |
+| httpx2, python-multipart | REST Supabase Storage, upload | httpx2 to następca httpx zalecany przez Starlette | SDK supabase (ciężki, niepotrzebny dla 3 wywołań) | 2026-12-16 |
+| SDK Gemini | relacje AI | do oceny w sekcji 13 | – | – |
 
 ## 10. Changelog
 
