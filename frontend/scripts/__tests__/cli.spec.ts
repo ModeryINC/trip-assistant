@@ -21,4 +21,11 @@ describe('webcraft check scripts run as CLIs on every OS', () => {
   it.each(['check-grid.mjs', 'check-css-vars.mjs', 'check-structure.mjs'])('%s reports', (name) => {
     expect(run(name, fileURLToPath(new URL('.', import.meta.url))).trim()).not.toBe('');
   });
+
+  it('check-structure finds src/styles/variables.css with native path separators', () => {
+    const projectRoot = fileURLToPath(new URL('../..', import.meta.url));
+    expect(run('check-structure.mjs', projectRoot)).not.toMatch(
+      /css-variables-file|css-index-file/,
+    );
+  });
 });

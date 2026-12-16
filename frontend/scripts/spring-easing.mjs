@@ -49,7 +49,10 @@ function springAt(t, { stiffness, damping, mass }, x0) {
   const d = x0 - 1; // displacement from target
   if (zeta < 1) {
     const wd = w0 * Math.sqrt(1 - zeta * zeta);
-    return 1 + Math.exp(-zeta * w0 * t) * (d * Math.cos(wd * t) + ((zeta * w0 * d) / wd) * Math.sin(wd * t));
+    return (
+      1 +
+      Math.exp(-zeta * w0 * t) * (d * Math.cos(wd * t) + ((zeta * w0 * d) / wd) * Math.sin(wd * t))
+    );
   }
   // critically damped / overdamped: no overshoot
   return 1 + d * (1 + w0 * t) * Math.exp(-w0 * t);
@@ -114,7 +117,7 @@ export function springEasing(opts = {}) {
   };
 }
 
-const isCli = import.meta.url === pathToFileURL(process.argv[1] ?? "").href;
+const isCli = import.meta.url === pathToFileURL(process.argv[1] ?? '').href;
 if (isCli) {
   const args = parseArgs(process.argv.slice(2));
   const r = springEasing(args);

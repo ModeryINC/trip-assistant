@@ -1,11 +1,6 @@
-<script setup lang="ts"></script>
-
 <template>
-  <h1>You did it!</h1>
-  <p>
-    Visit <a href="https://vuejs.org/" target="_blank" rel="noopener">vuejs.org</a> to read the
-    documentation
-  </p>
+  <a class="skip-link visually-hidden" href="#main">Przejdź do treści</a>
+  <main id="main" class="mx-auto grid max-w-(--content-max) gap-6 px-4 py-12" tabindex="-1">
+    <RouterView />
+  </main>
 </template>
-
-<style scoped></style>

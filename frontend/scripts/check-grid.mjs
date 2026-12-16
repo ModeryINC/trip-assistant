@@ -19,19 +19,48 @@ import { pathToFileURL } from 'node:url';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, extname } from 'node:path';
 
-const EXT = new Set(['.css', '.scss', '.sass', '.less', '.vue', '.svelte', '.astro', '.html', '.tsx', '.jsx', '.ts', '.js', '.mdx']);
-const SKIP_DIRS = new Set(['node_modules', 'dist', 'build', '.next', '.nuxt', '.svelte-kit', '.astro', 'coverage', '.git', 'playwright-report', 'test-results']);
+const EXT = new Set([
+  '.css',
+  '.scss',
+  '.sass',
+  '.less',
+  '.vue',
+  '.svelte',
+  '.astro',
+  '.html',
+  '.tsx',
+  '.jsx',
+  '.ts',
+  '.js',
+  '.mdx',
+]);
+const SKIP_DIRS = new Set([
+  'node_modules',
+  'dist',
+  'build',
+  '.next',
+  '.nuxt',
+  '.svelte-kit',
+  '.astro',
+  'coverage',
+  '.git',
+  'playwright-report',
+  'test-results',
+]);
 
 // CSS properties (kebab or camelCase) that must sit on the grid
 const PROP =
   /(?:^|[\s{;"'`(,])((?:margin|padding|scroll-margin|scroll-padding|inset)(?:-(?:top|right|bottom|left|block|inline)(?:-(?:start|end))?)?|gap|row-gap|column-gap|top|right|bottom|left|(?:min-|max-)?(?:width|height|inline-size|block-size)|border(?:-(?:top|bottom|start|end)-(?:left|right|start|end))?-radius|border-spacing|outline-offset|translate|transform|flex-basis|(?:margin|padding|inset|scrollMargin|scrollPadding)(?:Top|Right|Bottom|Left|Block|Inline)?(?:Start|End)?|rowGap|columnGap|(?:min|max)(?:Width|Height)|borderRadius|border(?:Top|Bottom)(?:Left|Right)Radius|flexBasis|outlineOffset)\s*:\s*((?:[^;}\n,(]|\([^)\n]*\))+)/gi;
 
 // custom properties that hold sizes: --space-3, --bar-width, --radius-inner, --header-height...
-const CUSTOM_PROP = /(--[\w-]*(?:space|spacing|gap|gutter|pad|padding|margin|size|width|height|radius|inset|offset|distance|travel)[\w-]*)\s*:\s*([^;}\n]+)/gi;
+const CUSTOM_PROP =
+  /(--[\w-]*(?:space|spacing|gap|gutter|pad|padding|margin|size|width|height|radius|inset|offset|distance|travel)[\w-]*)\s*:\s*([^;}\n]+)/gi;
 
 const NUM = /(-?\d*\.?\d+)(px|rem|em)\b/g;
-const TW_ARBITRARY = /\b-?(?:p[xytrbl]?|m[xytrbl]?|gap(?:-[xy])?|space-[xy]|inset(?:-[xy])?|top|right|bottom|left|[wh]|min-[wh]|max-[wh]|size|rounded(?:-[a-z]+)?|translate-[xy]|basis)-\[(-?\d*\.?\d+)(px|rem)\]/g;
-const TW_HALF = /(?:^|[\s"'`])-?((?:p[xytrbl]?|m[xytrbl]?|gap(?:-[xy])?|space-[xy]|inset(?:-[xy])?|top|right|bottom|left|translate-[xy])-(?:0\.5|1\.5|2\.5|3\.5))(?=[\s"'`]|$)/g;
+const TW_ARBITRARY =
+  /\b-?(?:p[xytrbl]?|m[xytrbl]?|gap(?:-[xy])?|space-[xy]|inset(?:-[xy])?|top|right|bottom|left|[wh]|min-[wh]|max-[wh]|size|rounded(?:-[a-z]+)?|translate-[xy]|basis)-\[(-?\d*\.?\d+)(px|rem)\]/g;
+const TW_HALF =
+  /(?:^|[\s"'`])-?((?:p[xytrbl]?|m[xytrbl]?|gap(?:-[xy])?|space-[xy]|inset(?:-[xy])?|top|right|bottom|left|translate-[xy])-(?:0\.5|1\.5|2\.5|3\.5))(?=[\s"'`]|$)/g;
 
 function toPx(value, unit) {
   return unit === 'px' ? value : value * 16;
@@ -71,13 +100,20 @@ export function checkSource(text) {
       // bare numbers in JS style objects mean px (React: style={{ paddingTop: 7 }})
       const bare = value.trim().replace(/^['"`]|['"`]$/g, '');
       if (/^-?\d*\.?\d+$/.test(bare) && !onGrid(parseFloat(bare))) {
-        problems.push({ line: i + 1, msg: `${prop}: ${bare} (px) is off the 4px grid (use ${nearest(parseFloat(bare), 'px')})` });
+        problems.push({
+          line: i + 1,
+          msg: `${prop}: ${bare} (px) is off the 4px grid (use ${nearest(parseFloat(bare), 'px')})`,
+        });
       }
       for (const n of value.matchAll(NUM)) {
         const v = parseFloat(n[1]);
         const px = toPx(v, n[2]);
         if (Math.abs(px) === 1) continue; // hairlines and the visually-hidden pattern
-        if (!onGrid(px)) problems.push({ line: i + 1, msg: `${prop}: ${n[0]} is off the 4px grid (use ${nearest(px, n[2])})` });
+        if (!onGrid(px))
+          problems.push({
+            line: i + 1,
+            msg: `${prop}: ${n[0]} is off the 4px grid (use ${nearest(px, n[2])})`,
+          });
       }
     }
     for (const m of line.matchAll(CUSTOM_PROP)) {
@@ -85,12 +121,20 @@ export function checkSource(text) {
       for (const n of value.matchAll(NUM)) {
         const px = toPx(parseFloat(n[1]), n[2]);
         if (Math.abs(px) <= 2) continue; // 1px/2px strokes and hairlines
-        if (!onGrid(px)) problems.push({ line: i + 1, msg: `${name}: ${n[0]} is off the 4px grid (use ${nearest(px, n[2])})` });
+        if (!onGrid(px))
+          problems.push({
+            line: i + 1,
+            msg: `${name}: ${n[0]} is off the 4px grid (use ${nearest(px, n[2])})`,
+          });
       }
     }
     for (const m of line.matchAll(TW_ARBITRARY)) {
       const px = toPx(parseFloat(m[1]), m[2]);
-      if (!onGrid(px)) problems.push({ line: i + 1, msg: `${m[0]} is off the 4px grid (use ${nearest(px, m[2])})` });
+      if (!onGrid(px))
+        problems.push({
+          line: i + 1,
+          msg: `${m[0]} is off the 4px grid (use ${nearest(px, m[2])})`,
+        });
     }
     for (const m of line.matchAll(TW_HALF)) {
       problems.push({ line: i + 1, msg: `${m[1]} is a half step (2/6/10/14px), off the 4px grid` });
@@ -99,7 +143,7 @@ export function checkSource(text) {
   return problems;
 }
 
-const isCli = import.meta.url === pathToFileURL(process.argv[1] ?? "").href;
+const isCli = import.meta.url === pathToFileURL(process.argv[1] ?? '').href;
 if (isCli) {
   const targets = process.argv.slice(2);
   const files = [];
@@ -111,6 +155,10 @@ if (isCli) {
       count++;
     }
   }
-  console.log(count ? `\n✗ ${count} value(s) off the 4px grid in ${files.length} file(s)` : `✓ 4px grid OK (${files.length} file(s))`);
+  console.log(
+    count
+      ? `\n✗ ${count} value(s) off the 4px grid in ${files.length} file(s)`
+      : `✓ 4px grid OK (${files.length} file(s))`,
+  );
   process.exit(count ? 1 : 0);
 }

@@ -41,7 +41,10 @@ async function loadWebFeatures() {
     if (!existsSync(pkg)) {
       mkdirSync(cache, { recursive: true });
       console.error(`installing web-features into ${cache} ...`);
-      execSync('npm i --no-audit --no-fund --silent web-features@latest', { cwd: cache, stdio: 'inherit' });
+      execSync('npm i --no-audit --no-fund --silent web-features@latest', {
+        cwd: cache,
+        stdio: 'inherit',
+      });
     }
     const require = createRequire(join(cache, 'noop.js'));
     return await import(pathToFileURL(require.resolve('web-features')).href);
@@ -69,9 +72,27 @@ function category(f) {
 
 // Web APIs worth knowing for UI work; the full API list is long and mostly irrelevant here
 const UI_API_GROUPS = new Set([
-  'animation', 'view-transitions', 'scrolling', 'dom', 'html', 'forms', 'intersection-observer',
-  'resize-observer', 'popover', 'dialog', 'clipboard', 'images', 'fonts', 'custom-elements', 'performance',
-  'web-animations', 'storage', 'pointer-events', 'selection', 'fullscreen', 'navigation',
+  'animation',
+  'view-transitions',
+  'scrolling',
+  'dom',
+  'html',
+  'forms',
+  'intersection-observer',
+  'resize-observer',
+  'popover',
+  'dialog',
+  'clipboard',
+  'images',
+  'fonts',
+  'custom-elements',
+  'performance',
+  'web-animations',
+  'storage',
+  'pointer-events',
+  'selection',
+  'fullscreen',
+  'navigation',
 ]);
 
 const short = (s) => (s ?? '').replace(/\s+/g, ' ').trim();
@@ -102,7 +123,10 @@ for (const [id, f] of Object.entries(features)) {
 }
 
 const line = ({ id, f, st }) => {
-  const label = st.baseline === 'high' ? `widely available (since ${monthOf(st.baseline_high_date)})` : `newly available (${monthOf(st.baseline_low_date)})`;
+  const label =
+    st.baseline === 'high'
+      ? `widely available (since ${monthOf(st.baseline_high_date)})`
+      : `newly available (${monthOf(st.baseline_low_date)})`;
   return `- **${f.name}** \`${id}\`: ${short(f.description)} _${label}_`;
 };
 
@@ -123,7 +147,10 @@ for (const cat of ['HTML', 'CSS', 'Web APIs']) {
   }
   for (const g of [...byGroup.keys()].sort()) {
     md += `### ${g}\n\n`;
-    for (const r of byGroup.get(g).sort((a, b) => (b.st.baseline_low_date ?? '').localeCompare(a.st.baseline_low_date ?? ''))) md += line(r) + '\n';
+    for (const r of byGroup
+      .get(g)
+      .sort((a, b) => (b.st.baseline_low_date ?? '').localeCompare(a.st.baseline_low_date ?? '')))
+      md += line(r) + '\n';
     md += '\n';
   }
 }
@@ -141,5 +168,7 @@ if (upcoming && soon.length) {
 if (outFile) {
   mkdirSync(dirname(outFile), { recursive: true });
   writeFileSync(outFile, md);
-  console.error(`wrote ${outFile}: ${rows.length} Baseline features${upcoming ? `, ${soon.length} upcoming` : ''}`);
+  console.error(
+    `wrote ${outFile}: ${rows.length} Baseline features${upcoming ? `, ${soon.length} upcoming` : ''}`,
+  );
 } else process.stdout.write(md);

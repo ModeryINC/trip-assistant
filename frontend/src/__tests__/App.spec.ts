@@ -1,11 +1,23 @@
-import { describe, it, expect } from 'vitest'
+import { render, screen } from '@testing-library/vue';
+import { describe, expect, it } from 'vitest';
 
-import { mount } from '@vue/test-utils'
-import App from '../App.vue'
+import router from '@/router';
+import { expectNoAxeViolations } from '@/test/axe';
+import App from '../App.vue';
 
 describe('App', () => {
-  it('mounts renders properly', () => {
-    const wrapper = mount(App)
-    expect(wrapper.text()).toContain('You did it!')
-  })
-})
+  it('renders the home route inside the main landmark, with a skip link', async () => {
+    await router.push('/');
+    const { container } = render(App, { global: { plugins: [router] } });
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Trip Assistant' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('main')).toContainElement(screen.getByRole('heading', { level: 1 }));
+    expect(screen.getByRole('link', { name: 'Przejdź do treści' })).toHaveAttribute(
+      'href',
+      '#main',
+    );
+    await expectNoAxeViolations(container);
+  });
+});
