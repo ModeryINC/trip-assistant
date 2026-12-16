@@ -58,3 +58,48 @@ test('a toast appears in the notifications region and can be closed', async ({ p
   await region.getByRole('button', { name: 'Zamknij powiadomienie' }).click();
   await expect(region).toBeHidden();
 });
+
+test.describe('content card', () => {
+  const photoAndTitle = async (page: import('@playwright/test').Page, id: string) => {
+    const card = page.getByTestId(id);
+    const img = await card.getByRole('img').boundingBox();
+    const title = await card.getByRole('heading').boundingBox();
+    return { img: img!, title: title! };
+  };
+
+  test('stacks the photo above the title on a phone', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(PAGE);
+    const { img, title } = await photoAndTitle(page, 'card-wide');
+    expect(title.y).toBeGreaterThan(img.y + img.height - 1);
+  });
+
+  test('puts the photo beside the text when the card itself is wide', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto(PAGE);
+    const wide = await photoAndTitle(page, 'card-wide');
+    expect(wide.title.x).toBeGreaterThan(wide.img.x + wide.img.width - 1);
+    // same viewport, narrow column: still stacked (container query, not media query)
+    const narrow = await photoAndTitle(page, 'card-narrow');
+    expect(narrow.title.y).toBeGreaterThan(narrow.img.y + narrow.img.height - 1);
+  });
+
+  test('the whole card opens its destination, footer buttons stay separate', async ({ page }) => {
+    await page.goto(PAGE);
+    const card = page.getByTestId('card-wide');
+    await expect(card.getByRole('link')).toHaveCount(1);
+    await card.scrollIntoViewIfNeeded(); // elementFromPoint only sees the viewport
+    // clicking the text (not the link) still hits the stretched link
+    const hit = await card.getByText('Krutynia').evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      return document.elementFromPoint(r.x + 4, r.y + r.height / 2)?.closest('a, button')?.tagName;
+    });
+    expect(hit).toBe('A');
+    const button = await card.getByRole('button', { name: 'Udostępnij' }).evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest('a, button')
+        ?.tagName;
+    });
+    expect(button).toBe('BUTTON');
+  });
+});

@@ -2,6 +2,7 @@
 import { Check, CloudOff, Cloud, Moon, Plus, Settings, Sun, Trash2 } from '@lucide/vue';
 import { ref } from 'vue';
 
+import ContentCard from '@/components/ContentCard.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import BaseCheckbox from '@/components/ui/BaseCheckbox.vue';
 import BaseIcon from '@/components/ui/BaseIcon.vue';
@@ -35,6 +36,12 @@ const visibility = ref('private');
 const weather = ref(true);
 const gps = ref(true);
 const filters = ref({ las: true, gory: false, woda: false });
+const photo = {
+  src: '/dev/placeholder-photo.svg',
+  alt: 'Szkic gór o zachodzie słońca',
+  width: 800,
+  height: 600,
+};
 const tags = ref(['Bieszczady', 'połonina']);
 </script>
 
@@ -152,6 +159,24 @@ const tags = ref(['Bieszczady', 'połonina']);
       <UserAvatar name="Bartek Las" />
       <UserAvatar name="Celina" :size="48" />
     </div>
+  </section>
+
+  <section class="grid gap-4" aria-labelledby="cards">
+    <h2 id="cards">Karty</h2>
+    <div class="grid gap-4 md:grid-cols-[20rem_1fr]">
+      <ContentCard data-testid="card-narrow" title="Bieszczady 2026" to="/" :image="photo">
+        <template #meta><p>12–16 sierpnia · 64 km</p></template>
+        <p>Pięć dni na połoninach, nocleg w bazie pod Tarnicą.</p>
+      </ContentCard>
+      <ContentCard data-testid="card-wide" title="Mazury kajakiem" to="/" :image="photo">
+        <template #meta><p>2–9 lipca · 112 km</p></template>
+        <p>Krutynia od źródeł do Bełdan.</p>
+        <template #footer><BaseButton size="sm">Udostępnij</BaseButton></template>
+      </ContentCard>
+    </div>
+    <ContentCard title="Wpis bez zdjęcia">
+      <p>Deszcz od rana, przeczekaliśmy w schronisku.</p>
+    </ContentCard>
   </section>
 
   <section
