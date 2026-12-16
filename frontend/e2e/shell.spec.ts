@@ -91,3 +91,31 @@ for (const colorScheme of ['light', 'dark'] as const) {
     });
   }
 }
+
+test.describe('navigating', () => {
+  test.use({ viewport: { width: 1280, height: 800 } });
+
+  test('focus lands on the new heading and the title follows', async ({ page }) => {
+    await page.goto('/trips');
+    await expect(page).toHaveTitle('Wyprawy · Trip Assistant');
+    await nav(page).getByRole('link', { name: 'Mapa' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Mapa' })).toBeFocused();
+    await expect(page).toHaveTitle('Mapa · Trip Assistant');
+  });
+
+  test('with reduced motion there is no view transition', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/trips');
+    await page.evaluate(() => {
+      const original = document.startViewTransition.bind(document);
+      (window as unknown as { vt: number }).vt = 0;
+      document.startViewTransition = (...args) => {
+        (window as unknown as { vt: number }).vt++;
+        return original(...args);
+      };
+    });
+    await nav(page).getByRole('link', { name: 'Mapa' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Mapa' })).toBeFocused();
+    expect(await page.evaluate(() => (window as unknown as { vt: number }).vt)).toBe(0);
+  });
+});

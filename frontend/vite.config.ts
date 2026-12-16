@@ -1,15 +1,31 @@
+import { copyFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { fileURLToPath, URL } from 'node:url';
 
 import tailwindcss from '@tailwindcss/vite';
 import vue from '@vitejs/plugin-vue';
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import vueDevTools from 'vite-plugin-vue-devtools';
 
 // https://vite.dev/config/
+/**
+ * GitHub Pages has no SPA rewrites: it serves 404.html for unknown paths. A copy of
+ * index.html there lets a reload or a shared link of any route start the app.
+ */
+const spaFallback = (): Plugin => {
+  let outDir = '';
+  return {
+    name: 'spa-fallback-404',
+    apply: 'build',
+    configResolved: (config) => void (outDir = resolve(config.root, config.build.outDir)),
+    closeBundle: () => copyFileSync(join(outDir, 'index.html'), join(outDir, '404.html')),
+  };
+};
+
 export default defineConfig({
   // GitHub Pages serves the app from /<repo>/; set VITE_BASE in the deploy workflow
   base: process.env.VITE_BASE ?? '/',
-  plugins: [vue(), tailwindcss(), vueDevTools()],
+  plugins: [vue(), tailwindcss(), vueDevTools(), spaFallback()],
   // vue-i18n feature flags: Composition API only, no devtools hooks in production.
   define: {
     __VUE_I18N_FULL_INSTALL__: true,

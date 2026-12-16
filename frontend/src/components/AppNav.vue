@@ -99,6 +99,7 @@ const entryAccent = computed(() => route.meta.entryAccent === true);
 
 <style scoped>
 .app-nav {
+  view-transition-name: app-nav; /* stays still while the content changes */
   color: var(--color-nav-text);
   background: var(--color-nav-bg);
 }

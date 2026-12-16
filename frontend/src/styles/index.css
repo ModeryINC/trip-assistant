@@ -161,7 +161,35 @@
   }
 }
 
+/* route changes (router/effects.ts): the content cross-fades, the navigation stays put */
+::view-transition-old(root) {
+  animation: vt-fade-out var(--duration-exit) var(--ease-exit) both;
+}
+
+::view-transition-new(root) {
+  animation: vt-fade-in var(--duration-spring-subtle) var(--ease-spring-subtle) both;
+}
+
+@keyframes vt-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes vt-fade-in {
+  from {
+    opacity: 0;
+    translate: 0 var(--space-2);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+
   *,
   *::before,
   *::after {
