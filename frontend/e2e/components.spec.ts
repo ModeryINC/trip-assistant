@@ -107,7 +107,7 @@ test.describe('content card', () => {
     // and the text really navigates to the card destination
     const text = (await card.getByText('Krutynia').boundingBox())!;
     await page.mouse.click(text.x + 4, text.y + text.height / 2); // a real click on the text
-    await expect(page).toHaveURL(/\/$/);
+    await expect(page).toHaveURL(/\/trips$/);
   });
 });
 

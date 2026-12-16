@@ -1,0 +1,93 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+
+const nav = (page: Page) => page.getByRole('navigation', { name: 'Główna nawigacja' });
+
+test.describe('app shell on a phone', () => {
+  test.use({ viewport: { width: 360, height: 740 } });
+
+  test('a bottom bar with five slots, the current page marked', async ({ page }) => {
+    await page.goto('/map');
+    const bar = nav(page);
+    const box = (await bar.boundingBox())!;
+    expect(Math.round(box.y + box.height)).toBe(740);
+    expect(box.width).toBe(360);
+
+    const slots = bar.locator('li:visible');
+    await expect(slots).toHaveCount(5);
+    await expect(bar.getByRole('link', { name: 'Mapa' })).toHaveAttribute('aria-current', 'page');
+    await expect(bar.getByRole('link', { name: 'Ustawienia' })).toBeHidden(); // in “More”
+    for (const slot of await slots.all()) {
+      const control = (await slot.locator('a, button').boundingBox())!;
+      expect(control.width).toBeGreaterThanOrEqual(44);
+      expect(control.height).toBeGreaterThanOrEqual(44);
+    }
+  });
+
+  test('“More” opens a sheet of the other destinations and goes there', async ({ page }) => {
+    await page.goto('/trips');
+    const more = nav(page).getByRole('button', { name: 'Więcej' });
+    await more.click();
+    const sheet = page.getByRole('dialog', { name: 'Więcej' });
+    await expect(sheet).toBeVisible();
+    await sheet.getByRole('link', { name: 'Ustawienia' }).click();
+    await expect(page).toHaveURL(/\/settings$/);
+    await expect(sheet).toBeHidden();
+    await expect(page.getByRole('heading', { level: 1, name: 'Ustawienia' })).toBeVisible();
+  });
+
+  test('the end of the content is not hidden behind the bar', async ({ page }) => {
+    await page.goto('/settings');
+    await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+    const last = page.getByRole('radio', { name: 'Ciemny' });
+    const bar = (await nav(page).boundingBox())!;
+    expect((await last.boundingBox())!.y + 24).toBeLessThanOrEqual(bar.y);
+  });
+
+  test('“+ Entry” says what is coming', async ({ page }) => {
+    await page.goto('/trips');
+    await nav(page).getByRole('button', { name: 'Nowy wpis' }).click();
+    await expect(page.getByText('Dodawanie wpisów pojawi się wkrótce.')).toBeVisible();
+  });
+});
+
+test.describe('app shell on a desktop', () => {
+  test.use({ viewport: { width: 1280, height: 800 } });
+
+  test('a sidebar with every destination beside the content', async ({ page }) => {
+    await page.goto('/explore');
+    const side = nav(page);
+    const box = (await side.boundingBox())!;
+    expect([box.x, box.width, box.height]).toEqual([0, 256, 800]);
+    for (const name of ['Wyprawy', 'Mapa', 'Odkrywaj', 'Analityka', 'Profil', 'Ustawienia']) {
+      await expect(side.getByRole('link', { name })).toBeVisible();
+    }
+    await expect(side.getByRole('button', { name: 'Więcej' })).toBeHidden();
+    await expect(side.getByRole('link', { name: 'Odkrywaj' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    const main = (await page.getByRole('main').boundingBox())!;
+    expect(main.x).toBeGreaterThanOrEqual(256);
+  });
+
+  test('keyboard: skip link first, then the navigation in order', async ({ page }) => {
+    await page.goto('/trips');
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('link', { name: 'Przejdź do treści' })).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(nav(page).getByRole('link', { name: 'Wyprawy' })).toBeFocused();
+  });
+});
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  for (const width of [360, 1280]) {
+    test(`no accessibility violations (${width}px, ${colorScheme})`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await page.emulateMedia({ colorScheme });
+      await page.goto('/trips');
+      const results = await new AxeBuilder({ page }).analyze();
+      expect(results.violations).toEqual([]);
+    });
+  }
+}

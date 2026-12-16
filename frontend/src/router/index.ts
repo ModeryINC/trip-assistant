@@ -1,8 +1,29 @@
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router';
 
+import { DESTINATIONS } from '@/navigation';
+
+declare module 'vue-router' {
+  interface RouteMeta {
+    /** Message key of the view title (placeholder views, document title). */
+    titleKey?: string;
+    /** “+ Entry” in the bottom bar takes the copper accent: adding an entry is the main action. */
+    entryAccent?: boolean;
+  }
+}
+
+const comingSoon = () => import('@/views/ComingSoonView.vue');
+const views: Record<string, RouteRecordRaw['component']> = {
+  settings: () => import('@/views/SettingsView.vue'),
+};
+
 const routes: RouteRecordRaw[] = [
-  { path: '/', name: 'home', component: () => import('@/views/HomeView.vue') },
-  { path: '/settings', name: 'settings', component: () => import('@/views/SettingsView.vue') },
+  { path: '/', redirect: '/trips' },
+  ...DESTINATIONS.map(({ name, to, labelKey }) => ({
+    name,
+    path: to,
+    component: views[name] ?? comingSoon,
+    meta: { titleKey: labelKey },
+  })),
 ];
 
 // Component gallery: in development, and in the e2e build (VITE_DEV_COMPONENTS=true) only.

@@ -2,8 +2,24 @@
 export default {
   app: {
     name: 'Trip Assistant',
-    tagline: 'Dziennik podróży — wkrótce.',
     skipToContent: 'Przejdź do treści',
+  },
+  nav: {
+    label: 'Główna nawigacja',
+    trips: 'Wyprawy',
+    map: 'Mapa',
+    newEntry: 'Nowy wpis',
+    explore: 'Odkrywaj',
+    more: 'Więcej',
+    profile: 'Profil',
+    analytics: 'Analityka',
+    diagnostics: 'Diagnostyka',
+    settings: 'Ustawienia',
+    privacy: 'Polityka prywatności',
+  },
+  soon: {
+    text: 'Ta część aplikacji jest w budowie.',
+    newEntry: 'Dodawanie wpisów pojawi się wkrótce.',
   },
   settings: {
     title: 'Ustawienia',
