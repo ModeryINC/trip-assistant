@@ -3,8 +3,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import Engine
 from sqlalchemy.orm import sessionmaker
 
+from app import middleware
 from app.config import Settings, get_settings
 from app.db import make_engine
+from app.logs import configure_logging
 from app.ratelimit import LoginRateLimiter
 from app.routers import auth, health, photos, sync, trips
 from app.storage import PhotoStorage, storage_from_settings
@@ -17,6 +19,8 @@ def create_app(
     storage: PhotoStorage | None = None,
 ) -> FastAPI:
     settings = settings or get_settings()
+    if settings.environment != "test":
+        configure_logging()
     engine = engine or make_engine(settings.database_url)
 
     app = FastAPI(title="Trip Assistant API", version=settings.app_version)
@@ -26,13 +30,14 @@ def create_app(
     app.state.login_limiter = LoginRateLimiter()
     app.state.storage = storage or storage_from_settings(settings)
 
+    middleware.install(app)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
         allow_credentials=True,  # refresh token travels in an httpOnly cookie
         allow_methods=["*"],
         allow_headers=["*"],
-        expose_headers=["Retry-After"],
+        expose_headers=["Retry-After", "X-Request-ID"],
     )
     for module in (health, auth, trips, photos, sync):
         app.include_router(module.router, prefix="/api")
