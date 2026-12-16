@@ -41,8 +41,8 @@ if (
 }
 
 // jsdom has no layout, so nothing ever intersects: an observer that never reports.
-if (typeof window !== 'undefined' && !('IntersectionObserver' in window)) {
-  window.IntersectionObserver = class {
+if (typeof Element !== 'undefined' && typeof globalThis.IntersectionObserver === 'undefined') {
+  globalThis.IntersectionObserver = class {
     observe() {}
     unobserve() {}
     disconnect() {}

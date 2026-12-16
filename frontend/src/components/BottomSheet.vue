@@ -46,14 +46,16 @@ function onCancel(event: Event) {
   slideOut();
 }
 
+/** Tap on the dimmed area. Keyboard users have Esc and the close button. */
 function onClick(event: MouseEvent) {
-  if (!sheet.value?.contains(event.target as Node)) slideOut(); // tap on the dimmed area
+  if (!sheet.value?.contains(event.target as Node)) slideOut();
 }
 
 watch(open, (isOpen) => (isOpen ? void slideIn() : slideOut()), { flush: 'post' });
 
 onMounted(() => {
   const root = dialog.value!;
+  root.addEventListener('click', onClick); // the dim is not a control: no template handler
   const threshold = 1 / Math.max(window.innerWidth, window.innerHeight);
   observer = new IntersectionObserver(
     (entries) => {
@@ -79,7 +81,6 @@ onBeforeUnmount(() => observer?.disconnect());
     :aria-labelledby="titleId"
     @cancel="onCancel"
     @close="open = false"
-    @click="onClick"
   >
     <div ref="scroller" class="sheet__scroller">
       <section ref="sheet" class="sheet__panel">
@@ -232,7 +233,7 @@ onBeforeUnmount(() => observer?.disconnect());
 @supports (animation-timeline: scroll()) {
   .sheet {
     timeline-scope: --sheet-progress;
-    animation: sheet-backdrop linear both;
+    animation: sheet-backdrop var(--ease-constant) both;
     animation-timeline: --sheet-progress;
   }
 

@@ -202,6 +202,17 @@ test.describe('bottom sheet', () => {
     await opener.click();
     const sheet = page.getByRole('dialog', { name: 'Filtry trasy' });
     await expect(sheet).toBeVisible();
+    // settled: scrolled all the way to the open stop
+    const scroller = sheet.locator('.sheet__scroller');
+    await expect
+      .poll(() =>
+        scroller.evaluate(
+          (el) =>
+            el.scrollHeight - el.clientHeight - el.scrollTop < 2 &&
+            el.scrollWidth - el.clientWidth - el.scrollLeft < 2,
+        ),
+      )
+      .toBe(true);
     return { opener, sheet, panel: sheet.locator('.sheet__panel') };
   };
 
@@ -233,7 +244,6 @@ test.describe('bottom sheet', () => {
     test(`closes with ${how} and gives focus back`, async ({ page }) => {
       await page.setViewportSize({ width: 390, height: 844 });
       const { opener, sheet } = await openSheet(page);
-      await page.waitForTimeout(600); // settled open
       await act(page);
       await expect(sheet).toBeHidden();
       await expect(opener).toBeFocused();
@@ -244,12 +254,12 @@ test.describe('bottom sheet', () => {
     test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
 
     test('closes when swiped down', async ({ page, browserName }) => {
+      // eslint-disable-next-line playwright/no-skipped-test -- needs Chromium's DevTools Protocol
       test.skip(
         browserName !== 'chromium',
         'touch input goes through the Chrome DevTools Protocol',
       );
       const { sheet, panel } = await openSheet(page);
-      await page.waitForTimeout(600);
       const box = (await panel.boundingBox())!;
       const x = Math.round(box.x + box.width / 2);
       const cdp = await page.context().newCDPSession(page);
@@ -277,7 +287,6 @@ test.describe('bottom sheet', () => {
 
   test('has no accessibility violations when open', async ({ page }) => {
     const { sheet } = await openSheet(page);
-    await page.waitForTimeout(600);
     await expect(sheet).toBeVisible();
     const results = await new AxeBuilder({ page }).include('dialog[open]').analyze();
     expect(results.violations).toEqual([]);
