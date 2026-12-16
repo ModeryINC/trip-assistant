@@ -5,6 +5,7 @@ import { fileURLToPath, URL } from 'node:url';
 import tailwindcss from '@tailwindcss/vite';
 import vue from '@vitejs/plugin-vue';
 import { defineConfig, type Plugin } from 'vite';
+import { VitePWA } from 'vite-plugin-pwa';
 import vueDevTools from 'vite-plugin-vue-devtools';
 
 // https://vite.dev/config/
@@ -22,13 +23,56 @@ const spaFallback = (): Plugin => {
   };
 };
 
+/**
+ * Installable PWA (DESIGN.md §9: vite-plugin-pwa, generateSW). The app shell is precached and
+ * every navigation falls back to it, so the app opens offline after the first visit.
+ * - Updates wait until every tab of the app is closed (no reload under an unsaved entry).
+ * - No service-worker cache for OSM tiles: the tile policy forbids offline use of
+ *   tile.openstreetmap.org; tiles stay in the browser's HTTP cache per their headers.
+ * - public/dev (placeholder photos for /dev/components) is not precached.
+ */
+const pwa = () =>
+  VitePWA({
+    registerType: 'prompt',
+    injectRegister: 'script-defer',
+    includeAssets: ['favicon.ico', 'icons/apple-touch-icon.png'],
+    manifest: {
+      name: 'Trip Assistant',
+      short_name: 'Trip Assistant',
+      description: 'Dziennik podróży: notatki, zdjęcia, ślady GPX i mapa, także bez internetu.',
+      lang: 'pl',
+      start_url: '.',
+      scope: '.',
+      display: 'standalone',
+      theme_color: '#1a3d1a', // forest-900, as <meta name="theme-color">
+      background_color: '#c2c5a0', // sage, the page background
+      // [PLACEHOLDER] icons until the logo exists (public/icons/icon.svg)
+      icons: [
+        { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+        { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' },
+        {
+          src: 'icons/icon-maskable-512.png',
+          sizes: '512x512',
+          type: 'image/png',
+          purpose: 'maskable',
+        },
+      ],
+    },
+    workbox: {
+      globPatterns: ['**/*.{js,css,html,woff2,svg,png,ico}'],
+      globIgnores: ['dev/**'],
+      navigateFallback: 'index.html',
+      navigateFallbackDenylist: [/\/api\//],
+    },
+  });
+
 /** Where /api goes in dev and preview: the FastAPI backend (API_PROXY_TARGET overrides). */
 const apiTarget = process.env.API_PROXY_TARGET ?? 'http://localhost:8000';
 
 export default defineConfig({
   // GitHub Pages serves the app from /<repo>/; set VITE_BASE in the deploy workflow
   base: process.env.VITE_BASE ?? '/',
-  plugins: [vue(), tailwindcss(), vueDevTools(), spaFallback()],
+  plugins: [vue(), tailwindcss(), vueDevTools(), spaFallback(), pwa()],
   // dev: the FastAPI backend on its default port, same origin as far as the browser knows
   server: { proxy: { '/api': apiTarget } },
   // integration e2e: the production build in front of the real backend (playwright.integration.config.ts)

@@ -115,6 +115,9 @@ Każde zadanie: pętla komponentu (testy najpierw, axe, reduced motion, check:gr
 - [ ] 6.2 Kolejka synchronizacji: operacje z `client_id`, ponawianie z backoffem, wysyłka przy `online`/starcie/ręcznie, konflikt = ostatni zapis wygrywa (zapisane w DESIGN.md)
 - [ ] 6.3 Store `sync` + SyncStatus (licznik niezsynchronizowanych, przycisk „Synchronizuj”, stan offline)
 - [ ] 6.4 PWA: vite-plugin-pwa (ocena kryteriów), manifest (nazwa, ikony `[PLACEHOLDER]`, `theme_color` forest-900, `display: standalone`), precache shell, runtime cache kafelków OSM z limitem (zgodnie z polityką OSM), strona offline
+  - [ ] 6.4a Mapa offline: polityka kafelków OSM zabrania użycia offline tile.openstreetmap.org, więc SW nie cache’uje kafelków (zostaje cache HTTP przeglądarki). Mapa bez sieci wymaga innego dostawcy kafelków lub własnego hostingu — decyzja użytkownika (powód: https://operations.osmfoundation.org/policies/tiles/)
+  - [ ] 6.4b Leaflet (sekcja 8): atrybucja „© OpenStreetMap contributors” zawsze widoczna, bez restrykcyjnego Referrer-Policy (wymogi polityki kafelków)
+  - [ ] 6.4c Komunikat „Nowa wersja — odśwież” (teraz aktualizacja czeka do zamknięcia wszystkich kart aplikacji)
   - Testy e2e: aplikacja ładuje się offline po pierwszej wizycie
 - [ ] 6.5 Wybudzanie backendu Render: ping `/health` przy starcie aplikacji, stan „Łączenie z serwerem…” bez blokowania pracy offline
 
