@@ -380,3 +380,34 @@ test.describe('action menu', () => {
     expect(results.violations).toEqual([]);
   });
 });
+
+test.describe('tabs', () => {
+  test('arrow keys select the next tab and show its panel; Tab reaches the panel', async ({
+    page,
+  }) => {
+    await page.goto(PAGE);
+    const tablist = page.getByRole('tablist', { name: 'Widok wyprawy' });
+    await tablist.getByRole('tab', { name: 'Oś czasu' }).focus();
+
+    await page.keyboard.press('ArrowRight');
+    const map = tablist.getByRole('tab', { name: 'Mapa' });
+    await expect(map).toBeFocused();
+    await expect(map).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByRole('tabpanel', { name: 'Mapa' })).toContainText('mapa trasy');
+    await expect(page.getByText('Dzień 1: Wołosate')).toBeHidden();
+
+    await page.keyboard.press('End');
+    await expect(tablist.getByRole('tab', { name: 'Zdjęcia' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('tabpanel', { name: 'Zdjęcia' })).toBeFocused();
+  });
+
+  test('has no accessibility violations', async ({ page }) => {
+    await page.goto(PAGE);
+    const results = await new AxeBuilder({ page }).include('.tabs').analyze();
+    expect(results.violations).toEqual([]);
+  });
+});

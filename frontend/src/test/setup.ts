@@ -51,4 +51,5 @@ if (typeof Element !== 'undefined' && typeof globalThis.IntersectionObserver ===
     }
   } as unknown as typeof IntersectionObserver;
   Element.prototype.scrollTo = function scrollTo() {};
+  Element.prototype.scrollIntoView = function scrollIntoView() {};
 }
