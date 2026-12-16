@@ -23,6 +23,8 @@ export interface LocalTrip {
   end_date: string | null;
   status: 'active' | 'finished';
   visibility: 'private' | 'link' | 'public';
+  /** Made by the server for visibility 'link'; known after the next pull. */
+  share_token?: string | null;
   updated_at: string;
 }
 
@@ -69,7 +71,10 @@ export type SyncOperation =
     }
   | { op: 'delete_entry'; client_id: string; trip_client_id: string; updated_at: string };
 
-type TripData = Pick<LocalTrip, 'title' | 'description' | 'start_date' | 'end_date'>;
+type TripData = Pick<
+  LocalTrip,
+  'title' | 'description' | 'start_date' | 'end_date' | 'status' | 'visibility'
+>;
 type EntryData = Omit<LocalEntry, 'client_id' | 'trip_client_id' | 'id' | 'updated_at'>;
 
 export interface QueueItem {
@@ -119,4 +124,30 @@ export function openTripDb(userId: string, { migrations = MIGRATIONS } = {}) {
       for (const migrate of migrations.slice(oldVersion)) migrate(db, tx);
     },
   });
+}
+
+/**
+ * Removes a trip from this device with everything under it: its entries, their photos and
+ * the changes to them still waiting in the queue (the server drops those with the trip).
+ * The trip's own queue item is left to the caller (a delete_trip may need to be sent).
+ */
+export async function deleteTripLocally(db: IDBPDatabase<TripDb>, clientId: string) {
+  const tx = db.transaction(['trips', 'entries', 'photos', 'queue'], 'readwrite');
+  const entries = await tx.objectStore('entries').index('by-trip').getAllKeys(clientId);
+  for (const entry of entries) {
+    for (const photo of await tx.objectStore('photos').index('by-entry').getAllKeys(entry)) {
+      await tx.objectStore('photos').delete(photo);
+    }
+    await tx.objectStore('entries').delete(entry);
+  }
+  let cursor = await tx.objectStore('queue').openCursor();
+  while (cursor) {
+    const { operation } = cursor.value;
+    if ('trip_client_id' in operation && operation.trip_client_id === clientId) {
+      await cursor.delete();
+    }
+    cursor = await cursor.continue();
+  }
+  await tx.objectStore('trips').delete(clientId);
+  await tx.done;
 }

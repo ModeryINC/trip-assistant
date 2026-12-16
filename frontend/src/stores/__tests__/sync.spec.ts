@@ -11,7 +11,14 @@ const op = (client_id: string): SyncOperation => ({
   op: 'upsert_trip',
   client_id,
   updated_at: '2026-07-01T08:00:00Z',
-  data: { title: 'Bieszczady', description: null, start_date: null, end_date: null },
+  data: {
+    title: 'Bieszczady',
+    description: null,
+    start_date: null,
+    end_date: null,
+    status: 'active',
+    visibility: 'private',
+  },
 });
 
 type Body = { operations: { client_id: string }[] };
@@ -43,6 +50,7 @@ describe('sync store', () => {
     const first = setup({ online: false });
     await first.sync.start('u1');
     await first.sync.record(op('t1'));
+    await first.sync.settled();
     expect(first.sync.pending).toBe(1);
     expect(first.sync.status).toBe('offline');
     first.sync.stop();
@@ -59,6 +67,7 @@ describe('sync store', () => {
     const { sync, api } = setup();
     await sync.start('u1');
     await sync.record(op('t1'));
+    await sync.settled();
     expect(api.post).toHaveBeenCalledTimes(1);
     expect(sync.pending).toBe(0);
   });
@@ -67,7 +76,9 @@ describe('sync store', () => {
     const { sync, api, events } = setup({ online: false });
     await sync.start('u1');
     await sync.record(op('t1'));
+    await sync.settled();
     await sync.record(op('t2'));
+    await sync.settled();
     expect(api.post).not.toHaveBeenCalled();
     expect(sync.pending).toBe(2);
 
@@ -86,6 +97,7 @@ describe('sync store', () => {
     api.post.mockRejectedValueOnce(new Error('down'));
     await sync.start('u1');
     await sync.record(op('t1'));
+    await sync.settled();
     expect(sync.status).toBe('pending');
     expect(sync.pending).toBe(1);
 
@@ -99,10 +111,12 @@ describe('sync store', () => {
     api.post.mockRejectedValueOnce(new Error('down'));
     await sync.start('u1');
     await sync.record(op('t1'));
+    await sync.settled();
     expect(await sync.syncNow()).toBe(true);
     expect(sync.pending).toBe(0);
     api.post.mockRejectedValueOnce(new Error('down'));
     await sync.record(op('t2'));
+    await sync.settled();
     // a manual try ignores the backoff wait, and reports the failure
     api.post.mockRejectedValueOnce(new Error('down'));
     expect(await sync.syncNow()).toBe(false);
@@ -112,6 +126,7 @@ describe('sync store', () => {
     const { sync } = setup({ online: false });
     await sync.start('ala');
     await sync.record(op('t1'));
+    await sync.settled();
     sync.stop();
     expect(sync.pending).toBe(0);
     await sync.start('olek');
@@ -122,6 +137,7 @@ describe('sync store', () => {
     const { sync, api, events } = setup({ online: false });
     await sync.start('u1');
     await sync.record(op('t1'));
+    await sync.settled();
     sync.stop();
     events.dispatchEvent(new Event('online'));
     await new Promise((r) => setTimeout(r, 10));
