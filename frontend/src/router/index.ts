@@ -8,6 +8,10 @@ declare module 'vue-router' {
     titleKey?: string;
     /** “+ Entry” in the bottom bar takes the copper accent: adding an entry is the main action. */
     entryAccent?: boolean;
+    /** Open without signing in (all other pages need a session). */
+    public?: boolean;
+    /** Only for guests: login, register. */
+    guestOnly?: boolean;
   }
 }
 
