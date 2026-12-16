@@ -19,6 +19,8 @@ import { ref } from 'vue';
 import ActionMenu from '@/components/ActionMenu.vue';
 import BaseDialog from '@/components/BaseDialog.vue';
 import BaseTabs from '@/components/BaseTabs.vue';
+import EmptyState from '@/components/EmptyState.vue';
+import ErrorState from '@/components/ErrorState.vue';
 import BottomSheet from '@/components/BottomSheet.vue';
 import ContentCard from '@/components/ContentCard.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
@@ -71,6 +73,11 @@ const tripTabs = [
   { id: 'map', label: 'Mapa', icon: Map },
   { id: 'photos', label: 'Zdjęcia', icon: Images },
 ];
+const retrying = ref(false);
+function retry() {
+  retrying.value = true;
+  setTimeout(() => (retrying.value = false), 1500);
+}
 const confirmOpen = ref(false);
 function onTripAction(id: string) {
   if (id === 'delete') confirmOpen.value = true;
@@ -232,6 +239,21 @@ const tags = ref(['Bieszczady', 'połonina']);
       <template #map><p class="py-4">Tu będzie mapa trasy.</p></template>
       <template #photos><p class="py-4">12 zdjęć z połonin.</p></template>
     </BaseTabs>
+  </section>
+
+  <section class="grid gap-4 rounded-3xl bg-surface p-4 shadow-paper" aria-labelledby="states">
+    <h2 id="states">Stany puste i błędy</h2>
+    <div class="grid gap-4 md:grid-cols-2">
+      <EmptyState title="Nie masz jeszcze wypraw" :heading-level="3">
+        Zaplanuj pierwszą albo dodaj wpis w terenie — wyprawa założy się sama.
+        <template #actions>
+          <BaseButton variant="primary" :icon="Plus">Nowa wyprawa</BaseButton>
+        </template>
+      </EmptyState>
+      <ErrorState title="Nie udało się wczytać wypraw" :retrying="retrying" @retry="retry">
+        Sprawdź połączenie. Wpisy zapisane offline są bezpieczne na tym urządzeniu.
+      </ErrorState>
+    </div>
   </section>
 
   <section class="grid gap-4 rounded-3xl bg-surface p-4 shadow-paper" aria-labelledby="dialogs">
