@@ -97,6 +97,9 @@ export default {
     close: 'Zamknij powiadomienie',
   },
   sync: {
+    connecting: 'Łączenie z serwerem…',
+    connectingHint: 'Serwer się budzi, to może potrwać do minuty. Możesz dalej pracować.',
+    serverDown: 'Serwer nie odpowiada. Zmiany czekają na tym urządzeniu.',
     synced: 'Zsynchronizowano',
     pending: 'Czeka na wysłanie',
     offline: 'Offline',

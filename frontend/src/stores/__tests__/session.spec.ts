@@ -120,6 +120,46 @@ describe('session – offline start', () => {
   });
 });
 
+describe('session – quick start', () => {
+  it('opens at once as the remembered person and checks the session in the background', async () => {
+    const first = useSession();
+    first.use(fakeApi(null));
+    await first.login({ email: 'a@b.pl', password: 'x' });
+
+    setActivePinia(createPinia());
+    let answer!: (user: User | null) => void;
+    const api = fakeApi(null);
+    api.restore.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    const session = useSession();
+    session.use(api);
+    await session.ready(); // does not wait for a sleeping server
+    expect(session.user).toEqual(ala);
+
+    answer(null); // the server says the session is gone
+    await vi.waitFor(() => expect(session.user).toBeNull());
+  });
+});
+
+describe('session – late background answer', () => {
+  it('does not sign back in someone who signed out meanwhile', async () => {
+    const first = useSession();
+    first.use(fakeApi(null));
+    await first.login({ email: 'a@b.pl', password: 'x' });
+
+    setActivePinia(createPinia());
+    let answer!: (user: User | null) => void;
+    const api = fakeApi(null);
+    api.restore.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    const session = useSession();
+    session.use(api);
+    await session.ready();
+    await session.logout();
+    answer(ala);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(session.user).toBeNull();
+  });
+});
+
 describe('session – failed sign-out', () => {
   it('stays signed in when the server could not be told', async () => {
     const api = fakeApi(null);

@@ -6,21 +6,31 @@ import { openTripDb, type SyncOperation, type TripDb } from '@/services/db';
 import { createSyncEngine, enqueue, pendingCount, type SyncApi } from '@/services/sync/queue';
 
 interface Deps {
-  api: SyncApi;
+  /** POST /sync, and GET /health to wake the server. */
+  api: SyncApi & { get: (path: string) => Promise<unknown> };
   /** Where `online` / `offline` events come from (window in the app). */
   events?: EventTarget;
   isOnline?: () => boolean;
 }
 
+/** unknown: not asked yet (or offline); connecting: the free server may take a minute. */
+type ServerState = 'unknown' | 'connecting' | 'up' | 'down';
+
+const WAKE_MS = 2 * 60_000; // a sleeping Render instance takes up to about a minute
+const KNOCK_GAP_MS = 3_000;
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
 /**
  * Offline state of the signed-in account (DESIGN.md §5, sync rules): opens its database,
- * counts what waits, and sends it at start, when the device comes back online, when a
+ * wakes the server, counts what waits, and sends it at start, when the device comes back online, when a
  * backoff runs out, and on the "Synchronizuj" button.
  */
 export const useSync = defineStore('sync', () => {
   const online = ref(true);
   const pending = ref(0);
   const syncing = ref(false);
+  const server = ref<ServerState>('unknown');
+  let waking: Promise<boolean> | null = null;
   const db = shallowRef<IDBPDatabase<TripDb> | null>(null);
   let deps: Required<Deps> | null = null;
   let engine: ReturnType<typeof createSyncEngine> | null = null;
@@ -37,10 +47,39 @@ export const useSync = defineStore('sync', () => {
   };
   const onOffline = () => (online.value = false);
 
+  /**
+   * Knocks on GET /health until the server answers (it sleeps when idle on the free plan),
+   * for at most WAKE_MS. Local work never waits for this; only sending does.
+   */
+  function wake(): Promise<boolean> {
+    if (server.value === 'up') return Promise.resolve(true);
+    const mine = session;
+    waking ??= (async () => {
+      server.value = 'connecting';
+      const until = Date.now() + WAKE_MS;
+      for (;;) {
+        try {
+          await deps!.api.get('/health');
+          if (mine === session) server.value = 'up';
+          return mine === session;
+        } catch {
+          if (mine !== session) return false;
+          if (Date.now() >= until || !online.value) {
+            server.value = 'down';
+            return false;
+          }
+          await sleep(KNOCK_GAP_MS);
+        }
+      }
+    })().finally(() => (waking = null));
+    return waking;
+  }
+
   /** Returns whether everything due went out. */
   async function flush({ force = false } = {}) {
     if (!engine || !online.value) return false;
     const mine = session;
+    if (!(await wake()) || mine !== session) return false;
     clearTimeout(retry);
     syncing.value = true;
     try {
@@ -66,6 +105,8 @@ export const useSync = defineStore('sync', () => {
     engine = null;
     pending.value = 0;
     syncing.value = false;
+    server.value = 'unknown';
+    waking = null;
   }
 
   return {
@@ -73,6 +114,7 @@ export const useSync = defineStore('sync', () => {
     pending,
     syncing,
     status,
+    server,
     /** The local database of the signed-in account (null when signed out). */
     db,
     use(given: Deps) {

@@ -63,6 +63,8 @@ function fakeBackend(signedIn: boolean) {
       case 'POST /auth/logout':
         current = null;
         return route.fulfill({ status: 204 });
+      case 'GET /health':
+        return reply(200, { status: 'ok' });
       case 'POST /sync':
         if (!current) return reply(401, { detail: 'invalid_token' });
         return reply(200, {

@@ -70,3 +70,27 @@ test('offline, the phone shows the count on “More” and the state in its shee
   await expect(sheet.getByText('Zsynchronizowano')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Więcej', exact: true })).toBeVisible();
 });
+
+test('a sleeping server: the app opens at once and says it is connecting', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/trips'); // first visit: signs in and remembers the person
+  await expect(page.getByRole('heading', { level: 1, name: 'Wyprawy' })).toBeVisible();
+
+  // the server falls asleep: every call hangs until it is woken
+  let wake!: () => void;
+  const awake = new Promise<void>((resolve) => (wake = resolve));
+  await page.route('**/api/**', async (route) => {
+    await awake;
+    await route.fallback();
+  });
+  await page.reload();
+  await expect(page.getByRole('heading', { level: 1, name: 'Wyprawy' })).toBeVisible();
+  const nav = page.getByRole('navigation', { name: 'Główna nawigacja' });
+  await expect(nav.getByRole('status')).toContainText('Łączenie z serwerem…');
+  await nav.getByRole('link', { name: 'Ustawienia' }).click(); // work goes on
+  await expect(page.getByRole('heading', { level: 1, name: 'Ustawienia' })).toBeVisible();
+
+  wake();
+  await expect(nav.getByText('Łączenie z serwerem…')).toBeHidden();
+  await expect(nav.getByText('Zsynchronizowano')).toBeVisible();
+});

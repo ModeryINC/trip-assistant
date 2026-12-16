@@ -29,10 +29,23 @@ function recall(): User | null {
 /** Who is signed in. The API client is plugged in at start-up (`use`), fakes in tests. */
 export const useSession = defineStore('session', () => {
   const user = ref<User | null>(null);
+  let changes = 0; // bumped by every sign-in and sign-out: a late restore answer is dropped
   const setUser = (next: User | null) => {
+    changes++;
     user.value = next;
     remember(next);
   };
+
+  /** Asks the cookie who is signed in; an answer that arrives after a sign-in/out is dropped. */
+  function restore() {
+    const started = changes;
+    return client()
+      .restore()
+      .then(
+        (restored) => void (started === changes && setUser(restored)),
+        () => void (started === changes && (user.value = recall())), // unreachable: carry on
+      );
+  }
   const api = shallowRef<AuthApi | null>(null);
   let restoring: Promise<void> | null = null;
 
@@ -45,17 +58,20 @@ export const useSession = defineStore('session', () => {
     user,
     use: (client: AuthApi) => void (api.value = client),
     /**
-     * Resolves once we know who is signed in (asked only once). When the server cannot be
-     * reached, the last person signed in here carries on with their local data; the next
-     * request online refreshes the token, or signs them out if the session is gone.
+     * Resolves once the app may open (asked only once). The last person signed in on this
+     * device opens at once with their local data, while the cookie is checked in the
+     * background (a sleeping server can take a minute); if the session is gone they are
+     * signed out then. With nobody remembered, it waits for the answer. When the server
+     * cannot be reached, the remembered person carries on offline.
      */
-    ready: () =>
-      (restoring ??= client()
-        .restore()
-        .then(
-          (restored) => setUser(restored),
-          () => void (user.value = recall()),
-        )),
+    ready() {
+      if (restoring) return restoring;
+      const remembered = recall();
+      if (!remembered) return (restoring = restore());
+      user.value = remembered;
+      void restore();
+      return (restoring = Promise.resolve());
+    },
     async login(credentials: Parameters<AuthApi['login']>[0]) {
       setUser(await client().login(credentials));
     },

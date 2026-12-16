@@ -19,9 +19,11 @@ const applied = async (_path: string, body: unknown) => ({
   results: (body as Body).operations.map((o) => ({ client_id: o.client_id, status: 'applied' })),
 });
 
+const healthy = async (_path: string): Promise<unknown> => ({ status: 'ok' });
+
 function setup({ online = true } = {}) {
   const events = new EventTarget();
-  const api = { post: vi.fn<typeof applied>(applied) };
+  const api = { post: vi.fn<typeof applied>(applied), get: vi.fn<typeof healthy>(healthy) };
   const sync = useSync();
   sync.use({ api, events, isOnline: () => online });
   return { sync, api, events };
@@ -124,5 +126,58 @@ describe('sync store', () => {
     events.dispatchEvent(new Event('online'));
     await new Promise((r) => setTimeout(r, 10));
     expect(api.post).not.toHaveBeenCalled();
+  });
+});
+
+/** Moves fake time on in steps until the promise settles (IndexedDB and timers interleave). */
+async function runUntil(promise: Promise<unknown>, stepMs: number, maxMs: number) {
+  let settled = false;
+  void promise.finally(() => (settled = true));
+  for (let t = 0; !settled && t < maxMs; t += stepMs) await vi.advanceTimersByTimeAsync(stepMs);
+  await promise;
+}
+
+describe('sync store – waking the server', () => {
+  it('shows it is connecting until the server answers, and sends only then', async () => {
+    const { sync, api } = setup();
+    let wake!: () => void;
+    api.get.mockReturnValueOnce(new Promise((resolve) => (wake = () => resolve({}))));
+    const first = await import('@/services/db').then((db) => db.openTripDb('u1'));
+    await import('@/services/sync/queue').then((q) => q.enqueue(first, op('t1')));
+    first.close();
+
+    const starting = sync.start('u1');
+    await vi.waitFor(() => expect(sync.server).toBe('connecting'));
+    expect(api.post).not.toHaveBeenCalled();
+    wake();
+    await starting;
+    expect(sync.server).toBe('up');
+    expect(api.post).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps knocking while the server boots', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+    const { sync, api } = setup();
+    api.get.mockRejectedValueOnce(new Error('timeout')).mockRejectedValueOnce(new Error('502'));
+    await runUntil(sync.start('u1'), 1_000, 20_000);
+    expect(api.get).toHaveBeenCalledTimes(3);
+    expect(sync.server).toBe('up');
+  });
+
+  it('gives up after a while and says the server is unreachable', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+    const { sync, api } = setup();
+    api.get.mockRejectedValue(new Error('down'));
+    await runUntil(sync.start('u1'), 1_000, 5 * 60_000);
+    expect(sync.server).toBe('down');
+    expect(api.get.mock.calls.length).toBeGreaterThan(10); // kept knocking for two minutes
+  });
+
+  it('does not knock while offline, and does when the network comes back', async () => {
+    const { sync, api, events } = setup({ online: false });
+    await sync.start('u1');
+    expect(api.get).not.toHaveBeenCalled();
+    events.dispatchEvent(new Event('online'));
+    await vi.waitFor(() => expect(sync.server).toBe('up'));
   });
 });

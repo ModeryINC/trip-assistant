@@ -98,6 +98,9 @@ export default {
     close: 'Dismiss notification',
   },
   sync: {
+    connecting: 'Connecting to the server…',
+    connectingHint: 'The server is waking up, this can take up to a minute. You can keep working.',
+    serverDown: 'The server is not answering. Your changes wait on this device.',
     synced: 'Synced',
     pending: 'Waiting to upload',
     offline: 'Offline',

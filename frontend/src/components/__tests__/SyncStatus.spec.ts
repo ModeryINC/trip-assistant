@@ -14,9 +14,14 @@ beforeEach(() => {
   setActivePinia(pinia);
 });
 
-function mount(state: { online?: boolean; pending?: number; syncing?: boolean }) {
+function mount(state: {
+  online?: boolean;
+  pending?: number;
+  syncing?: boolean;
+  server?: 'unknown' | 'connecting' | 'up' | 'down';
+}) {
   const sync = useSync();
-  Object.assign(sync, { online: true, pending: 0, syncing: false, ...state });
+  Object.assign(sync, { online: true, pending: 0, syncing: false, server: 'up', ...state });
   const utils = render(SyncStatus, { global: { plugins: [pinia] } });
   return { ...utils, sync };
 }
@@ -63,5 +68,23 @@ describe('SyncStatus', () => {
     expect(screen.getByText('Offline (2)')).toBeInTheDocument();
     expect(screen.getByText(/zapisane na tym urządzeniu/)).toBeInTheDocument();
     expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('says the server is waking up, without stopping work', async () => {
+    const { container } = mount({ server: 'connecting', pending: 1 });
+    expect(screen.getByRole('status')).toHaveTextContent('Łączenie z serwerem…');
+    expect(screen.getByText(/możesz dalej pracować/i)).toBeInTheDocument();
+    await expectNoAxeViolations(container);
+  });
+
+  it('says when the server did not answer', () => {
+    mount({ server: 'down', pending: 1 });
+    expect(screen.getByRole('status')).toHaveTextContent('Serwer nie odpowiada');
+    expect(screen.getByRole('button', { name: 'Synchronizuj' })).toBeInTheDocument();
+  });
+
+  it('says nothing about the server when it is up', () => {
+    mount({ pending: 0 });
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
   });
 });
