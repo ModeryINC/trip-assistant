@@ -22,14 +22,17 @@ const spaFallback = (): Plugin => {
   };
 };
 
+/** Where /api goes in dev and preview: the FastAPI backend (API_PROXY_TARGET overrides). */
+const apiTarget = process.env.API_PROXY_TARGET ?? 'http://localhost:8000';
+
 export default defineConfig({
   // GitHub Pages serves the app from /<repo>/; set VITE_BASE in the deploy workflow
   base: process.env.VITE_BASE ?? '/',
   plugins: [vue(), tailwindcss(), vueDevTools(), spaFallback()],
   // dev: the FastAPI backend on its default port, same origin as far as the browser knows
-  server: { proxy: { '/api': 'http://localhost:8000' } },
+  server: { proxy: { '/api': apiTarget } },
   // integration e2e: the production build in front of the real backend (playwright.integration.config.ts)
-  preview: { proxy: { '/api': 'http://localhost:8000' } },
+  preview: { proxy: { '/api': apiTarget } },
   // vue-i18n feature flags: Composition API only, no devtools hooks in production.
   define: {
     __VUE_I18N_FULL_INSTALL__: true,

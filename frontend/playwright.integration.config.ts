@@ -2,10 +2,11 @@ import { defineConfig, devices } from '@playwright/test';
 import process from 'node:process';
 
 const port = 4174;
+const apiPort = Number(process.env.E2E_API_PORT ?? 8000);
 
 /**
  * Integration e2e: the production build (vite preview, /api proxied) against the real
- * FastAPI backend on :8000. The backend reads DATABASE_URL and JWT_SECRET from the
+ * FastAPI backend on :8000 (E2E_API_PORT overrides). The backend reads DATABASE_URL and JWT_SECRET from the
  * environment (CI: Postgres service; locally any database migrated with alembic).
  */
 export default defineConfig({
@@ -20,14 +21,16 @@ export default defineConfig({
   webServer: [
     {
       command:
-        'uv run --project ../backend python -m uvicorn app.main:app --app-dir ../backend --port 8000',
-      url: 'http://localhost:8000/api/health',
+        'uv run --project ../backend python -m uvicorn app.main:create_app --factory --app-dir ../backend --port ' +
+        apiPort,
+      url: `http://localhost:${apiPort}/api/health`,
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,
     },
     {
       command: `npm run build-only && npm run preview -- --port ${port} --strictPort`,
       port,
+      env: { API_PROXY_TARGET: `http://localhost:${apiPort}` },
       reuseExistingServer: !process.env.CI,
     },
   ],
