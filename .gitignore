@@ -13,3 +13,4 @@ playwright-report/
 # large local screenshots (regenerate with scripts/screenshot.mjs)
 design-preview*.png
 *.db
+.vscode/

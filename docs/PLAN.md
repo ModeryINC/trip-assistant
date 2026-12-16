@@ -76,27 +76,29 @@ Każde zadanie: pętla komponentu (testy najpierw, axe, reduced motion, check:gr
 - [x] 3.7 Spinner, Skeleton (967980e)
 - [x] 3.8 Toast (popover, `role="status"`/`aria-live`, auto-hide z pauzą na hover/focus) (967980e)
   - Wg modern-web-guidance: `popover="manual"` + region „Powiadomienia”, `ariaNotify()` lub live region od startu, błędy bez auto-ukrywania, fokus przechodzi na następny toast
-  - [ ] 3.8a Bez toastów, gdy otwarty jest modal (powód: zależy od Dialogu, zrobić w 4.2)
+  - [x] 3.8a Bez toastów, gdy otwarty jest modal (powód: zależy od Dialogu, zrobić w 4.2) (df76631)
 - [x] 3.9 Strona `/dev/components` (tylko w dev) z wszystkimi stanami do check:radius i responsive-check (d90ec2c)
 - [x] 3.10 Checkpoint: zrzut ekranu prymitywów dla użytkownika (d90ec2c)
 
 ## 4. Komponenty złożone · gałąź `feature/4-composites`
-- [ ] 4.1 Card (wyprawa / wpis): zdjęcie 4 + padding 16 = 20; `@container` poziomo ≥ 30rem; cała karta klikalna przez jeden link (bez zagnieżdżonych akcji)
-- [ ] 4.2 Dialog: `<dialog>` + `showModal()`, `aria-labelledby`, autofocus, blokada przewijania przez `overscroll-behavior`, wejście/wyjście `@starting-style` + `allow-discrete` + `overlay`
-- [ ] 4.3 BottomSheet: `<dialog>` + scroll-snap (zamknięty / peek / pełny), swipe w dół zamyka, przycisk Zamknij, `env(safe-area-inset-bottom)`; na desktopie wariant panelu bocznego
+- [x] 4.1 Card (wyprawa / wpis): zdjęcie 8 + padding 16 = 24 (zmiana: przycisk w stopce karty ma promień 8, więc karta 20 łamała regułę zagnieżdżenia); `@container` poziomo ≥ 30rem; cała karta klikalna przez jeden link (rozciągnięty `::after`; akcje w stopce nad nim) (eba4355)
+- [x] 4.2 Dialog: `<dialog>` + `showModal()`, `aria-labelledby`, autofocus, blokada przewijania przez `overscroll-behavior`, wejście/wyjście `@starting-style` + `allow-discrete` + `overlay` (df76631)
+- [x] 4.3 BottomSheet: `<dialog>` + scroll-snap (zamknięty / otwarty — bez „peek”: arkusz ma wysokość treści, więc trzeci przystanek nic nie dodawał), swipe w dół zamyka, przycisk Zamknij, `env(safe-area-inset-bottom)`; na desktopie wariant panelu bocznego (8ac3202, 1fb7026)
+  - Pływający panel z marginesem 8 i wszystkimi rogami 24 (narożniki proste przy krawędzi ekranu łamały regułę promieni)
   - Testy: gest dotykowy (Playwright touch) + alternatywa przyciskiem, Esc, fokus wraca do wywołującego, reduced motion
   - Platforma: modern-web-guidance `navigation-drawer` (scroll-snap + IntersectionObserver)
-- [ ] 4.4 Drawer „Więcej” (ten sam mechanizm od dołu) + Menu (popover) z obsługą klawiatury
-- [ ] 4.5 Tabs (oś czasu / mapa / zdjęcia w widoku wyprawy na mobile)
-- [ ] 4.6 EmptyState (szkic kompasu SVG `[PLACEHOLDER]`), ErrorState z akcją ponowienia
-- [ ] 4.7 PhotoGallery: pełny ekran, scroll-snap swipe + przyciski, licznik „3 / 12”, lazy zdjęcia
-- [ ] 4.8 Checkpoint: zrzuty mobile/desktop dla użytkownika
+- [x] 4.4 Menu (popover + anchor positioning, `focusgroup` z fallbackiem, jawne role) (e78b199)
+  - [ ] 4.4a Szuflada „Więcej” → przeniesiona do 5.3 (to `BottomSheet` z linkami nawigacji, powstaje razem z dolnym paskiem)
+- [x] 4.5 Tabs (oś czasu / mapa / zdjęcia w widoku wyprawy na mobile): `focusgroup="tablist"`, wybór idzie za fokusem, panele `hidden=until-found` (3013713, c415bb9)
+- [x] 4.6 EmptyState (szkic kompasu SVG `[PLACEHOLDER]`), ErrorState z akcją ponowienia (`role=alert`) (c5b0a3c)
+- [x] 4.7 PhotoGallery: pełny ekran, scroll-snap swipe + przyciski, licznik „3 / 12”, lazy zdjęcia; nawigacja skończona (bez zapętlenia), licznik zamiast kropek (101011f)
+- [x] 4.8 Checkpoint: zrzuty mobile/desktop dla użytkownika (`docs/screens/composites/`)
 
 ## 5. Szkielet aplikacji i logowanie · gałąź `feature/5-shell-auth`
 - [ ] 5.1 vue-i18n: PL (domyślny) + EN, wykrywanie z `navigator.language`, przełącznik w Ustawieniach, `lang` na `<html>`; formaty dat/liczb przez `Intl`
   - Testy: brak brakujących kluczy (test porównujący słowniki)
 - [ ] 5.2 Store `preferences` + motyw 3-stanowy (System/Jasny/Ciemny) wg modern-web-guidance `dark-mode-toggle` (inline skrypt przy `<meta>`, `storage` event)
-- [ ] 5.3 AppShell: sidebar ≥ 64rem, dolny pasek < 64rem (Wyprawy · Mapa · + Wpis · Odkrywaj · Więcej), jedna lista destynacji, `aria-current`, skip link, safe area
+- [ ] 5.3 AppShell (+ szuflada „Więcej” z 4.4a): sidebar ≥ 64rem, dolny pasek < 64rem (Wyprawy · Mapa · + Wpis · Odkrywaj · Więcej), jedna lista destynacji, `aria-current`, skip link, safe area
   - Testy: przełączenie układu na 360 i 1280, klawiatura, cele ≥ 44px; responsive-check
 - [ ] 5.4 Router: lazy widoki, guardy auth, View Transitions w hooku routera (feature check, fokus na `<h1 tabindex="-1">` po `finished`, wyłączone przy reduced motion); historia: hash lub `404.html` fallback dla GitHub Pages (decyzja w zadaniu)
 - [ ] 5.5 Klient API: fetch wrapper, access token w pamięci, automatyczny refresh przy 401 (jedno odświeżenie naraz), typy z 2.7
@@ -203,3 +205,5 @@ Każde zadanie: pętla komponentu (testy najpierw, axe, reduced motion, check:gr
 | 8 | 2026-12-16 | 1.4 | check-structure porównywał ścieżki z `/` — na Windows nie znajdował variables.css | `basename()`, test w scripts/__tests__/cli.spec.ts |
 | 9 | 2026-12-16 | 2.2 | App Control blokuje natywne moduły SQLAlchemy (Cython) i psycopg (libpq) | SQLAlchemy budowany lokalnie bez rozszerzeń C (README backendu); testy lokalnie na SQLite, w CI na Postgres 17 |
 | 10 | 2026-12-16 | 2.7 | openapi-typescript 7.13 ma peer `typescript ^5`, projekt używa TS 6 | Kontrakt jako `openapi.json` z testem zgodności; generowanie typów → 2.7a |
+| 11 | 2026-12-16 | 4.4 | Chromium 160 przesuwa fokus natywnym `focusgroup`, ale nie wystawia wywnioskowanych ról menu/tablist | Role ustawiane jawnie; fallback klawiatury tam, gdzie brak `focusgroup` (Firefox, Safari) |
+| 12 | 2026-12-16 | 4.3 | Arkusz i menu (scroll-snap, anchor positioning) sprawdzone lokalnie tylko w Chromium | Firefox i WebKit w CI przed scaleniem |

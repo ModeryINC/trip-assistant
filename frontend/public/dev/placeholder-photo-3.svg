@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600"><!-- [PLACEHOLDER] dev gallery photo -->
+  <rect width="800" height="600" fill="#e3d2b0"/>
+  <path d="M0 420 L180 250 L300 360 L470 180 L640 330 L800 230 V600 H0 Z" fill="#7a5a3a"/>
+  <path d="M0 500 L220 380 L420 470 L600 400 L800 460 V600 H0 Z" fill="#1a3d1a"/>
+  <circle cx="620" cy="140" r="48" fill="#b37646"/>
+</svg>

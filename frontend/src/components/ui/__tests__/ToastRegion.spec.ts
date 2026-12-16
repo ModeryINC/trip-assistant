@@ -6,6 +6,7 @@ import { nextTick } from 'vue';
 
 import { useToasts } from '@/stores/toasts';
 import { expectNoAxeViolations } from '@/test/axe';
+import ToastItem from '../ToastItem.vue';
 import ToastRegion from '../ToastRegion.vue';
 
 let pinia: Pinia;
@@ -93,5 +94,22 @@ describe('ToastRegion', () => {
 
     expect(message('Pierwszy')).not.toBeInTheDocument();
     expect(second).toHaveFocus();
+  });
+});
+
+describe('ToastItem while the stack is hidden', () => {
+  it('holds its countdown until it can be seen', async () => {
+    vi.useFakeTimers();
+    const toast = { id: 1, message: 'Usunięto wyprawę', tone: 'success', duration: 5000 } as const;
+    const { emitted, rerender } = render(ToastItem, { props: { toast, paused: true } });
+
+    await act(() => vi.advanceTimersByTime(60_000)); // a long modal
+    expect(emitted('dismiss')).toBeUndefined();
+
+    await rerender({ toast, paused: false });
+    await act(() => vi.advanceTimersByTime(4999));
+    expect(emitted('dismiss')).toBeUndefined();
+    await act(() => vi.advanceTimersByTime(1));
+    expect(emitted('dismiss')).toHaveLength(1);
   });
 });

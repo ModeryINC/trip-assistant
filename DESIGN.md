@@ -109,7 +109,7 @@ Bliskość: wewnątrz grupy 8, między elementami listy 16, między grupami 24�
 
 Papier ma lekko zaokrąglone rogi — bez „pigułek” poza chipami/tagami i awatarami.
 Reguła zagnieżdżenia: **outer = inner + padding**. Przykłady:
-- Karta wyprawy: padding 16, zdjęcie 4 → karta 20 (`--radius-2xl`).
+- Karta wyprawy: padding 16, zdjęcie i przyciski w stopce 8 → karta 24 (`--radius-3xl`). (Było: zdjęcie 4 → 20; zmienione w 4.1, bo przycisk w rogu karty łamał regułę.)
 - Arkusz (bottom sheet): padding 16, karta w środku 8 → arkusz 24 (`--radius-3xl`, tylko górne rogi).
 - Przycisk: 8 (`--radius-md`); pole tekstowe: 8; tag: full.
 W CSS zawsze `--radius-outer: calc(var(--radius-inner) + var(--pad))`.

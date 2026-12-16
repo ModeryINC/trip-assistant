@@ -1,0 +1,30 @@
+import { render, screen } from '@testing-library/vue';
+import { describe, expect, it } from 'vitest';
+
+import { expectNoAxeViolations } from '@/test/axe';
+import BottomSheet from '../BottomSheet.vue';
+
+// Swipe, snap and slide-out need real layout: see e2e/components.spec.ts.
+describe('BottomSheet', () => {
+  it('stays closed until opened', () => {
+    render(BottomSheet, { props: { title: 'Filtry trasy' } });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('opens as a dialog named by its title, with a close button', async () => {
+    const { container } = render(BottomSheet, {
+      props: { title: 'Filtry trasy', open: true },
+      slots: {
+        default: '<p>Pokaż tylko wpisy ze zdjęciami.</p>',
+        footer: '<button>Pokaż</button>',
+      },
+    });
+
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    const sheet = screen.getByRole('dialog', { name: 'Filtry trasy' });
+    expect(sheet).toHaveTextContent('Pokaż tylko wpisy ze zdjęciami.');
+    expect(screen.getByRole('button', { name: 'Zamknij' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Pokaż' })).toBeVisible();
+    await expectNoAxeViolations(container);
+  });
+});

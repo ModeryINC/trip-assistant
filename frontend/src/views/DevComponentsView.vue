@@ -1,7 +1,29 @@
 <script setup lang="ts">
-import { Check, CloudOff, Cloud, Moon, Plus, Settings, Sun, Trash2 } from '@lucide/vue';
+import {
+  Check,
+  CloudOff,
+  Cloud,
+  FileDown,
+  Images,
+  ListTree,
+  Map,
+  Moon,
+  Pencil,
+  Plus,
+  Settings,
+  Sun,
+  Trash2,
+} from '@lucide/vue';
 import { ref } from 'vue';
 
+import ActionMenu from '@/components/ActionMenu.vue';
+import BaseDialog from '@/components/BaseDialog.vue';
+import BaseTabs from '@/components/BaseTabs.vue';
+import EmptyState from '@/components/EmptyState.vue';
+import ErrorState from '@/components/ErrorState.vue';
+import PhotoGallery from '@/components/PhotoGallery.vue';
+import BottomSheet from '@/components/BottomSheet.vue';
+import ContentCard from '@/components/ContentCard.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import BaseCheckbox from '@/components/ui/BaseCheckbox.vue';
 import BaseIcon from '@/components/ui/BaseIcon.vue';
@@ -35,6 +57,50 @@ const visibility = ref('private');
 const weather = ref(true);
 const gps = ref(true);
 const filters = ref({ las: true, gory: false, woda: false });
+const photo = {
+  src: '/dev/placeholder-photo.svg',
+  alt: 'Szkic gór o zachodzie słońca',
+  width: 800,
+  height: 600,
+};
+const tripActions = [
+  { id: 'edit', label: 'Edytuj', icon: Pencil },
+  { id: 'export', label: 'Eksportuj HTML', icon: FileDown },
+  { id: 'delete', label: 'Usuń', icon: Trash2, danger: true },
+];
+const tripView = ref('timeline');
+const tripTabs = [
+  { id: 'timeline', label: 'Oś czasu', icon: ListTree },
+  { id: 'map', label: 'Mapa', icon: Map },
+  { id: 'photos', label: 'Zdjęcia', icon: Images },
+];
+const galleryPhotos = [
+  ['', 'Tarnica o świcie'],
+  ['-2', 'Solinka po deszczu'],
+  ['-3', 'Połonina Caryńska w południe'],
+  ['', 'Zejście do Wołosatego'],
+  ['-2', 'Zalew w Myczkowcach'],
+].map(([v, alt]) => ({
+  src: `/dev/placeholder-photo${v}.svg`,
+  alt: alt!,
+  width: 800,
+  height: 600,
+}));
+const retrying = ref(false);
+function retry() {
+  retrying.value = true;
+  setTimeout(() => (retrying.value = false), 1500);
+}
+const confirmOpen = ref(false);
+function onTripAction(id: string) {
+  if (id === 'delete') confirmOpen.value = true;
+  else toasts.show(id === 'edit' ? 'Edycja: wkrótce' : 'Eksport: wkrótce');
+}
+const filtersOpen = ref(false);
+const sheetOpen = ref(false);
+function onConfirmClose(choice: string) {
+  if (choice === 'delete') toasts.show('Usunięto wyprawę', { tone: 'success' });
+}
 const tags = ref(['Bieszczady', 'połonina']);
 </script>
 
@@ -152,6 +218,110 @@ const tags = ref(['Bieszczady', 'połonina']);
       <UserAvatar name="Bartek Las" />
       <UserAvatar name="Celina" :size="48" />
     </div>
+  </section>
+
+  <section class="grid gap-4" aria-labelledby="cards">
+    <h2 id="cards">Karty</h2>
+    <div class="grid gap-4 md:grid-cols-[20rem_1fr]">
+      <ContentCard data-testid="card-narrow" title="Bieszczady 2026" to="/" :image="photo">
+        <template #meta><p>12–16 sierpnia · 64 km</p></template>
+        <p>Pięć dni na połoninach, nocleg w bazie pod Tarnicą.</p>
+      </ContentCard>
+      <ContentCard data-testid="card-wide" title="Mazury kajakiem" to="/" :image="photo">
+        <template #meta><p>2–9 lipca · 112 km</p></template>
+        <p>Krutynia od źródeł do Bełdan.</p>
+        <template #footer>
+          <BaseButton size="sm">Udostępnij</BaseButton>
+          <ActionMenu
+            label="Więcej akcji: Mazury kajakiem"
+            :items="tripActions"
+            @select="onTripAction"
+          />
+        </template>
+      </ContentCard>
+    </div>
+    <ContentCard title="Wpis bez zdjęcia">
+      <p>Deszcz od rana, przeczekaliśmy w schronisku.</p>
+    </ContentCard>
+  </section>
+
+  <section class="grid gap-4 rounded-3xl bg-surface p-4 shadow-paper" aria-labelledby="tabs">
+    <h2 id="tabs">Zakładki</h2>
+    <BaseTabs v-model="tripView" label="Widok wyprawy" :tabs="tripTabs">
+      <template #timeline><p class="py-4">Dzień 1: Wołosate → Tarnica, 14 km.</p></template>
+      <template #map><p class="py-4">Tu będzie mapa trasy.</p></template>
+      <template #photos><p class="py-4">12 zdjęć z połonin.</p></template>
+    </BaseTabs>
+  </section>
+
+  <section class="grid gap-4 rounded-3xl bg-surface p-4 shadow-paper" aria-labelledby="gallery">
+    <h2 id="gallery">Galeria zdjęć</h2>
+    <PhotoGallery title="Bieszczady 2026" :photos="galleryPhotos" />
+  </section>
+
+  <section class="grid gap-4 rounded-3xl bg-surface p-4 shadow-paper" aria-labelledby="states">
+    <h2 id="states">Stany puste i błędy</h2>
+    <div class="grid gap-4 md:grid-cols-2">
+      <EmptyState title="Nie masz jeszcze wypraw" :heading-level="3">
+        Zaplanuj pierwszą albo dodaj wpis w terenie — wyprawa założy się sama.
+        <template #actions>
+          <BaseButton variant="primary" :icon="Plus">Nowa wyprawa</BaseButton>
+        </template>
+      </EmptyState>
+      <ErrorState title="Nie udało się wczytać wypraw" :retrying="retrying" @retry="retry">
+        Sprawdź połączenie. Wpisy zapisane offline są bezpieczne na tym urządzeniu.
+      </ErrorState>
+    </div>
+  </section>
+
+  <section class="grid gap-4 rounded-3xl bg-surface p-4 shadow-paper" aria-labelledby="dialogs">
+    <h2 id="dialogs">Okna dialogowe</h2>
+    <div class="flex flex-wrap gap-3">
+      <BaseButton variant="danger" :icon="Trash2" @click="confirmOpen = true"
+        >Usuń wyprawę…</BaseButton
+      >
+      <BaseButton @click="filtersOpen = true">Filtry</BaseButton>
+      <BaseButton @click="sheetOpen = true">Filtry trasy</BaseButton>
+    </div>
+    <BottomSheet v-model:open="sheetOpen" title="Filtry trasy">
+      <div class="grid gap-2">
+        <BaseCheckbox v-model="filters.las">las</BaseCheckbox>
+        <BaseCheckbox v-model="filters.gory">góry</BaseCheckbox>
+        <BaseCheckbox v-model="filters.woda">woda</BaseCheckbox>
+      </div>
+      <template #footer>
+        <BaseButton variant="secondary" @click="sheetOpen = false">Pokaż wyniki</BaseButton>
+      </template>
+    </BottomSheet>
+    <BaseDialog
+      v-model:open="confirmOpen"
+      title="Usunąć wyprawę?"
+      :dismissible="false"
+      @close="onConfirmClose"
+    >
+      <p>Wpisy, zdjęcia i ślady GPX znikną. Tego nie da się cofnąć.</p>
+      <template #actions>
+        <BaseButton value="delete" type="submit" variant="danger">Usuń</BaseButton>
+        <!-- initial focus in a modal dialog (modern-web-guidance dialog) -->
+        <!-- eslint-disable-next-line vuejs-accessibility/no-autofocus -->
+        <BaseButton value="cancel" type="submit" autofocus>Anuluj</BaseButton>
+      </template>
+    </BaseDialog>
+    <BaseDialog v-model:open="filtersOpen" title="Filtry">
+      <div class="grid gap-2">
+        <BaseCheckbox v-model="filters.las">las</BaseCheckbox>
+        <BaseCheckbox v-model="filters.gory">góry</BaseCheckbox>
+        <BaseCheckbox v-model="filters.woda">woda</BaseCheckbox>
+      </div>
+      <template #actions>
+        <BaseButton @click="toasts.show('Zapisano filtry jako domyślne')"
+          >Zapisz jako domyślne</BaseButton
+        >
+        <!-- initial focus in a modal dialog (modern-web-guidance dialog) -->
+        <!-- eslint-disable-next-line vuejs-accessibility/no-autofocus -->
+        <BaseButton value="apply" type="submit" variant="secondary" autofocus>Zastosuj</BaseButton>
+      </template>
+    </BaseDialog>
   </section>
 
   <section
