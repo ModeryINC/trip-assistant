@@ -60,6 +60,19 @@ jobs:
     defaults:
       run:
         working-directory: backend
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: trip_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql+psycopg://postgres:postgres@localhost:5432/trip_test
+      TEST_DATABASE_URL: postgresql+psycopg://postgres:postgres@localhost:5432/trip_test
+      JWT_SECRET: ci-only-secret-not-used-anywhere-else-0123456789
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.4.2
@@ -69,4 +82,9 @@ jobs:
       - run: uv run python -m ruff check .
       - run: uv run python -m ruff format --check .
       - run: uv run python -m pyright
+      - name: Migrations up and down on Postgres
+        run: |
+          uv run python -m alembic upgrade head
+          uv run python -m alembic check
+          uv run python -m alembic downgrade base
       - run: uv run python -m pytest
