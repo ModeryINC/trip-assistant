@@ -61,6 +61,48 @@ test('a toast appears in the notifications region and can be closed', async ({ p
   await expect(region).toBeHidden();
 });
 
+test('a closed toast fades out before the region goes away', async ({ page }) => {
+  await page.goto(PAGE);
+  await page.getByRole('button', { name: 'Pokaż błąd' }).click();
+  const region = page.getByRole('region', { name: 'Powiadomienia' });
+  const toast = region.locator('.toast');
+  await expect(toast).toHaveCSS('opacity', '1');
+  await region.getByRole('button', { name: 'Zamknij powiadomienie' }).click();
+  // Right after the click it is still there, on its way out.
+  const leaving = await toast.evaluate((el) => ({
+    classes: el.className,
+    open: el.parentElement!.matches(':popover-open'),
+  }));
+  expect(leaving.classes).toContain('toast-leave-active');
+  expect(leaving.open).toBe(true);
+  await expect(region).toBeHidden();
+});
+
+test('a new toast never makes the region scroll', async ({ page }) => {
+  await page.goto(PAGE);
+  const show = page.getByRole('button', { name: 'Pokaż błąd' });
+  await expect(show).toBeVisible();
+  // Record how far the region overflows on every frame while the toast slides in.
+  const sampling = page.evaluate(
+    () =>
+      new Promise<number>((resolve) => {
+        let worst = 0;
+        let frames = 0;
+        const tick = () => {
+          const region = document.querySelector<HTMLElement>('.toasts');
+          if (region?.matches(':popover-open')) {
+            worst = Math.max(worst, region.scrollHeight - region.clientHeight);
+          }
+          if (++frames < 90) requestAnimationFrame(tick);
+          else resolve(worst);
+        };
+        requestAnimationFrame(tick);
+      }),
+  );
+  await show.click();
+  expect(await sampling).toBe(0);
+});
+
 test.describe('content card', () => {
   const photoAndTitle = async (page: import('@playwright/test').Page, id: string) => {
     const card = page.getByTestId(id);

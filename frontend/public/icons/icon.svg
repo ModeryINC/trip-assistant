@@ -1,0 +1,9 @@
+<!-- [PLACEHOLDER] app icon until the logo exists: a compass on forest green -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#1a3d1a"/>
+  <circle cx="256" cy="256" r="150" fill="none" stroke="#f5efe4" stroke-width="16"/>
+  <circle cx="256" cy="256" r="176" fill="none" stroke="#c2c5a0" stroke-width="6" stroke-dasharray="4 18"/>
+  <path d="M256 128 L290 256 L256 240 L222 256 Z" fill="#b37646"/>
+  <path d="M256 384 L222 256 L256 272 L290 256 Z" fill="#f5efe4"/>
+  <circle cx="256" cy="256" r="12" fill="#1a3d1a" stroke="#f5efe4" stroke-width="6"/>
+</svg>

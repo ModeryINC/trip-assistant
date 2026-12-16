@@ -110,13 +110,17 @@ Każde zadanie: pętla komponentu (testy najpierw, axe, reduced motion, check:gr
   - Zwykłe e2e (3 silniki) używają fałszywego backendu w `page.route` (`e2e/fixtures.ts`); osobny job CI `integration` uruchamia prawdziwy FastAPI + Postgres (`playwright.integration.config.ts`)
 
 ## 6. Rdzeń offline · gałąź `feature/6-offline`
-- [ ] 6.1 Warstwa IndexedDB (ocena: `idb` vs Dexie vs własny cienki wrapper — kryteria: rozmiar, typy, migracje schematu): stores `trips`, `entries`, `photos` (Blob), `drafts`, `queue`
+- [x] 6.1 Warstwa IndexedDB (ocena: `idb` vs Dexie vs własny cienki wrapper — kryteria: rozmiar, typy, migracje schematu): stores `trips`, `entries`, `photos` (Blob), `drafts`, `queue` (1e24119)
   - Testy: fake-indexeddb w Vitest; migracja wersji schematu
-- [ ] 6.2 Kolejka synchronizacji: operacje z `client_id`, ponawianie z backoffem, wysyłka przy `online`/starcie/ręcznie, konflikt = ostatni zapis wygrywa (zapisane w DESIGN.md)
-- [ ] 6.3 Store `sync` + SyncStatus (licznik niezsynchronizowanych, przycisk „Synchronizuj”, stan offline)
-- [ ] 6.4 PWA: vite-plugin-pwa (ocena kryteriów), manifest (nazwa, ikony `[PLACEHOLDER]`, `theme_color` forest-900, `display: standalone`), precache shell, runtime cache kafelków OSM z limitem (zgodnie z polityką OSM), strona offline
+- [x] 6.2 Kolejka synchronizacji: operacje z `client_id`, ponawianie z backoffem, wysyłka przy `online`/starcie/ręcznie, konflikt = ostatni zapis wygrywa (zapisane w DESIGN.md) (df1a51b)
+- [x] 6.3 Store `sync` + SyncStatus (licznik niezsynchronizowanych, przycisk „Synchronizuj”, stan offline) (b0b1dd8)
+- [x] 6.4 PWA: vite-plugin-pwa (ocena kryteriów), manifest (nazwa, ikony `[PLACEHOLDER]`, `theme_color` forest-900, `display: standalone`), precache shell, runtime cache kafelków OSM z limitem (zgodnie z polityką OSM), strona offline (72d24d7, start offline: fec9aa9)
+  - [ ] 6.4a Mapa offline: polityka kafelków OSM zabrania użycia offline tile.openstreetmap.org, więc SW nie cache’uje kafelków (zostaje cache HTTP przeglądarki). Mapa bez sieci wymaga innego dostawcy kafelków lub własnego hostingu — decyzja użytkownika (powód: https://operations.osmfoundation.org/policies/tiles/)
+  - [ ] 6.4b Leaflet (sekcja 8): atrybucja „© OpenStreetMap contributors” zawsze widoczna, bez restrykcyjnego Referrer-Policy (wymogi polityki kafelków)
+  - [ ] 6.4c Komunikat „Nowa wersja — odśwież” (teraz aktualizacja czeka do zamknięcia wszystkich kart aplikacji)
   - Testy e2e: aplikacja ładuje się offline po pierwszej wizycie
-- [ ] 6.5 Wybudzanie backendu Render: ping `/health` przy starcie aplikacji, stan „Łączenie z serwerem…” bez blokowania pracy offline
+- [x] 6.5 Wybudzanie backendu Render: ping `/health` przy starcie aplikacji, stan „Łączenie z serwerem…” bez blokowania pracy offline (cf1f2d1)
+- [x] 6.6 Poprawka dymków: animacja znikania i scrollbar przy pojawianiu się (zgłoszone przez użytkownika) (2f534b5)
 
 ## 7. Wyprawy i dashboard · gałąź `feature/7-trips`
 - [ ] 7.1 Store `trips` (offline-first) + API

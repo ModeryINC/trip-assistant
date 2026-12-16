@@ -62,7 +62,7 @@ export default {
     },
     storage: {
       title: 'Ciasteczka i pamięć przeglądarki',
-      text: 'Używamy jednego niezbędnego ciasteczka, które utrzymuje zalogowanie; nie ma ciasteczek reklamowych ani analitycznych. W pamięci przeglądarki zapisujemy wybrany motyw i język.',
+      text: 'Używamy jednego niezbędnego ciasteczka, które utrzymuje zalogowanie; nie ma ciasteczek reklamowych ani analitycznych. W pamięci przeglądarki zapisujemy wybrany motyw i język, profil ostatnio zalogowanej osoby (imię i e-mail, bez hasła), żeby aplikacja działała bez internetu, a także Twoje wyprawy, wpisy i zdjęcia do czasu ich wysłania. Wylogowanie usuwa zapamiętany profil.',
     },
     ai: {
       title: 'Relacje AI',
@@ -97,9 +97,17 @@ export default {
     close: 'Zamknij powiadomienie',
   },
   sync: {
+    connecting: 'Łączenie z serwerem…',
+    connectingHint: 'Serwer się budzi, to może potrwać do minuty. Możesz dalej pracować.',
+    serverDown: 'Serwer nie odpowiada. Zmiany czekają na tym urządzeniu.',
     synced: 'Zsynchronizowano',
     pending: 'Czeka na wysłanie',
     offline: 'Offline',
+    now: 'Synchronizuj',
+    done: 'Wysłano wszystkie zmiany',
+    failed: 'Nie udało się wysłać zmian. Spróbujemy ponownie sami.',
+    offlineHint: 'Zmiany są zapisane na tym urządzeniu. Wyślemy je, gdy wróci sieć.',
+    waiting: ', niewysłane zmiany: {count}',
   },
   tag: {
     remove: 'Usuń tag {name}',

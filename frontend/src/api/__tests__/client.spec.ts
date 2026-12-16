@@ -99,6 +99,13 @@ describe('api client', () => {
     expect(none.onSignedOut).not.toHaveBeenCalled(); // never signed in: nothing to announce
   });
 
+  it('says when it could not ask, instead of reporting no session', async () => {
+    const offline = setup(() => Promise.reject(new TypeError('offline')));
+    await expect(offline.api.restore()).rejects.toMatchObject({ status: 0, code: 'network' });
+    const down = setup(() => json(503, {}));
+    await expect(down.api.restore()).rejects.toMatchObject({ status: 503 });
+  });
+
   it('reports server errors with their status and code', async () => {
     const { api } = setup(() => json(409, { detail: 'email_taken' }));
     const error = await api

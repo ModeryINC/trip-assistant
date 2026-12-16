@@ -60,7 +60,8 @@ jobs:
     needs: frontend
     services:
       postgres:
-        image: postgres:17
+        # Docker Hub refused anonymous pulls on the runners; same official image, public ECR mirror
+        image: public.ecr.aws/docker/library/postgres:17
         env:
           POSTGRES_PASSWORD: postgres
           POSTGRES_DB: trip_e2e
@@ -106,7 +107,8 @@ jobs:
         working-directory: backend
     services:
       postgres:
-        image: postgres:17
+        # Docker Hub refused anonymous pulls on the runners; same official image, public ECR mirror
+        image: public.ecr.aws/docker/library/postgres:17
         env:
           POSTGRES_PASSWORD: postgres
           POSTGRES_DB: trip_test

@@ -13,6 +13,8 @@ const rawEasing = [
 export default {
   extends: ['stylelint-config-standard'],
   rules: {
+    // Vue SFC: :deep() reaches a child component from scoped styles
+    'selector-pseudo-class-no-unknown': [true, { ignorePseudoClasses: ['deep'] }],
     // colors only through tokens (custom properties); raw values allowed in the tokens file
     'color-no-hex': true,
     'color-named': 'never',

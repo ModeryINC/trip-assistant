@@ -1,14 +1,15 @@
 import { render, screen, within } from '@testing-library/vue';
 import userEvent from '@testing-library/user-event';
-import { createPinia } from 'pinia';
+import { createPinia, setActivePinia } from 'pinia';
 import { describe, expect, it } from 'vitest';
 import { createMemoryHistory, createRouter } from 'vue-router';
 
 import { DESTINATIONS } from '@/navigation';
+import { useSync } from '@/stores/sync';
 import { expectNoAxeViolations } from '@/test/axe';
 import AppNav from '../AppNav.vue';
 
-async function mount(path = '/trips') {
+async function mount(path = '/trips', pinia = createPinia()) {
   const router = createRouter({
     history: createMemoryHistory(),
     routes: DESTINATIONS.map(({ name, to }) => ({
@@ -18,7 +19,7 @@ async function mount(path = '/trips') {
     })),
   });
   await router.push(path);
-  const utils = render(AppNav, { global: { plugins: [router, createPinia()] } });
+  const utils = render(AppNav, { global: { plugins: [router, pinia] } });
   return { ...utils, router };
 }
 
@@ -73,5 +74,15 @@ describe('AppNav', () => {
       'aria-expanded',
       'false',
     );
+  });
+
+  it('names what waits for upload on “More”, where the sync state lives on a phone', async () => {
+    const pinia = createPinia();
+    setActivePinia(pinia);
+    useSync().pending = 2;
+    await mount('/trips', pinia);
+    expect(
+      screen.getByRole('button', { name: 'Więcej, niewysłane zmiany: 2' }),
+    ).toBeInTheDocument();
   });
 });

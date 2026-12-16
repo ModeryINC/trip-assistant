@@ -186,6 +186,8 @@ Zastosowanie: przyciski/karty/ikony → subtle; arkusz, pinezka „siada” (tra
 | `preferences` | motyw, język, jednostki | ustawienia, i18n | localStorage |
 | `toasts` | komunikaty | cała aplikacja | nie |
 
+Synchronizacja offline (6.1–6.2): każde konto ma na urządzeniu własną bazę IndexedDB (`trip-assistant-<id>`). Zmiany trafiają do kolejki w formacie operacji `POST /sync`; na rekord czeka najwyżej jedna zmiana (nowsza zastępuje starszą w tym samym miejscu kolejki, więc wyprawa zawsze idzie przed swoimi wpisami). **Konflikty: ostatni zapis wygrywa** — serwer porównuje `updated_at` z urządzenia; starsza zmiana dostaje `skipped` i też jest uznana za załatwioną. Nieudana wysyłka czeka coraz dłużej (2 s, 4 s, 8 s… ±50 %, najwyżej 5 min). Wysyłka: przy starcie, po zdarzeniu `online` i przyciskiem „Synchronizuj”.
+
 Lazy loading: Leaflet i mapa, wykres profilu wysokości, parser GPX, edytor relacji AI, galeria, eksport HTML, widoki Analityka/Diagnostyka — dynamiczny `import()` ze stanem ładowania i błędu. LCP: okładka aktywnej wyprawy na dashboardzie (`fetchpriority="high"`), reszta zdjęć `loading="lazy"` + wymiary.
 
 ## 6. Prawa UX
@@ -227,9 +229,11 @@ Lucide (`@lucide/vue`, tree-shaking), outline, stroke 1.75, rozmiary 16 / 20 / 2
 | eslint-plugin-vuejs-accessibility, stylelint(+config-standard, postcss-html), prettier-plugin-tailwindcss, knip | jakość kodu | utrzymywane, zgodne z ESLint 10 / Stylelint 18 | – | 2026-12-16 |
 | @testing-library/vue, @testing-library/jest-dom, axe-core, @axe-core/playwright | testy | utrzymywane | vitest-axe (ostatnie wydanie 2025-01) | 2026-12-16 |
 | pyright (backend) | typy Python strict | działa na Node, nie blokowany przez App Control | mypy (natywny runtime librt zablokowany lokalnie) | 2026-12-16 |
-| vite-plugin-pwa | service worker + manifest | do oceny w 6.4 | – | – |
+| vite-plugin-pwa 2 (dev) | service worker (generateSW) + manifest (6.4) | MIT, wspiera Vite 8, aktualizowany 2026-10; workbox trafia tylko do `sw.js` (precache 34 pliki, ~554 KiB), w paczce aplikacji jest tylko rejestracja | własny SW (ręczna lista plików z hashami do utrzymania) | 2026-12-16 |
+| rollup → @rollup/wasm-node 4.71.1 (override) | bundlowanie `sw.js` przez workbox-build | ten sam rollup w WebAssembly; natywny moduł rollupa blokuje lokalnie Windows App Control; Vite 8 sam używa rolldown, więc dotyczy to tylko SW | – | 2026-12-16 |
 | @lucide/vue | ikony | przyjęte (3.1): oficjalny pakiet Vue, tree-shaking, ISC, aktywnie rozwijany; lucide-vue-next przestarzały | – | – |
-| IndexedDB wrapper (np. idb / Dexie) | offline store | do oceny w fazie 4 | – | – |
+| idb 8 | warstwa IndexedDB (6.1) | ISC, bez zależności, ~1,5 kB gzip w paczce (pomiar esbuild), typowany schemat `DBSchema`, migracje w `upgrade(oldVersion)`, aktualizowany 2026-10 | Dexie 4 (~33 kB gzip dla tego samego użycia, więcej niż potrzebujemy); własny wrapper (więcej kodu do utrzymania niż 1,5 kB biblioteki) | 2026-12-16 |
+| fake-indexeddb 6 (dev) | IndexedDB w Vitest | Apache-2.0, utrzymywany (2026-12) | – | 2026-12-16 |
 | wykres profilu, parser GPX | GPX | do oceny w fazie 4 (najpierw własny SVG / DOMParser) | – | – |
 | fastapi, uvicorn, pydantic-settings | backend | wybór użytkownika | – | 2026-12-16 |
 | sqlalchemy 2.1, alembic, psycopg 3 (binary) | baza danych | standard dla FastAPI, migracje na SQLite i Postgres | SQLModel (warstwa nad tym samym, mniej kontroli) | 2026-12-16 |

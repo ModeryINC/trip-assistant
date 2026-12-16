@@ -63,7 +63,7 @@ export default {
     },
     storage: {
       title: 'Cookies and browser storage',
-      text: 'We use one essential cookie that keeps you signed in; there are no advertising or analytics cookies. Browser storage keeps your theme and language.',
+      text: 'We use one essential cookie that keeps you signed in; there are no advertising or analytics cookies. Browser storage keeps your theme and language, the profile of the last person signed in (name and email, no password) so the app works without internet, and your trips, entries and photos until they are sent. Signing out removes the remembered profile.',
     },
     ai: {
       title: 'AI trip reports',
@@ -98,9 +98,18 @@ export default {
     close: 'Dismiss notification',
   },
   sync: {
+    connecting: 'Connecting to the server…',
+    connectingHint: 'The server is waking up, this can take up to a minute. You can keep working.',
+    serverDown: 'The server is not answering. Your changes wait on this device.',
     synced: 'Synced',
     pending: 'Waiting to upload',
     offline: 'Offline',
+    now: 'Sync now',
+    done: 'All changes sent',
+    failed: 'Could not send the changes. We will try again on our own.',
+    offlineHint:
+      'Your changes are saved on this device. They will be sent when you are back online.',
+    waiting: ', unsent changes: {count}',
   },
   tag: {
     remove: 'Remove tag {name}',

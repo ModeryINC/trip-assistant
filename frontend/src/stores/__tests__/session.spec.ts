@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent } from 'vue';
 import { createMemoryHistory, createRouter } from 'vue-router';
 
-import type { ApiClient, User } from '@/api/client';
+import { ApiError, type ApiClient, type User } from '@/api/client';
 import { installAuthGuard } from '@/router/guard';
 import { useSession } from '../session';
 
@@ -31,7 +31,10 @@ function makeRouter() {
   });
 }
 
-beforeEach(() => setActivePinia(createPinia()));
+beforeEach(() => {
+  setActivePinia(createPinia());
+  localStorage.clear();
+});
 
 describe('session', () => {
   it('restores once, however many ask', async () => {
@@ -52,6 +55,108 @@ describe('session', () => {
     await session.logout();
     expect(session.user).toBeNull();
     expect(api.logout).toHaveBeenCalled();
+  });
+});
+
+describe('session – offline start', () => {
+  const unreachable = () => {
+    const api = fakeApi(null);
+    api.restore.mockRejectedValue(new ApiError(0, 'network'));
+    return api;
+  };
+
+  it('opens as the last signed-in person when the server cannot be reached', async () => {
+    const first = useSession();
+    first.use(fakeApi(null));
+    await first.login({ email: 'a@b.pl', password: 'x' });
+
+    setActivePinia(createPinia()); // the app opened again, in the field
+    const session = useSession();
+    session.use(unreachable());
+    await session.ready();
+    expect(session.user).toEqual(ala);
+  });
+
+  it('stays signed out offline when nobody signed in on this device', async () => {
+    const session = useSession();
+    session.use(unreachable());
+    await session.ready();
+    expect(session.user).toBeNull();
+  });
+
+  it('forgets the person on sign-out, or when the server ends the session', async () => {
+    const session = useSession();
+    session.use(fakeApi(null));
+    await session.login({ email: 'a@b.pl', password: 'x' });
+    await session.logout();
+    setActivePinia(createPinia());
+    const after = useSession();
+    after.use(unreachable());
+    await after.ready();
+    expect(after.user).toBeNull();
+
+    await after.login({ email: 'a@b.pl', password: 'x' });
+    after.signedOut();
+    setActivePinia(createPinia());
+    const later = useSession();
+    later.use(unreachable());
+    await later.ready();
+    expect(later.user).toBeNull();
+  });
+
+  it('forgets the person when the cookie holds no session any more', async () => {
+    const first = useSession();
+    first.use(fakeApi(null));
+    await first.login({ email: 'a@b.pl', password: 'x' });
+    setActivePinia(createPinia());
+    const online = useSession();
+    online.use(fakeApi(null)); // restore: 401 -> null
+    await online.ready();
+    setActivePinia(createPinia());
+    const offline = useSession();
+    offline.use(unreachable());
+    await offline.ready();
+    expect(offline.user).toBeNull();
+  });
+});
+
+describe('session – quick start', () => {
+  it('opens at once as the remembered person and checks the session in the background', async () => {
+    const first = useSession();
+    first.use(fakeApi(null));
+    await first.login({ email: 'a@b.pl', password: 'x' });
+
+    setActivePinia(createPinia());
+    let answer!: (user: User | null) => void;
+    const api = fakeApi(null);
+    api.restore.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    const session = useSession();
+    session.use(api);
+    await session.ready(); // does not wait for a sleeping server
+    expect(session.user).toEqual(ala);
+
+    answer(null); // the server says the session is gone
+    await vi.waitFor(() => expect(session.user).toBeNull());
+  });
+});
+
+describe('session – late background answer', () => {
+  it('does not sign back in someone who signed out meanwhile', async () => {
+    const first = useSession();
+    first.use(fakeApi(null));
+    await first.login({ email: 'a@b.pl', password: 'x' });
+
+    setActivePinia(createPinia());
+    let answer!: (user: User | null) => void;
+    const api = fakeApi(null);
+    api.restore.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    const session = useSession();
+    session.use(api);
+    await session.ready();
+    await session.logout();
+    answer(ala);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(session.user).toBeNull();
   });
 });
 

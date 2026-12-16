@@ -190,10 +190,11 @@ export function createApiClient({
     register: (data: { email: string; password: string; display_name: string }) =>
       startSession(cookieCall('/auth/register', data)),
     /**
-     * Start-up: is there a session in the cookie? A network or server failure answers null
-     * too, but leaves the cookie alone, so the next start can still restore it.
+     * Start-up: is there a session in the cookie? null: no (401/403). Throws ApiError when
+     * the server could not answer (offline, asleep, 5xx): that says nothing about the
+     * session, so the cookie is left alone and the app may carry on offline.
      */
-    restore: () => refresh().catch(() => null),
+    restore: () => refresh(),
     /**
      * Ends the session on the server first: if that cannot be reached, it throws and nothing
      * changes, because the refresh cookie would otherwise sign the user back in on reload.
