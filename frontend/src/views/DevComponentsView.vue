@@ -3,6 +3,7 @@ import { Check, CloudOff, Cloud, Moon, Plus, Settings, Sun, Trash2 } from '@luci
 import { ref } from 'vue';
 
 import BaseDialog from '@/components/BaseDialog.vue';
+import BottomSheet from '@/components/BottomSheet.vue';
 import ContentCard from '@/components/ContentCard.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import BaseCheckbox from '@/components/ui/BaseCheckbox.vue';
@@ -45,6 +46,7 @@ const photo = {
 };
 const confirmOpen = ref(false);
 const filtersOpen = ref(false);
+const sheetOpen = ref(false);
 function onConfirmClose(choice: string) {
   if (choice === 'delete') toasts.show('Usunięto wyprawę', { tone: 'success' });
 }
@@ -192,7 +194,18 @@ const tags = ref(['Bieszczady', 'połonina']);
         >Usuń wyprawę…</BaseButton
       >
       <BaseButton @click="filtersOpen = true">Filtry</BaseButton>
+      <BaseButton @click="sheetOpen = true">Filtry trasy</BaseButton>
     </div>
+    <BottomSheet v-model:open="sheetOpen" title="Filtry trasy">
+      <div class="grid gap-2">
+        <BaseCheckbox v-model="filters.las">las</BaseCheckbox>
+        <BaseCheckbox v-model="filters.gory">góry</BaseCheckbox>
+        <BaseCheckbox v-model="filters.woda">woda</BaseCheckbox>
+      </div>
+      <template #footer>
+        <BaseButton variant="secondary" @click="sheetOpen = false">Pokaż wyniki</BaseButton>
+      </template>
+    </BottomSheet>
     <BaseDialog
       v-model:open="confirmOpen"
       title="Usunąć wyprawę?"

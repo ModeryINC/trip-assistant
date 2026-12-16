@@ -194,3 +194,92 @@ test.describe('dialog', () => {
     expect(translate).toBe('none');
   });
 });
+
+test.describe('bottom sheet', () => {
+  const openSheet = async (page: import('@playwright/test').Page) => {
+    await page.goto(PAGE);
+    const opener = page.getByRole('button', { name: 'Filtry trasy' });
+    await opener.click();
+    const sheet = page.getByRole('dialog', { name: 'Filtry trasy' });
+    await expect(sheet).toBeVisible();
+    return { opener, sheet, panel: sheet.locator('.sheet__panel') };
+  };
+
+  test('slides up from the bottom on a phone', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const { panel } = await openSheet(page);
+    await expect(async () => {
+      const box = (await panel.boundingBox())!;
+      expect(Math.round(box.y + box.height)).toBe(844 - 8); // floats 8px off the edges
+      expect(box.width).toBe(390 - 16);
+    }).toPass();
+  });
+
+  test('is a panel on the right on a wide screen', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    const { panel } = await openSheet(page);
+    await expect(async () => {
+      const box = (await panel.boundingBox())!;
+      expect(Math.round(box.x + box.width)).toBe(1280 - 8);
+      expect(box.height).toBe(800 - 16);
+    }).toPass();
+  });
+
+  for (const [how, act] of [
+    ['Esc', (page) => page.keyboard.press('Escape')],
+    ['the close button', (page) => page.getByRole('button', { name: 'Zamknij' }).click()],
+    ['a tap outside', (page) => page.mouse.click(8, 8)],
+  ] as const satisfies [string, (page: import('@playwright/test').Page) => Promise<void>][]) {
+    test(`closes with ${how} and gives focus back`, async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      const { opener, sheet } = await openSheet(page);
+      await page.waitForTimeout(600); // settled open
+      await act(page);
+      await expect(sheet).toBeHidden();
+      await expect(opener).toBeFocused();
+    });
+  }
+
+  test.describe(() => {
+    test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+
+    test('closes when swiped down', async ({ page, browserName }) => {
+      test.skip(
+        browserName !== 'chromium',
+        'touch input goes through the Chrome DevTools Protocol',
+      );
+      const { sheet, panel } = await openSheet(page);
+      await page.waitForTimeout(600);
+      const box = (await panel.boundingBox())!;
+      const x = Math.round(box.x + box.width / 2);
+      const cdp = await page.context().newCDPSession(page);
+      const touch = (type: string, y: number) =>
+        cdp.send('Input.dispatchTouchEvent', {
+          type,
+          touchPoints: type === 'touchEnd' ? [] : [{ x, y }],
+        });
+      // finger on the handle, dragged to the bottom edge
+      await touch('touchStart', Math.round(box.y + 8));
+      for (let y = Math.round(box.y + 18); y < 840; y += 10) await touch('touchMove', y);
+      await touch('touchEnd', 840);
+      await expect(sheet).toBeHidden();
+    });
+  });
+
+  test('does not animate its slide under reduced motion', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const { sheet } = await openSheet(page);
+    const behavior = await sheet
+      .locator('.sheet__scroller')
+      .evaluate((el) => getComputedStyle(el).scrollBehavior);
+    expect(behavior).toBe('auto');
+  });
+
+  test('has no accessibility violations when open', async ({ page }) => {
+    const { sheet } = await openSheet(page);
+    await page.waitForTimeout(600);
+    await expect(sheet).toBeVisible();
+    const results = await new AxeBuilder({ page }).include('dialog[open]').analyze();
+    expect(results.violations).toEqual([]);
+  });
+});

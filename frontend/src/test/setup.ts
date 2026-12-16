@@ -39,3 +39,16 @@ if (
     form.closest('dialog')?.close(submitter?.value ?? '');
   });
 }
+
+// jsdom has no layout, so nothing ever intersects: an observer that never reports.
+if (typeof window !== 'undefined' && !('IntersectionObserver' in window)) {
+  window.IntersectionObserver = class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+    takeRecords() {
+      return [];
+    }
+  } as unknown as typeof IntersectionObserver;
+  Element.prototype.scrollTo = function scrollTo() {};
+}
