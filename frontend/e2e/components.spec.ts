@@ -209,15 +209,26 @@ test.describe('bottom sheet', () => {
     await expect(sheet).toBeVisible();
     // settled: scrolled all the way to the open stop
     const scroller = sheet.locator('.sheet__scroller');
+    // On failure the received value shows where the scroller stopped and how big the panel is.
     await expect
       .poll(() =>
-        scroller.evaluate(
-          (el) =>
+        scroller.evaluate((el) => {
+          const settled =
             el.scrollHeight - el.clientHeight - el.scrollTop < 2 &&
-            el.scrollWidth - el.clientWidth - el.scrollLeft < 2,
-        ),
+            el.scrollWidth - el.clientWidth - el.scrollLeft < 2;
+          const panel = el.querySelector('.sheet__panel')!.getBoundingClientRect();
+          return settled
+            ? 'open'
+            : JSON.stringify({
+                top: el.scrollTop,
+                height: [el.scrollHeight, el.clientHeight],
+                left: el.scrollLeft,
+                width: [el.scrollWidth, el.clientWidth],
+                panel: [panel.top, panel.bottom, panel.height],
+              });
+        }),
       )
-      .toBe(true);
+      .toBe('open');
     return { opener, sheet, panel: sheet.locator('.sheet__panel') };
   };
 
