@@ -214,7 +214,7 @@ Kolejność budowy: prymitywy → złożone → sekcje → widoki.
 
 ## 8. Ikony
 
-Lucide (`lucide-vue-next`, tree-shaking), outline, stroke 1.75, rozmiary 16 / 20 / 24 (dolny pasek 24, w tekście 16/20). Ikony dekoracyjne `aria-hidden`, przyciski z ikoną mają etykietę tekstową lub `aria-label`. Morph: `menu` ↔ `x` (Więcej), `plus` ↔ `check` (zapis wpisu), `cloud-off` → `cloud` (sync), `sun` ↔ `moon` (ustawienia motywu).
+Lucide (`@lucide/vue`, tree-shaking), outline, stroke 1.75, rozmiary 16 / 20 / 24 (dolny pasek 24, w tekście 16/20). Ikony dekoracyjne `aria-hidden`, przyciski z ikoną mają etykietę tekstową lub `aria-label`. Morph: `menu` ↔ `x` (Więcej), `plus` ↔ `check` (zapis wpisu), `cloud-off` → `cloud` (sync), `sun` ↔ `moon` (ustawienia motywu).
 
 ## 9. Zależności
 
@@ -228,7 +228,7 @@ Lucide (`lucide-vue-next`, tree-shaking), outline, stroke 1.75, rozmiary 16 / 20
 | @testing-library/vue, @testing-library/jest-dom, axe-core, @axe-core/playwright | testy | utrzymywane | vitest-axe (ostatnie wydanie 2025-01) | 2026-12-16 |
 | pyright (backend) | typy Python strict | działa na Node, nie blokowany przez App Control | mypy (natywny runtime librt zablokowany lokalnie) | 2026-12-16 |
 | vite-plugin-pwa | service worker + manifest | do oceny w 6.4 | – | – |
-| lucide-vue-next | ikony | do oceny w fazie 4 | – | – |
+| @lucide/vue | ikony | przyjęte (3.1): oficjalny pakiet Vue, tree-shaking, ISC, aktywnie rozwijany; lucide-vue-next przestarzały | – | – |
 | IndexedDB wrapper (np. idb / Dexie) | offline store | do oceny w fazie 4 | – | – |
 | wykres profilu, parser GPX | GPX | do oceny w fazie 4 (najpierw własny SVG / DOMParser) | – | – |
 | fastapi, uvicorn, pydantic-settings | backend | wybór użytkownika | – | 2026-12-16 |
