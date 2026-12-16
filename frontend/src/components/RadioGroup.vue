@@ -47,6 +47,7 @@ const name = useId();
 <style scoped>
 /* Nested radius: option 8 + gap 4 = 12. */
 .radio-group {
+  container-type: inline-size;
   display: grid;
   gap: var(--space-1);
   padding: var(--space-1);
@@ -60,11 +61,14 @@ const name = useId();
   font-weight: 600;
 }
 
+/* Hint under the label on a narrow group, beside it where there is room. */
 .radio-group__option {
-  display: flex;
-  gap: var(--space-3);
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: var(--space-3);
   align-items: center;
   min-block-size: var(--touch-target);
+  padding-block: var(--space-2);
   padding-inline: var(--space-6) var(--space-3);
   cursor: pointer;
   border-radius: var(--radius-md);
@@ -85,9 +89,20 @@ const name = useId();
 }
 
 .radio-group__hint {
-  margin-inline-start: auto;
+  grid-column: 2;
   font-size: var(--text-sm);
   line-height: var(--text-sm--line-height);
   color: var(--color-muted);
+}
+
+@container (inline-size > 30rem) {
+  .radio-group__option {
+    grid-template-columns: auto auto 1fr;
+  }
+
+  .radio-group__hint {
+    grid-column: 3;
+    text-align: end;
+  }
 }
 </style>

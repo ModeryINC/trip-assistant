@@ -29,6 +29,19 @@ const routes: RouteRecordRaw[] = [
     component: views[name] ?? comingSoon,
     meta: { titleKey: labelKey, public: open },
   })),
+  {
+    name: 'trip-new',
+    path: '/trips/new',
+    component: () => import('@/views/TripFormView.vue'),
+    meta: { titleKey: 'trips.newTitle' },
+  },
+  {
+    name: 'trip-edit',
+    path: '/trips/:id/edit',
+    component: () => import('@/views/TripFormView.vue'),
+    props: true,
+    meta: { titleKey: 'trips.editTitle' },
+  },
   ...(['login', 'register'] as const).map((mode) => ({
     name: mode,
     path: `/${mode}`,

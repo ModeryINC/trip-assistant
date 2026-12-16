@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** Nothing here yet: says why and what to do next. The compass sketch is a [PLACEHOLDER]. */
-const { title, headingLevel = 2 } = defineProps<{ title: string; headingLevel?: 2 | 3 }>();
+const { title, headingLevel = 2 } = defineProps<{ title: string; headingLevel?: 1 | 2 | 3 }>();
 defineSlots<{ default?(): unknown; actions?(): unknown }>();
 </script>
 
