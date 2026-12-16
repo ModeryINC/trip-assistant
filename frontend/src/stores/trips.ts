@@ -12,7 +12,7 @@ export type TripFields = Pick<
 >;
 
 /** YYYY-MM-DD of a moment in the device's time zone. */
-const localDate = (moment: Date) =>
+export const localDate = (moment: Date) =>
   `${moment.getFullYear()}-${String(moment.getMonth() + 1).padStart(2, '0')}-${String(moment.getDate()).padStart(2, '0')}`;
 
 const DAY_MS = 86_400_000;

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { Component } from 'vue';
+import type { RouteLocationRaw } from 'vue-router';
 
 import BaseIcon from './BaseIcon.vue';
 import BaseSpinner from './BaseSpinner.vue';
@@ -17,6 +18,7 @@ const {
   icon,
   loading = false,
   disabled = false,
+  to,
 } = defineProps<{
   variant?: ButtonVariant;
   size?: 'sm' | 'md';
@@ -24,6 +26,8 @@ const {
   icon?: Component;
   loading?: boolean;
   disabled?: boolean;
+  /** Navigates instead: rendered as a link that looks like this button. */
+  to?: RouteLocationRaw;
 }>();
 
 const emit = defineEmits<{ click: [event: MouseEvent] }>();
@@ -39,7 +43,12 @@ function onClick(event: MouseEvent) {
 </script>
 
 <template>
+  <RouterLink v-if="to" class="button" :to="to" :data-variant="variant" :data-size="size">
+    <BaseIcon v-if="icon" :icon="icon" :size="size === 'sm' ? 16 : 20" />
+    <slot />
+  </RouterLink>
   <button
+    v-else
     class="button"
     :type="type"
     :data-variant="variant"
