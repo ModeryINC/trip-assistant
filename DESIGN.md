@@ -229,7 +229,8 @@ Lucide (`@lucide/vue`, tree-shaking), outline, stroke 1.75, rozmiary 16 / 20 / 2
 | pyright (backend) | typy Python strict | działa na Node, nie blokowany przez App Control | mypy (natywny runtime librt zablokowany lokalnie) | 2026-12-16 |
 | vite-plugin-pwa | service worker + manifest | do oceny w 6.4 | – | – |
 | @lucide/vue | ikony | przyjęte (3.1): oficjalny pakiet Vue, tree-shaking, ISC, aktywnie rozwijany; lucide-vue-next przestarzały | – | – |
-| IndexedDB wrapper (np. idb / Dexie) | offline store | do oceny w fazie 4 | – | – |
+| idb 8 | warstwa IndexedDB (6.1) | ISC, bez zależności, ~1,5 kB gzip w paczce (pomiar esbuild), typowany schemat `DBSchema`, migracje w `upgrade(oldVersion)`, aktualizowany 2026-10 | Dexie 4 (~33 kB gzip dla tego samego użycia, więcej niż potrzebujemy); własny wrapper (więcej kodu do utrzymania niż 1,5 kB biblioteki) | 2026-12-16 |
+| fake-indexeddb 6 (dev) | IndexedDB w Vitest | Apache-2.0, utrzymywany (2026-12) | – | 2026-12-16 |
 | wykres profilu, parser GPX | GPX | do oceny w fazie 4 (najpierw własny SVG / DOMParser) | – | – |
 | fastapi, uvicorn, pydantic-settings | backend | wybór użytkownika | – | 2026-12-16 |
 | sqlalchemy 2.1, alembic, psycopg 3 (binary) | baza danych | standard dla FastAPI, migracje na SQLite i Postgres | SQLModel (warstwa nad tym samym, mniej kontroli) | 2026-12-16 |

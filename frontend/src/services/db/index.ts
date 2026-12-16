@@ -1,0 +1,122 @@
+import {
+  openDB,
+  type DBSchema,
+  type IDBPDatabase,
+  type IDBPTransaction,
+  type StoreNames,
+} from 'idb';
+
+/**
+ * The offline store (DESIGN.md: offline-first). One database per account on this device,
+ * so two people sharing a phone never see each other's trips. Dates are ISO strings, ids
+ * are the client's UUIDs (`client_id`), which the backend keeps as the sync key.
+ * Library: idb (1.5 kB gzip, typed schema, promise API over native IndexedDB; Dexie was
+ * ~33 kB gzip for the same use, DESIGN.md §9).
+ */
+export interface LocalTrip {
+  client_id: string;
+  /** Server id once the backend knows the trip. */
+  id?: string;
+  title: string;
+  description: string | null;
+  start_date: string | null;
+  end_date: string | null;
+  status: 'active' | 'finished';
+  visibility: 'private' | 'link' | 'public';
+  updated_at: string;
+}
+
+export interface LocalEntry {
+  client_id: string;
+  trip_client_id: string;
+  id?: string;
+  title: string;
+  body: string | null;
+  lat: number | null;
+  lng: number | null;
+  accuracy: number | null;
+  altitude: number | null;
+  tags: string[];
+  taken_at: string;
+  updated_at: string;
+}
+
+interface LocalPhoto {
+  id: string;
+  entry_client_id: string;
+  blob: Blob;
+  created_at: string;
+  uploaded: boolean;
+}
+
+/** Autosaved form state (Zeigarnik: unfinished work is kept and can be resumed). */
+interface Draft {
+  key: string;
+  data: unknown;
+  updated_at: string;
+}
+
+/** One pending change for POST /sync, in the backend's operation format. */
+type SyncOperation =
+  | { op: 'upsert_trip'; client_id: string; updated_at: string; data: TripData }
+  | { op: 'delete_trip'; client_id: string; updated_at: string }
+  | {
+      op: 'upsert_entry';
+      client_id: string;
+      trip_client_id: string;
+      updated_at: string;
+      data: EntryData;
+    }
+  | { op: 'delete_entry'; client_id: string; trip_client_id: string; updated_at: string };
+
+type TripData = Pick<LocalTrip, 'title' | 'description' | 'start_date' | 'end_date'>;
+type EntryData = Omit<LocalEntry, 'client_id' | 'trip_client_id' | 'id' | 'updated_at'>;
+
+interface QueueItem {
+  seq?: number;
+  operation: SyncOperation;
+  attempts: number;
+  /** Epoch ms before which the item is not retried (backoff). */
+  next_at: number;
+}
+
+export interface TripDb extends DBSchema {
+  trips: { key: string; value: LocalTrip };
+  entries: { key: string; value: LocalEntry; indexes: { 'by-trip': string } };
+  photos: { key: string; value: LocalPhoto; indexes: { 'by-entry': string } };
+  drafts: { key: string; value: Draft };
+  queue: { key: number; value: QueueItem; indexes: { 'by-record': string } };
+}
+
+type UpgradeTx = IDBPTransaction<TripDb, StoreNames<TripDb>[], 'versionchange'>;
+type Migration = (db: IDBPDatabase<TripDb>, tx: UpgradeTx) => void;
+
+/**
+ * Schema history: entry n takes a database from version n to n + 1. Never edit a released
+ * step; add a new one (and a test that data survives it).
+ */
+export const MIGRATIONS: Migration[] = [
+  (db) => {
+    db.createObjectStore('trips', { keyPath: 'client_id' });
+    db.createObjectStore('entries', { keyPath: 'client_id' }).createIndex(
+      'by-trip',
+      'trip_client_id',
+    );
+    db.createObjectStore('photos', { keyPath: 'id' }).createIndex('by-entry', 'entry_client_id');
+    db.createObjectStore('drafts', { keyPath: 'key' });
+    db.createObjectStore('queue', { keyPath: 'seq', autoIncrement: true }).createIndex(
+      'by-record',
+      'operation.client_id',
+    );
+  },
+];
+
+export const DB_VERSION = MIGRATIONS.length;
+
+export function openTripDb(userId: string, { migrations = MIGRATIONS } = {}) {
+  return openDB<TripDb>(`trip-assistant-${userId}`, migrations.length, {
+    upgrade(db, oldVersion, _newVersion, tx) {
+      for (const migrate of migrations.slice(oldVersion)) migrate(db, tx);
+    },
+  });
+}
