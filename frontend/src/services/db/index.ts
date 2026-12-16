@@ -57,7 +57,7 @@ interface Draft {
 }
 
 /** One pending change for POST /sync, in the backend's operation format. */
-type SyncOperation =
+export type SyncOperation =
   | { op: 'upsert_trip'; client_id: string; updated_at: string; data: TripData }
   | { op: 'delete_trip'; client_id: string; updated_at: string }
   | {
@@ -72,7 +72,7 @@ type SyncOperation =
 type TripData = Pick<LocalTrip, 'title' | 'description' | 'start_date' | 'end_date'>;
 type EntryData = Omit<LocalEntry, 'client_id' | 'trip_client_id' | 'id' | 'updated_at'>;
 
-interface QueueItem {
+export interface QueueItem {
   seq?: number;
   operation: SyncOperation;
   attempts: number;

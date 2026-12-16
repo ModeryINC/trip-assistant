@@ -186,6 +186,8 @@ Zastosowanie: przyciski/karty/ikony → subtle; arkusz, pinezka „siada” (tra
 | `preferences` | motyw, język, jednostki | ustawienia, i18n | localStorage |
 | `toasts` | komunikaty | cała aplikacja | nie |
 
+Synchronizacja offline (6.1–6.2): każde konto ma na urządzeniu własną bazę IndexedDB (`trip-assistant-<id>`). Zmiany trafiają do kolejki w formacie operacji `POST /sync`; na rekord czeka najwyżej jedna zmiana (nowsza zastępuje starszą w tym samym miejscu kolejki, więc wyprawa zawsze idzie przed swoimi wpisami). **Konflikty: ostatni zapis wygrywa** — serwer porównuje `updated_at` z urządzenia; starsza zmiana dostaje `skipped` i też jest uznana za załatwioną. Nieudana wysyłka czeka coraz dłużej (2 s, 4 s, 8 s… ±50 %, najwyżej 5 min). Wysyłka: przy starcie, po zdarzeniu `online` i przyciskiem „Synchronizuj”.
+
 Lazy loading: Leaflet i mapa, wykres profilu wysokości, parser GPX, edytor relacji AI, galeria, eksport HTML, widoki Analityka/Diagnostyka — dynamiczny `import()` ze stanem ładowania i błędu. LCP: okładka aktywnej wyprawy na dashboardzie (`fetchpriority="high"`), reszta zdjęć `loading="lazy"` + wymiary.
 
 ## 6. Prawa UX
