@@ -1,0 +1,11 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": ["src/main.ts", "scripts/*.mjs"],
+  "project": ["src/**/*.{ts,vue}", "scripts/**/*.{mjs,ts}"],
+  "ignoreDependencies": [
+    "web-features",
+    "tailwindcss",
+    "@fontsource-variable/fraunces",
+    "@fontsource/source-sans-3"
+  ]
+}

@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      // apply a stored theme override before first paint (see DESIGN.md §4, web-platform.md)
+      try {
+        document.querySelector('meta[name="color-scheme"]').content =
+          localStorage.getItem('ta-color-scheme') ?? 'light dark';
+      } catch {}
+    </script>
+    <meta name="theme-color" content="#1a3d1a" />
+    <meta
+      name="description"
+      content="Trip Assistant — dziennik podróży z mapą, GPS i relacjami AI."
+    />
+    <link rel="icon" href="/favicon.ico" />
+    <title>Trip Assistant</title>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
