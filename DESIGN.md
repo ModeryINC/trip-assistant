@@ -223,12 +223,18 @@ Lucide (`lucide-vue-next`, tree-shaking), outline, stroke 1.75, rozmiary 16 / 20
 | vue, vue-router, pinia, vue-i18n | rdzeń SPA | wybór użytkownika | – | 2026-12-16 |
 | tailwindcss v4 | utility CSS z tokenami | wybór użytkownika | – | 2026-12-16 |
 | leaflet | mapa OSM | wybór użytkownika | – | 2026-12-16 |
-| vite-plugin-pwa | service worker + manifest | do oceny wg `references/libraries.md` w fazie 3 | – | – |
+| @fontsource-variable/fraunces, @fontsource/source-sans-3 | fonty self-hosted | OFL-1.1, aktywnie utrzymywane, WOFF2 z latin-ext | ręczne pobranie (więcej pracy, brak aktualizacji) | 2026-12-16 |
+| eslint-plugin-vuejs-accessibility, stylelint(+config-standard, postcss-html), prettier-plugin-tailwindcss, knip | jakość kodu | utrzymywane, zgodne z ESLint 10 / Stylelint 18 | – | 2026-12-16 |
+| @testing-library/vue, @testing-library/jest-dom, axe-core, @axe-core/playwright | testy | utrzymywane | vitest-axe (ostatnie wydanie 2025-01) | 2026-12-16 |
+| pyright (backend) | typy Python strict | działa na Node, nie blokowany przez App Control | mypy (natywny runtime librt zablokowany lokalnie) | 2026-12-16 |
+| vite-plugin-pwa | service worker + manifest | do oceny w 6.4 | – | – |
 | lucide-vue-next | ikony | do oceny w fazie 4 | – | – |
 | IndexedDB wrapper (np. idb / Dexie) | offline store | do oceny w fazie 4 | – | – |
 | wykres profilu, parser GPX | GPX | do oceny w fazie 4 (najpierw własny SVG / DOMParser) | – | – |
-| fastapi, sqlalchemy, pyjwt/argon2, supabase/storage, google-genai | backend | wybór użytkownika; konkretne pakiety do oceny | – | – |
+| fastapi, uvicorn, pydantic-settings | backend | wybór użytkownika | – | 2026-12-16 |
+| sqlalchemy, alembic, pyjwt/argon2, klient Supabase Storage, SDK Gemini | backend | do oceny w sekcji 2 i 13 | – | – |
 
 ## 10. Changelog
 
 - 2026-12-16 — wersja początkowa po wywiadzie.
+- 2026-12-16 — fokus: `outline-offset` 4px (siatka 4px); ziarno papieru: liczbowy token krycia + `multiply`; zależności narzędziowe w §9.

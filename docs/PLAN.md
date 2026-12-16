@@ -2,7 +2,7 @@
 
 Legenda: [ ] do zrobienia · [~] w toku · [x] gotowe (hash commita) · [!] zablokowane (patrz *Problemy*)
 Gałęzie: każda sekcja ma własną gałąź `feature/<nr>-<slug>` / `chore/<slug>` (zgodnie z celem 1 projektu); nigdy commit do `main`; merge przez PR po akceptacji użytkownika.
-Źródło zakresu: `DESIGN.md`. Ściągawka platformy: `docs/web-platform.md`. Ostatnia aktualizacja: 2026-12-16.
+Źródło zakresu: `DESIGN.md`. Ściągawka platformy: `docs/web-platform.md`. Ostatnia aktualizacja: 2026-12-16 (sekcja 1).
 
 Struktura repozytorium: `frontend/` (Vue 3 + Vite + TS), `backend/` (FastAPI), `scripts/` (kontrole webcraft), `docs/`, `.github/workflows/`.
 
@@ -23,24 +23,26 @@ Struktura repozytorium: `frontend/` (Vue 3 + Vite + TS), `backend/` (FastAPI), `
 - [x] 0.4 Plan zadań zaakceptowany: docs/PLAN.md (ten commit)
 
 ## 1. Narzędzia · gałąź `chore/setup`
-- [ ] 1.1 Szkielet frontendu: `npm create vue@latest` (TS strict, Router, Pinia, Vitest, Playwright, ESLint, Prettier) w `frontend/`
+- [x] 1.1 Szkielet frontendu: `npm create vue@latest` (TS strict, Router, Pinia, Vitest, Playwright, ESLint, Prettier) w `frontend/` (611176f)
   - Gotowe gdy: `npm run dev` działa, `npm run build` przechodzi, `noUnusedLocals`/`noUnusedParameters` włączone
-- [ ] 1.2 Tailwind v4 (`@tailwindcss/vite`), `@theme` mapujący zmienne z `variables.css`; `prettier-plugin-tailwindcss`
+- [x] 1.2 Tailwind v4 (`@tailwindcss/vite`), `@theme` mapujący zmienne z `variables.css`; `prettier-plugin-tailwindcss` (27ca3a7)
   - Biblioteki: tailwindcss v4 (wybór użytkownika); sprawdzić aktualną instalację (`npm view tailwindcss`)
-- [ ] 1.3 Lintery: ESLint flat (typescript-eslint, eslint-plugin-vue, eslint-plugin-vuejs-accessibility), Stylelint (`assets/stylelint.config.mjs` + postcss-html), Prettier (`assets/.prettierrc.json`), knip jako `check:unused`
-- [ ] 1.4 Skopiować skrypty webcraft do `scripts/`; **naprawić warunek CLI** (`import.meta.url === file://…` nie działa na Windows → `pathToFileURL(process.argv[1]).href`) w check-grid, check-css-vars, check-structure, spring-easing (patrz Problemy #1)
+- [x] 1.3 Lintery: ESLint flat (typescript-eslint, eslint-plugin-vue, eslint-plugin-vuejs-accessibility), Stylelint (`assets/stylelint.config.mjs` + postcss-html), Prettier (`assets/.prettierrc.json`), knip jako `check:unused` (27ca3a7)
+- [x] 1.4 Skopiować skrypty webcraft do `scripts/`; **naprawić warunek CLI** (`import.meta.url === file://…` nie działa na Windows → `pathToFileURL(process.argv[1]).href`) w check-grid, check-css-vars, check-structure, spring-easing (patrz Problemy #1) (a3940af)
   - Testy: każdy skrypt wypisuje wynik na Windows i Linux (CI)
-- [ ] 1.5 `frontend/src/styles/variables.css` (wszystkie tokeny z DESIGN.md §3, kolory przez `light-dark()`, liczby bez `light-dark()`) + `index.css` (`@layer`, reset, typografia, `:focus-visible` 2px/4px, reduced motion, `.visually-hidden`, skip link, ziarno papieru, mapowanie `<meta color-scheme>` przez `:has()`)
+- [x] 1.5 `frontend/src/styles/variables.css` (wszystkie tokeny z DESIGN.md §3, kolory przez `light-dark()`, liczby bez `light-dark()`) + `index.css` (`@layer`, reset, typografia, `:focus-visible` 2px/4px, reduced motion, `.visually-hidden`, skip link, ziarno papieru, mapowanie `<meta color-scheme>` przez `:has()`) (27ca3a7)
   - Testy: test jednostkowy par kontrastu (≥ 4.5 tekst, ≥ 3 UI) dla obu motywów; `check:vars`, `check:grid` czyste
-- [ ] 1.6 Fonty self-hosted: Fraunces 500/600 + Source Sans 3 400/600, WOFF2 subset latin + latin-ext; potwierdzić licencję OFL i polskie znaki; preload 2 plików; `font-size-adjust: from-font`
+- [x] 1.6 Fonty self-hosted: Fraunces 500/600 + Source Sans 3 400/600, WOFF2 subset latin + latin-ext; potwierdzić licencję OFL i polskie znaki; preload 2 plików; `font-size-adjust: from-font` (27ca3a7)
   - Gotowe gdy: brak żądań do Google Fonts, „zażółć gęślą jaźń” renderuje się poprawnie
-- [ ] 1.7 Testy: Vitest + @testing-library/vue + vitest-axe; Playwright (chromium, firefox, webkit) + @axe-core/playwright; po jednym teście dymnym
-- [ ] 1.8 Szkielet backendu w `backend/`: FastAPI, uv lub pip-tools (do wyboru wg kryteriów), ruff + mypy, pytest + httpx; `GET /api/health`
-  - Testy: pytest health 200, ruff i mypy czyste
-- [ ] 1.9 Skrypty npm: `format`, `lint`, `typecheck`, `test`, `test:e2e`, `check:grid`, `check:vars`, `check:structure`, `check:unused`, `check:radius`, `check:responsive`, `check`; analogicznie `make check`/skrypt dla backendu
-- [ ] 1.10 CI GitHub Actions: workflow PR (frontend check + unit, backend ruff/mypy/pytest, e2e chromium) — szybki feedback dla Code Review
-  - Gotowe gdy: workflow zielony na PR z gałęzi `chore/setup`
-- [ ] 1.11 `README.md`: uruchomienie lokalne, zmienne środowiskowe (`.env.example` bez sekretów), konwencje gałęzi i commitów
+  - [ ] 1.6a Preload 2 plików fontów (powód: Vite hashuje pliki Fontsource; zrobić razem z wydajnością w 16.4)
+- [x] 1.7 Testy: Vitest + @testing-library/vue + axe-core (helper `src/test/axe.ts`; vitest-axe porzucony od 2025); Playwright (chromium, firefox, webkit) + @axe-core/playwright; po jednym teście dymnym (27ca3a7)
+  - [ ] 1.7a Vitest browser mode (Chromium) dla komponentów z `<dialog>`/popover/View Transitions (powód: jsdom ich nie ma; dodać przy 4.2)
+- [x] 1.8 Szkielet backendu w `backend/`: FastAPI, uv, ruff + pyright strict (zamiast mypy — Problemy #6), pytest + httpx2; `GET /api/health` (4cf3e44)
+  - Testy: pytest health 200 + CORS, ruff i pyright czyste
+- [x] 1.9 Skrypty npm: `format`, `lint`, `typecheck`, `test`, `test:e2e`, `check:grid`, `check:vars`, `check:structure`, `check:unused`, `check:radius`, `check:responsive`, `check`; analogicznie `make check`/skrypt dla backendu (27ca3a7)
+- [~] 1.10 CI GitHub Actions: workflow PR (frontend check + knip + build, backend ruff/pyright/pytest, e2e w 3 silnikach) — szybki feedback dla Code Review (ten commit)
+  - Gotowe gdy: workflow zielony na PR z gałęzi `chore/setup` — **czeka na repozytorium GitHub** (brak zdalnego repo)
+- [x] 1.11 `README.md`: uruchomienie lokalne, zmienne środowiskowe (`.env.example` bez sekretów), konwencje gałęzi i commitów (ten commit)
 
 ## 2. Rdzeń backendu · gałąź `feature/2-backend-core`
 - [ ] 2.1 Konfiguracja (pydantic-settings): `DATABASE_URL`, `JWT_SECRET`, `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `CORS_ORIGINS`; brak sekretów w repo
@@ -188,3 +190,8 @@ Każde zadanie: pętla komponentu (testy najpierw, axe, reduced motion, check:gr
 | 1 | 2026-12-16 | 0.3 | Skrypty webcraft (spring-easing, check-grid, check-css-vars, check-structure) nic nie wypisują na Windows: warunek `import.meta.url === file://${argv[1]}` | Uruchamiane z poprawioną kopią; trwała poprawka w 1.4 |
 | 2 | 2026-12-16 | 0.3 | `light-dark()` przyjmuje tylko kolory — krycie ziarna jako `light-dark(0.06, 0.04)` było nieważne | Token liczbowy `--grain-opacity: 0.08` + `mix-blend-mode: multiply`; reguła zapisana w 1.5 |
 | 3 | 2026-12-16 | 0.3 | Playwright w piaskownicy: `spawn UNKNOWN` przy uruchamianiu przeglądarki | Kontrole przeglądarkowe uruchamiane poza piaskownicą; w CI bez problemu |
+| 4 | 2026-12-16 | 1.3 | Windows App Control blokuje natywne binaria oxc (knip); wariant WASI nie rozwiązuje ścieżek | knip tylko w CI (`npm run check:ci`); lokalny `check` bez knip |
+| 5 | 2026-12-16 | 1.7 | Lokalnie Firefox (`spawn UNKNOWN`) i WebKit (brak zależności) z Playwright nie startują — prawdopodobnie App Control | Lokalnie e2e w Chromium; komplet 3 silników w CI (Linux) |
+| 6 | 2026-12-16 | 1.8 | App Control blokuje `.exe` w `.venv\\Scripts` i natywny runtime mypy (`librt`); `uv` nie instaluje Pythona do wirtualizowanego `%APPDATA%` | Narzędzia przez `python -m`; pyright zamiast mypy; lokalnie Python 3.15, CI 3.13 |
+| 7 | 2026-12-16 | 1.7 | Nakładka Vue DevTools (tylko dev) łamie axe w e2e | E2E na `vite preview` (build produkcyjny) |
+| 8 | 2026-12-16 | 1.4 | check-structure porównywał ścieżki z `/` — na Windows nie znajdował variables.css | `basename()`, test w scripts/__tests__/cli.spec.ts |
