@@ -5,6 +5,21 @@ export default {
     tagline: 'Dziennik podróży — wkrótce.',
     skipToContent: 'Przejdź do treści',
   },
+  settings: {
+    title: 'Ustawienia',
+    language: 'Język',
+    theme: 'Motyw',
+  },
+  theme: {
+    system: 'Systemowy',
+    systemNow: 'teraz: {current}',
+    light: 'Jasny',
+    dark: 'Ciemny',
+  },
+  language: {
+    pl: 'Polski',
+    en: 'English',
+  },
   common: {
     close: 'Zamknij',
     retry: 'Spróbuj ponownie',

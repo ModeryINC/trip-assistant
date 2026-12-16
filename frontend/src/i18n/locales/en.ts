@@ -6,6 +6,21 @@ export default {
     tagline: 'Travel journal — coming soon.',
     skipToContent: 'Skip to content',
   },
+  settings: {
+    title: 'Settings',
+    language: 'Language',
+    theme: 'Theme',
+  },
+  theme: {
+    system: 'System',
+    systemNow: 'now: {current}',
+    light: 'Light',
+    dark: 'Dark',
+  },
+  language: {
+    pl: 'Polski',
+    en: 'English',
+  },
   common: {
     close: 'Close',
     retry: 'Try again',
