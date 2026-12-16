@@ -106,7 +106,7 @@ Każde zadanie: pętla komponentu (testy najpierw, axe, reduced motion, check:gr
   - Testy: równoległe 401 → jeden refresh; wylogowanie przy nieudanym refresh
 - [x] 5.6 Widoki Logowanie / Rejestracja (autocomplete `email`, `current-password`, `new-password`), błędy serwera, link do polityki prywatności (82caa2a)
 - [x] 5.7 Polityka prywatności (treść `[PLACEHOLDER]`), 404 (20f1893)
-- [x] 5.8 E2E: rejestracja → logowanie → pusty dashboard → wylogowanie (backend lokalnie w CI) (<hash 5.8>)
+- [x] 5.8 E2E: rejestracja → logowanie → pusty dashboard → wylogowanie (backend lokalnie w CI) (fff278c)
   - Zwykłe e2e (3 silniki) używają fałszywego backendu w `page.route` (`e2e/fixtures.ts`); osobny job CI `integration` uruchamia prawdziwy FastAPI + Postgres (`playwright.integration.config.ts`)
 
 ## 6. Rdzeń offline · gałąź `feature/6-offline`
