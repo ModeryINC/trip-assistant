@@ -13,3 +13,4 @@ package-lock.json
 yarn.lock
 *.min.*
 e2e/.auth
+src/services/api/openapi.json
