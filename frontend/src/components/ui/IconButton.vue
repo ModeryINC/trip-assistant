@@ -10,7 +10,7 @@ const {
   icon,
   variant = 'ghost',
   size = 'md',
-  pressed,
+  pressed = undefined, // absent boolean props would otherwise become false
 } = defineProps<{
   label: string;
   icon?: Component;

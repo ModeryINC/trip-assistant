@@ -15,6 +15,11 @@ describe('IconButton', () => {
     await expectNoAxeViolations(container);
   });
 
+  it('is not a toggle unless pressed is given', () => {
+    render(IconButton, { props: { label: 'Mapa', icon: Settings } });
+    expect(screen.getByRole('button')).not.toHaveAttribute('aria-pressed');
+  });
+
   it('reports a toggle state when pressed is given', () => {
     render(IconButton, { props: { label: 'Ciemny motyw', icon: Settings, pressed: false } });
     expect(screen.getByRole('button', { name: 'Ciemny motyw' })).toHaveAttribute(
