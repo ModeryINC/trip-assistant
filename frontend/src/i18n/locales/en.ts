@@ -63,7 +63,7 @@ export default {
     },
     storage: {
       title: 'Cookies and browser storage',
-      text: 'We use one essential cookie that keeps you signed in; there are no advertising or analytics cookies. Browser storage keeps your theme and language.',
+      text: 'We use one essential cookie that keeps you signed in; there are no advertising or analytics cookies. Browser storage keeps your theme and language, the profile of the last person signed in (name and email, no password) so the app works without internet, and your trips, entries and photos until they are sent. Signing out removes the remembered profile.',
     },
     ai: {
       title: 'AI trip reports',

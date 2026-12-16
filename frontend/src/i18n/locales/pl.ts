@@ -62,7 +62,7 @@ export default {
     },
     storage: {
       title: 'Ciasteczka i pamięć przeglądarki',
-      text: 'Używamy jednego niezbędnego ciasteczka, które utrzymuje zalogowanie; nie ma ciasteczek reklamowych ani analitycznych. W pamięci przeglądarki zapisujemy wybrany motyw i język.',
+      text: 'Używamy jednego niezbędnego ciasteczka, które utrzymuje zalogowanie; nie ma ciasteczek reklamowych ani analitycznych. W pamięci przeglądarki zapisujemy wybrany motyw i język, profil ostatnio zalogowanej osoby (imię i e-mail, bez hasła), żeby aplikacja działała bez internetu, a także Twoje wyprawy, wpisy i zdjęcia do czasu ich wysłania. Wylogowanie usuwa zapamiętany profil.',
     },
     ai: {
       title: 'Relacje AI',
