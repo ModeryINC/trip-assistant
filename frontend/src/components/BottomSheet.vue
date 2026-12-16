@@ -35,7 +35,13 @@ async function slideIn() {
   await nextFrame(); // let the layout commit, or the scroll below is lost
   const s = scroller.value;
   if (attempt !== opening || !s) return; // closed or unmounted meanwhile
-  s.scrollTo({ top: s.scrollHeight, left: s.scrollWidth, behavior: 'auto' }); // smooth unless reduced motion
+  // The exact end of each axis: Firefox drops the whole scroll when one axis is asked to go
+  // past its range (the axis that does not scroll has a range of 0). Smooth unless reduced motion.
+  s.scrollTo({
+    top: s.scrollHeight - s.clientHeight,
+    left: s.scrollWidth - s.clientWidth,
+    behavior: 'auto',
+  });
 }
 
 /** Slide out; the observer closes the dialog when the sheet is gone. */
