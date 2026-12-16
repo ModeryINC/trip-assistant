@@ -123,11 +123,13 @@ Każde zadanie: pętla komponentu (testy najpierw, axe, reduced motion, check:gr
 - [x] 6.6 Poprawka dymków: animacja znikania i scrollbar przy pojawianiu się (zgłoszone przez użytkownika) (2f534b5)
 
 ## 7. Wyprawy i dashboard · gałąź `feature/7-trips`
-- [ ] 7.1 Store `trips` (offline-first) + API
-- [ ] 7.2 Formularz nowej/edycji wyprawy (nazwa, daty, opis, okładka, widoczność); CTA „Nowa wyprawa” = akcent dashboardu
-- [ ] 7.3 Dashboard: „Kontynuuj aktywną wyprawę” (Zeigarnik), ostatnie wyprawy, 4 szybkie statystyki, pusty stan; LCP okładka `fetchpriority="high"`
-- [ ] 7.4 Lista wypraw (filtr: aktywne / zakończone), usuwanie z potwierdzeniem (Dialog, autofocus na Anuluj)
-- [ ] 7.5 E2E: utworzenie wyprawy offline → pojawia się na liście → synchronizuje się po powrocie sieci
+- [x] 7.1 Store `trips` (offline-first) + API · f839298, d5ede37
+  - 7.1a Sync niesie `status` i `visibility` wyprawy (zakończenie i widoczność działają offline) · f839298
+- [x] 7.2 Formularz nowej/edycji wyprawy (nazwa, daty, opis, widoczność); CTA „Nowa wyprawa” = akcent dashboardu · e793a75
+  - Okładka automatyczna (decyzja użytkownika): pierwsze zdjęcie z wpisów, do tego czasu ilustracja-placeholder; bez uploadu w formularzu
+- [x] 7.3 Dashboard: „Trwa teraz” (Zeigarnik), wszystkie wyprawy, 4 szybkie statystyki (wyprawy, wpisy, dni w terenie, zdjęcia — decyzja użytkownika), pusty stan · 62dc7de
+- [x] 7.4 Lista wypraw (filtr: aktywne / zakończone), usuwanie z potwierdzeniem (Dialog, autofocus na Anuluj) · 62dc7de
+- [x] 7.5 E2E: utworzenie wyprawy offline → pojawia się na liście → synchronizuje się po powrocie sieci · 81b3472
 
 ## 8. Dziennik terenowy · gałąź `feature/8-journal`
 - [ ] 8.1 Usługa geolokalizacji: `getCurrentPosition` (wysoka dokładność, timeout), dokładność ±m, obsługa odmowy uprawnień, prośba tylko po akcji użytkownika
@@ -135,6 +137,9 @@ Każde zadanie: pętla komponentu (testy najpierw, axe, reduced motion, check:gr
 - [ ] 8.3 EntryForm w BottomSheet: tytuł, treść, zdjęcia (aparat `capture`, kompresja Canvas/`createImageBitmap` przed zapisem), tagi (zwinięte), korekta pozycji pinezką (zwinięta); CTA „Dodaj wpis” = akcent widoku wyprawy
   - Testy: autozapis szkicu co zmianę (debounce), wznowienie szkicu, walidacja, działanie offline
 - [ ] 8.4 Widok wyprawy: oś czasu (Timeline, grupowanie po dniach), lista zdjęć, przejście do wpisu
+  - 8.4a Karta wyprawy prowadzi do `/trips/:id` zamiast do edycji; „Edytuj” w menu karty (reason: widok wyprawy powstaje dopiero w sekcji 8)
+  - 8.4b Okładka = pierwsze zdjęcie z wpisów wyprawy; LCP okładki „Trwa teraz” z `fetchpriority="high"` (reason: decyzja „okładka automatyczna”)
+  - 8.4c Statystyka „Kilometry” zamiast/obok „Zdjęcia”, gdy będą ślady GPX (sekcja 9)
 - [ ] 8.5 Widok wpisu: treść, galeria, metadane (czas · miejsce · wysokość · pogoda), edycja/usuwanie
 - [ ] 8.6 Opcjonalnie Screen Wake Lock przy dodawaniu wpisu (feature detect)
 - [ ] 8.7 E2E: dodanie wpisu z GPS (emulowana geolokalizacja) i zdjęciem → widoczny na osi czasu → zsynchronizowany
@@ -216,3 +221,5 @@ Każde zadanie: pętla komponentu (testy najpierw, axe, reduced motion, check:gr
 | 11 | 2026-12-16 | 4.4 | Chromium 160 przesuwa fokus natywnym `focusgroup`, ale nie wystawia wywnioskowanych ról menu/tablist | Role ustawiane jawnie; fallback klawiatury tam, gdzie brak `focusgroup` (Firefox, Safari) |
 | 12 | 2026-12-16 | 4.3 | Arkusz i menu (scroll-snap, anchor positioning) sprawdzone lokalnie tylko w Chromium | Firefox i WebKit w CI przed scaleniem |
 | 13 | 2026-12-16 | 5.5 | Review PR #5: przy frontendzie i API na różnych witrynach ciasteczko refresh jest third-party; Safari/ITP i blokady ciasteczek zgubią sesję po przeładowaniu | Do decyzji przy wdrożeniu → 10.2a |
+| 14 | 2026-12-17 | 6 | CI: pobranie `postgres:17` z Docker Hub kończyło się „authentication required” | Obraz z mirrora `public.ecr.aws/docker/library/postgres:17` (a9355af) |
+| 15 | 2026-12-17 | 4.3 | WebKit: axe sprawdzał menu w trakcie wejścia (@starting-style, półprzezroczyste) → fałszywy kontrast 4.33 | Test czeka, aż `opacity` popovera = 1 (a6edb94) |
