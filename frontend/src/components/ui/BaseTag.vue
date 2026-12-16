@@ -58,13 +58,15 @@ function textOf(): string {
   font: inherit;
   font-size: var(--text-sm);
   line-height: var(--text-sm--line-height);
-  color: var(--color-secondary);
+  color: var(--color-link); /* forest-700: ≥ 6:1 on the tinted chip on both paper shades */
   background: color-mix(in oklch, var(--color-secondary) 12%, transparent);
   border: 1px solid transparent;
   border-radius: var(--radius-full);
 }
 
 .tag--toggle {
+  justify-content: center;
+  min-inline-size: var(--touch-target-min);
   cursor: pointer;
   transition:
     scale var(--duration-spring-subtle) var(--ease-spring-subtle),
@@ -79,6 +81,12 @@ function textOf(): string {
   &:active {
     scale: var(--press-scale);
     transition-duration: var(--duration-press);
+  }
+
+  /* Off: outlined, so a filter does not look like a plain tag; on: filled forest. */
+  &[aria-pressed='false'] {
+    background: transparent;
+    border-color: var(--color-secondary);
   }
 
   &[aria-pressed='true'] {
@@ -97,7 +105,7 @@ function textOf(): string {
   cursor: pointer;
   background: none;
   border: 0;
-  border-radius: var(--radius-full);
+  border-radius: 0; /* the icon fills the button: rounding would clip its box (nested-radius rule) */
 
   &::after {
     position: absolute;

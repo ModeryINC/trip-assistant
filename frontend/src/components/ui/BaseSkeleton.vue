@@ -19,7 +19,7 @@ const { shape = 'text' } = defineProps<{ shape?: 'text' | 'block' | 'circle' }>(
       )
       0 0 / 200% 100% no-repeat,
     var(--color-surface-2);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md); /* same as the controls it stands in for */
   animation: shimmer var(--duration-shimmer) var(--ease-constant) infinite;
 
   &[data-shape='text'] {

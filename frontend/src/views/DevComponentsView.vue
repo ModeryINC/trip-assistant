@@ -1,0 +1,184 @@
+<script setup lang="ts">
+import { Check, CloudOff, Cloud, Moon, Plus, Settings, Sun, Trash2 } from '@lucide/vue';
+import { ref } from 'vue';
+
+import BaseButton from '@/components/ui/BaseButton.vue';
+import BaseCheckbox from '@/components/ui/BaseCheckbox.vue';
+import BaseIcon from '@/components/ui/BaseIcon.vue';
+import BaseInput from '@/components/ui/BaseInput.vue';
+import BaseSelect from '@/components/ui/BaseSelect.vue';
+import BaseSkeleton from '@/components/ui/BaseSkeleton.vue';
+import BaseSpinner from '@/components/ui/BaseSpinner.vue';
+import BaseSwitch from '@/components/ui/BaseSwitch.vue';
+import BaseTag from '@/components/ui/BaseTag.vue';
+import BaseTextarea from '@/components/ui/BaseTextarea.vue';
+import FormField from '@/components/ui/FormField.vue';
+import IconButton from '@/components/ui/IconButton.vue';
+import MenuMorphIcon from '@/components/ui/MenuMorphIcon.vue';
+import MorphIcon from '@/components/ui/MorphIcon.vue';
+import SyncBadge from '@/components/ui/SyncBadge.vue';
+import UserAvatar from '@/components/ui/UserAvatar.vue';
+import { useToasts } from '@/stores/toasts';
+
+/** Development-only gallery of every primitive and state (for check:radius and responsive-check). */
+const toasts = useToasts();
+const variants = ['primary', 'secondary', 'neutral', 'ghost', 'danger'] as const;
+
+const menuOpen = ref(false);
+const saved = ref(false);
+const dark = ref(false);
+const online = ref(true);
+const title = ref('');
+const email = ref('');
+const note = ref('');
+const visibility = ref('private');
+const weather = ref(true);
+const gps = ref(true);
+const filters = ref({ las: true, gory: false, woda: false });
+const tags = ref(['Bieszczady', 'połonina']);
+</script>
+
+<template>
+  <h1>Komponenty</h1>
+  <p class="text-muted">Strona deweloperska: wszystkie prymitywy i ich stany.</p>
+
+  <section class="grid gap-4 rounded-3xl bg-surface p-4 shadow-paper" aria-labelledby="buttons">
+    <h2 id="buttons">Przyciski</h2>
+    <div
+      v-for="size in ['md', 'sm'] as const"
+      :key="size"
+      class="flex flex-wrap items-center gap-3"
+    >
+      <BaseButton v-for="variant in variants" :key="variant" :variant="variant" :size="size">
+        {{ variant }} {{ size }}
+      </BaseButton>
+    </div>
+    <div class="flex flex-wrap items-center gap-3">
+      <BaseButton variant="primary" :icon="Plus">Dodaj wpis</BaseButton>
+      <BaseButton variant="primary" loading>Generuj relację</BaseButton>
+      <BaseButton disabled>Niedostępny</BaseButton>
+      <BaseButton variant="danger" :icon="Trash2">Usuń wyprawę</BaseButton>
+    </div>
+  </section>
+
+  <section class="grid gap-4 rounded-3xl bg-surface p-4 shadow-paper" aria-labelledby="icons">
+    <h2 id="icons">Ikony i morfing</h2>
+    <div class="flex flex-wrap items-center gap-3">
+      <BaseIcon :icon="Settings" :size="16" />
+      <BaseIcon :icon="Settings" :size="20" />
+      <BaseIcon :icon="Settings" :size="24" />
+      <IconButton label="Ustawienia" :icon="Settings" />
+      <IconButton
+        :label="menuOpen ? 'Zamknij menu' : 'Więcej'"
+        :pressed="menuOpen"
+        @click="menuOpen = !menuOpen"
+      >
+        <MenuMorphIcon :open="menuOpen" />
+      </IconButton>
+      <IconButton label="Zapisz wpis" :pressed="saved" @click="saved = !saved">
+        <MorphIcon :from="Plus" :to="Check" :active="saved" />
+      </IconButton>
+      <IconButton label="Ciemny motyw" :pressed="dark" @click="dark = !dark">
+        <MorphIcon :from="Sun" :to="Moon" :active="dark" />
+      </IconButton>
+      <IconButton label="Tryb online" :pressed="online" @click="online = !online">
+        <MorphIcon :from="CloudOff" :to="Cloud" :active="online" />
+      </IconButton>
+    </div>
+  </section>
+
+  <section
+    class="grid max-w-(--measure) gap-4 rounded-3xl bg-surface p-4 shadow-paper"
+    aria-labelledby="forms"
+  >
+    <h2 id="forms">Formularz</h2>
+    <form class="grid gap-5" novalidate @submit.prevent>
+      <FormField label="Tytuł wpisu" v-slot="field">
+        <BaseInput v-bind="field" v-model="title" placeholder="np. Widok z Tarnicy" />
+      </FormField>
+      <FormField
+        label="E-mail"
+        hint="Na ten adres wyślemy link do logowania"
+        error-message="Podaj poprawny adres e-mail"
+        v-slot="field"
+      >
+        <BaseInput v-bind="field" v-model="email" type="email" required autocomplete="email" />
+      </FormField>
+      <FormField label="Hasło" error="Hasło jest za krótkie (min. 10 znaków)" v-slot="field">
+        <BaseInput v-bind="field" type="password" autocomplete="new-password" />
+      </FormField>
+      <FormField label="Notatka" v-slot="field">
+        <BaseTextarea v-bind="field" v-model="note" />
+      </FormField>
+      <FormField label="Widoczność" v-slot="field">
+        <BaseSelect v-bind="field" v-model="visibility">
+          <option value="private">Prywatna</option>
+          <option value="link">Przez link</option>
+          <option value="public">Publiczna</option>
+        </BaseSelect>
+      </FormField>
+      <BaseCheckbox v-model="weather">Dodaj pogodę</BaseCheckbox>
+      <BaseSwitch v-model="gps" description="Pozycja z GPS telefonu przy każdym wpisie">
+        Zapisuj lokalizację
+      </BaseSwitch>
+      <div>
+        <BaseButton type="submit" variant="secondary">Sprawdź formularz</BaseButton>
+      </div>
+    </form>
+  </section>
+
+  <section class="grid gap-4 rounded-3xl bg-surface p-4 shadow-paper" aria-labelledby="tags">
+    <h2 id="tags">Tagi, stan i awatary</h2>
+    <div class="flex flex-wrap items-center gap-2">
+      <BaseTag>las</BaseTag>
+      <BaseTag v-model:pressed="filters.las">las</BaseTag>
+      <BaseTag v-model:pressed="filters.gory">góry</BaseTag>
+      <BaseTag v-model:pressed="filters.woda">woda</BaseTag>
+      <BaseTag
+        v-for="tag in tags"
+        :key="tag"
+        removable
+        @remove="tags = tags.filter((t) => t !== tag)"
+        >{{ tag }}</BaseTag
+      >
+    </div>
+    <div class="flex flex-wrap items-center gap-4">
+      <SyncBadge status="synced" />
+      <SyncBadge status="pending" :count="3" />
+      <SyncBadge status="offline" />
+    </div>
+    <div class="flex flex-wrap items-center gap-3">
+      <UserAvatar name="Ala Nowak" :size="32" />
+      <UserAvatar name="Bartek Las" />
+      <UserAvatar name="Celina" :size="48" />
+    </div>
+  </section>
+
+  <section
+    class="grid gap-4 rounded-3xl bg-surface p-4 shadow-paper"
+    aria-labelledby="loading"
+    aria-busy="true"
+  >
+    <h2 id="loading">Ładowanie</h2>
+    <BaseSpinner label="Ładowanie wypraw" />
+    <div class="grid max-w-80 gap-2">
+      <BaseSkeleton shape="circle" />
+      <BaseSkeleton shape="block" />
+      <BaseSkeleton />
+      <BaseSkeleton class="w-2/3" />
+    </div>
+  </section>
+
+  <section class="grid gap-4 rounded-3xl bg-surface p-4 shadow-paper" aria-labelledby="toasts">
+    <h2 id="toasts">Toasty</h2>
+    <div class="flex flex-wrap gap-3">
+      <BaseButton @click="toasts.show('Zapisano wpis')">Pokaż informację</BaseButton>
+      <BaseButton @click="toasts.show('Wyprawa zsynchronizowana', { tone: 'success' })">
+        Pokaż sukces
+      </BaseButton>
+      <BaseButton @click="toasts.show('Nie udało się wysłać zdjęcia', { tone: 'error' })">
+        Pokaż błąd
+      </BaseButton>
+    </div>
+  </section>
+</template>
