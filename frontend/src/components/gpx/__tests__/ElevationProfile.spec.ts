@@ -1,7 +1,9 @@
 import { fireEvent, render, screen } from '@testing-library/vue';
-import { describe, expect, it } from 'vitest';
+import { createPinia, setActivePinia } from 'pinia';
+import { beforeEach, describe, expect, it } from 'vitest';
 
 import type { TrackPoint } from '@/services/gpx/measure';
+import { usePreferences } from '@/stores/preferences';
 import { expectNoAxeViolations } from '@/test/axe';
 import ElevationProfile from '../ElevationProfile.vue';
 
@@ -12,7 +14,20 @@ const climb: TrackPoint[] = [
   [49.03, 22, 1100, null],
 ];
 
+beforeEach(() => {
+  localStorage.clear(); // the units choice is kept there
+  setActivePinia(createPinia());
+});
+
 describe('ElevationProfile', () => {
+  it('speaks feet and miles when chosen', () => {
+    usePreferences().setUnits('imperial');
+    render(ElevationProfile, { props: { points: climb, name: 'D', index: null } });
+    expect(screen.getByRole('figure')).toHaveTextContent(
+      'Najwyżej 3937 ft, najniżej 3281 ft n.p.m. na 2,1 mili.',
+    );
+  });
+
   it('reads the profile out in words and as a slider along the route', async () => {
     const { container, emitted } = render(ElevationProfile, {
       props: { points: climb, name: 'Dzień 1', index: null },

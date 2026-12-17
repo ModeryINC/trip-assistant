@@ -107,6 +107,10 @@
   --color-secondary: light-dark(var(--forest-600), #9cc79a);
   --color-on-secondary: light-dark(#fff, #0f2410);
   --color-route: var(--forest-600);
+  --color-chart: light-dark(
+    #2f7d3f,
+    #5fb365
+  ); /* a chart's one series: forest, more saturated (dataviz validator) */
   --color-accent: light-dark(var(--copper-700), #d49a68);
   --color-on-accent: light-dark(#fff, var(--bark));
   --color-highlight: light-dark(var(--copper), #d49a68);

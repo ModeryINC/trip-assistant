@@ -21,6 +21,8 @@ const views: Record<string, RouteRecordRaw['component']> = {
   map: () => import('@/views/MapView.vue'),
   explore: () => import('@/views/ExploreView.vue'),
   profile: () => import('@/views/ProfileView.vue'),
+  analytics: () => import('@/views/AnalyticsView.vue'),
+  diagnostics: () => import('@/views/DiagnosticsView.vue'),
   settings: () => import('@/views/SettingsView.vue'),
   privacy: () => import('@/views/PrivacyView.vue'),
 };

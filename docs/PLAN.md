@@ -200,9 +200,13 @@ Każde zadanie: pętla komponentu (testy najpierw, axe, reduced motion, check:gr
   - Testy: plik otwiera się offline, waliduje się, rozmiar w rozsądnym limicie
 
 ## 14. Analityka i diagnostyka · gałąź `feature/14-analytics`
-- [ ] 14.1 Analityka: dystans, przewyższenia, liczba wypraw/wpisów, aktywność w czasie (własne SVG; dataviz wg skilla `dataviz`), tabela jako alternatywa
-- [ ] 14.2 Diagnostyka: wersja frontu i backendu, health, online/offline, kolejka sync, uprawnienia (Permissions API), zajętość (`navigator.storage.estimate()`), przycisk „Wyczyść dane lokalne” z potwierdzeniem
-- [ ] 14.3 Ustawienia: motyw, język, jednostki
+- [x] 14.1 Analityka: dystans, przewyższenia, liczba wypraw/wpisów, aktywność w czasie (własne SVG; dataviz wg skilla `dataviz`), tabela jako alternatywa
+  - Kolor serii `--color-chart` (#2f7d3f / #5fb365): leśna zieleń marki #2e6b3d nie przeszła progu nasycenia walidatora `dataviz`; obie wersje przechodzą na jasnym i ciemnym tle
+  - Wykres kolumnowy obsługiwany klawiaturą (`role="slider"`, strzałki, Home/End), tabele w `<details>`
+- [x] 14.2 Diagnostyka: wersja frontu i backendu, health, online/offline, kolejka sync, uprawnienia (Permissions API), zajętość (`navigator.storage.estimate()`), przycisk „Wyczyść dane lokalne” z potwierdzeniem
+  - Backend bierze commit z `RENDER_GIT_COMMIT`, gdy brak `COMMIT_SHA` (na Render pokazywał „dev”); front wersję, commit i datę builda z Vite `define`
+  - Czyszczenie usuwa bazę IndexedDB konta i pobiera dane od nowa; inne karty zamykają bazę i przeładowują się
+- [x] 14.3 Ustawienia: motyw, język, jednostki (metryczne/imperialne: dystans, wysokość, temperatura, wiatr)
 
 ## 15. Agentic Coding i dług techniczny · gałąź `chore/debt`
 - [ ] 15.1 Przegląd kodu wygenerowanego przez agenta: `/code-review`, `simplify`, `security-review`; lista ustaleń w `docs/REVIEW.md`

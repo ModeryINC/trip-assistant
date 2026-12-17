@@ -81,7 +81,7 @@ describe('TripFinishedView', () => {
       global: { plugins: [router] },
     });
     await screen.findByRole('heading', { level: 1, name: 'Bieszczady' });
-    await screen.findByText('12,3');
+    await screen.findByText('12,3 km');
 
     const stats = Object.fromEntries(
       [...container.querySelectorAll('.finished__stat')].map((stat) => [
@@ -93,8 +93,8 @@ describe('TripFinishedView', () => {
       Dni: '3',
       Wpisy: '2',
       Zdjęcia: '3',
-      Kilometry: '12,3',
-      'Metry w górę': '720',
+      Dystans: '12,3 km',
+      Podejścia: '720 m',
     });
     expect(screen.getByRole('img', { name: 'Szkic trasy wyprawy' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Generuj relację' })).toHaveAttribute(

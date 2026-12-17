@@ -1,4 +1,4 @@
-import { copyFileSync } from 'node:fs';
+import { copyFileSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath, URL } from 'node:url';
 
@@ -9,6 +9,16 @@ import { VitePWA } from 'vite-plugin-pwa';
 import vueDevTools from 'vite-plugin-vue-devtools';
 
 // https://vite.dev/config/
+
+/** What this build is, for Diagnostics: the package version, the commit (GitHub Actions sets GITHUB_SHA), the time. */
+const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as {
+  version: string;
+};
+const build = {
+  __APP_VERSION__: JSON.stringify(pkg.version),
+  __APP_COMMIT__: JSON.stringify((process.env.GITHUB_SHA ?? 'dev').slice(0, 7)),
+  __APP_BUILT__: JSON.stringify(new Date().toISOString()),
+};
 /**
  * GitHub Pages has no SPA rewrites: it serves 404.html for unknown paths. A copy of
  * index.html there lets a reload or a shared link of any route start the app.
@@ -80,6 +90,7 @@ export default defineConfig({
   preview: { proxy: { '/api': apiTarget } },
   // vue-i18n feature flags: Composition API only, no devtools hooks in production.
   define: {
+    ...build,
     __VUE_I18N_FULL_INSTALL__: true,
     __VUE_I18N_LEGACY_API__: false,
     __INTLIFY_PROD_DEVTOOLS__: false,

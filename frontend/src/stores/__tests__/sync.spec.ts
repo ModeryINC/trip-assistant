@@ -200,4 +200,31 @@ describe('sync store – waking the server', () => {
     events.dispatchEvent(new Event('online'));
     await vi.waitFor(() => expect(sync.server).toBe('up'));
   });
+
+  it('clears the local data and starts again empty', async () => {
+    const { sync, api } = setup();
+    api.post.mockRejectedValue(new Error('server down')); // the change stays waiting
+    await sync.start('u1');
+    await sync.record(op('a'));
+    await sync.db!.put('drafts', { key: 'k', data: 1, updated_at: '' });
+    expect(sync.pending).toBe(1);
+
+    await sync.clearLocal('u1');
+    expect(sync.pending).toBe(0);
+    expect(await sync.db!.count('drafts')).toBe(0);
+  });
+
+  it('lets go of its database when another tab deletes it', async () => {
+    const onReplaced = vi.fn<() => void>();
+    const sync = useSync();
+    sync.use({ api: setup().api, events: new EventTarget(), isOnline: () => true, onReplaced });
+    await sync.start('u1');
+
+    setActivePinia(createPinia()); // the other tab
+    const other = useSync();
+    other.use({ api: setup().api, events: new EventTarget(), isOnline: () => true });
+    await other.clearLocal('u1'); // would wait forever if the first tab held on
+    expect(onReplaced).toHaveBeenCalledOnce();
+    other.stop();
+  });
 });

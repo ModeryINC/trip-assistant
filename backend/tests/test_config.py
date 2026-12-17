@@ -62,3 +62,14 @@ def test_a_postgres_url_pasted_from_supabase_uses_psycopg_3(
     monkeypatch.setenv("DATABASE_URL", given)
     monkeypatch.setenv("JWT_SECRET", "x" * 32)
     assert load_settings(env_file=None).database_url == used
+
+
+def test_commit_comes_from_render_when_not_set(monkeypatch: pytest.MonkeyPatch) -> None:
+    for name, value in VALID.items():
+        monkeypatch.setenv(name, value)
+    monkeypatch.delenv("COMMIT_SHA", raising=False)
+    monkeypatch.setenv("RENDER_GIT_COMMIT", "5f47694abc")
+    assert load_settings(env_file=None).commit_sha == "5f47694abc"
+
+    monkeypatch.setenv("COMMIT_SHA", "1234567")  # set by hand: wins
+    assert load_settings(env_file=None).commit_sha == "1234567"

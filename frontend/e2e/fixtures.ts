@@ -197,7 +197,12 @@ function fakeBackend(signedIn: boolean, seed: Seed | null) {
         current = null;
         return route.fulfill({ status: 204 });
       case 'GET /health':
-        return reply(200, { status: 'ok' });
+        return reply(200, {
+          status: 'ok',
+          version: '0.1.0',
+          commit: 'e2e1234',
+          checks: { database: 'ok', storage: 'configured' },
+        });
       case 'POST /sync':
         if (!current) return reply(401, { detail: 'invalid_token' });
         return reply(200, {
