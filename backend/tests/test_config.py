@@ -39,3 +39,26 @@ def test_secrets_never_appear_in_repr(monkeypatch: pytest.MonkeyPatch) -> None:
     assert "x" * 32 not in repr(settings)
     assert "gemini-secret-value" not in repr(settings)
     assert settings.jwt_secret.get_secret_value() == "x" * 32
+
+
+@pytest.mark.parametrize(
+    ("given", "used"),
+    [
+        (
+            "postgresql://u:p@db.example.com:5432/postgres",
+            "postgresql+psycopg://u:p@db.example.com:5432/postgres",
+        ),
+        (
+            "postgres://u:p@db.example.com/postgres",
+            "postgresql+psycopg://u:p@db.example.com/postgres",
+        ),
+        ("postgresql+psycopg://u:p@h/d", "postgresql+psycopg://u:p@h/d"),
+        ("sqlite:///./dev.db", "sqlite:///./dev.db"),
+    ],
+)
+def test_a_postgres_url_pasted_from_supabase_uses_psycopg_3(
+    monkeypatch: pytest.MonkeyPatch, given: str, used: str
+) -> None:
+    monkeypatch.setenv("DATABASE_URL", given)
+    monkeypatch.setenv("JWT_SECRET", "x" * 32)
+    assert load_settings(env_file=None).database_url == used

@@ -201,3 +201,28 @@ def test_password_never_reaches_the_logs(
 
     assert PASSWORD not in caplog.text
     assert "wrong-one!" not in caplog.text
+
+
+def test_production_cookie_works_across_sites_and_partitioned(
+    settings: Settings, engine: object, storage: object
+) -> None:
+    """GitHub Pages and Render are different sites: SameSite=None; Secure, and Partitioned
+    (CHIPS), so browsers that block third-party cookies but allow partitioned ones keep the
+    session (the app is always the top-level site)."""
+    from app.main import create_app
+
+    production = settings.model_copy(
+        update={"environment": "production", "cors_origins": ["https://example.github.io"]}
+    )
+    with TestClient(create_app(production, engine=engine, storage=storage)) as client:  # type: ignore[arg-type]
+        response = client.post(
+            "/api/auth/register",
+            json={"email": "ala@example.com", "password": PASSWORD, "display_name": "Ala"},
+        )
+        assert response.status_code == 201, response.text
+        cookie = response.headers["set-cookie"]
+        for attribute in ("HttpOnly", "Secure", "SameSite=none", "Partitioned"):
+            assert attribute.lower() in cookie.lower()
+        token = response.json()["access_token"]
+        out = client.post("/api/auth/logout", headers={**CSRF, **bearer(token)})
+        assert "partitioned" in out.headers["set-cookie"].lower()

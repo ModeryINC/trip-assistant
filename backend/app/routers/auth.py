@@ -51,8 +51,11 @@ def _issue(
         path=COOKIE_PATH,
         httponly=True,
         secure=settings.secure_cookies,
-        # Frontend (GitHub Pages) and API (Render) are different sites in production.
+        # Frontend (GitHub Pages) and API (Render) are different sites in production. A
+        # partitioned cookie (CHIPS) survives where third-party cookies are blocked but
+        # partitioned ones are not: the app is always the top-level site.
         samesite="none" if settings.secure_cookies else "lax",
+        partitioned=settings.secure_cookies,
     )
     return TokenOut(
         access_token=create_access_token(str(user.id), settings),
@@ -165,6 +168,7 @@ def logout(
         httponly=True,
         secure=settings.secure_cookies,
         samesite="none" if settings.secure_cookies else "lax",
+        partitioned=settings.secure_cookies,  # must match, or the cookie stays
     )
 
 
