@@ -10,7 +10,9 @@ import { createApiClient } from './api/client';
 import router from './router';
 import { installNavigationEffects } from './router/effects';
 import { installAuthGuard } from './router/guard';
+import { useAnalytics } from './stores/analytics';
 import { useCommunity } from './stores/community';
+import { useDiagnostics } from './stores/diagnostics';
 import { useEntries } from './stores/entries';
 import { useTracks } from '@/stores/tracks';
 import { usePlaces } from './stores/places';
@@ -38,6 +40,8 @@ useEntries(pinia).use(api); // and the open trip's entries
 useTracks(pinia).use(api); // and its GPX tracks
 usePlaces(pinia).use(api); // and, for the map, every trip's entries once
 useCommunity(pinia).use(api); // shared trips, Discover, profiles: online only
+useAnalytics(pinia).use(api); // the numbers of every trip, once Analytics is opened
+useDiagnostics(pinia).use(api); // the server check in Diagnostics
 useReports(pinia).use(api); // AI trip stories: written on the server, drafts kept here
 watch(
   () => session.user?.id,

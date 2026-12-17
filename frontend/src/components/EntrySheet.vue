@@ -3,6 +3,7 @@ import { Camera, ImagePlus, LocateFixed, MapPinned, X } from '@lucide/vue';
 import { computed, ref, useId, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
+import { useUnits } from '@/composables/useUnits';
 import { useWakeLock } from '@/composables/useWakeLock';
 import { locate, LocateError, type Fix, type LocateReason } from '@/services/geo/locate';
 import { compressPhoto, type CompressedPhoto } from '@/services/photos/compress';
@@ -28,6 +29,7 @@ import IconButton from './ui/IconButton.vue';
  * closed sheet or a dead battery loses nothing. The screen stays on while it is open.
  */
 const { t } = useI18n();
+const units = useUnits();
 const sheet = useEntrySheet();
 const trips = useTrips();
 const entries = useEntries();
@@ -273,7 +275,7 @@ const where = computed(() => {
   if (!f) return '';
   const place = `${f.lat.toFixed(5)}, ${f.lng.toFixed(5)}`;
   if (f.accuracy === null) return `${place} · ${t('pick.manual')}`;
-  return t('entry.position', { place, accuracy: Math.round(f.accuracy) });
+  return t('entry.position', { place, accuracy: units.height(f.accuracy) });
 });
 
 /** A position set by hand: no GPS accuracy, and the altitude was the old place's. */

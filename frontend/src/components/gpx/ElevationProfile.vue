@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
+import { useUnits } from '@/composables/useUnits';
 import { metres, type TrackPoint } from '@/services/gpx/measure';
 
 /**
@@ -12,7 +13,8 @@ import { metres, type TrackPoint } from '@/services/gpx/measure';
  */
 const { points, name } = defineProps<{ points: TrackPoint[]; name: string }>();
 const index = defineModel<number | null>('index', { default: null });
-const { t, locale } = useI18n();
+const { t } = useI18n();
+const units = useUnits();
 
 const W = 600;
 const H = 160;
@@ -40,13 +42,6 @@ const line = computed(() =>
 );
 const area = computed(() => `M0,${H} L${line.value.replaceAll(' ', ' L')} L${W},${H} Z`);
 
-const km = (m: number) =>
-  new Intl.NumberFormat(locale.value, {
-    minimumFractionDigits: 1,
-    maximumFractionDigits: 1,
-  }).format(m / 1000);
-const whole = (m: number) => new Intl.NumberFormat(locale.value).format(Math.round(m));
-
 /** The nearest point with an elevation (a file may lack some). */
 function elevationAt(i: number) {
   for (let d = 0; d < points.length; d++) {
@@ -60,8 +55,8 @@ const valueText = computed(() => {
   const i = index.value ?? 0;
   const e = elevationAt(i);
   return e === null
-    ? t('gpx.at', { km: km(along.value[i]!) })
-    : t('gpx.atElevation', { km: km(along.value[i]!), m: whole(e) });
+    ? t('gpx.at', { distance: units.distance(along.value[i]!) })
+    : t('gpx.atElevation', { distance: units.distance(along.value[i]!), height: units.height(e) });
 });
 
 const marker = computed(() => {
@@ -88,7 +83,13 @@ function hover(event: PointerEvent) {
     <figcaption id="profile-caption" class="profile__caption">
       <span class="profile__title">{{ t('gpx.profile', { name }) }}</span>
       <span v-if="elevations.length" class="profile__summary">
-        {{ t('gpx.summary', { high: whole(high), low: whole(low), km: km(total) }) }}
+        {{
+          t('gpx.summary', {
+            high: units.height(high),
+            low: units.height(low),
+            distance: units.distance(total),
+          })
+        }}
       </span>
       <span v-else class="profile__summary">{{ t('gpx.noElevation') }}</span>
     </figcaption>

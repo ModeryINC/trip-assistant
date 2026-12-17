@@ -2,7 +2,7 @@ import type { IDBPDatabase } from 'idb';
 import { defineStore } from 'pinia';
 import { computed, ref, shallowRef } from 'vue';
 
-import { openTripDb, type SyncOperation, type TripDb } from '@/services/db';
+import { deleteTripDb, openTripDb, type SyncOperation, type TripDb } from '@/services/db';
 import { createSyncEngine, enqueue, pendingCount, type SyncApi } from '@/services/sync/queue';
 
 interface Deps {
@@ -11,6 +11,11 @@ interface Deps {
   /** Where `online` / `offline` events come from (window in the app). */
   events?: EventTarget;
   isOnline?: () => boolean;
+  /**
+   * Another tab deletes or upgrades this account's database: this one has closed it and
+   * starts again (the app reloads, picking up the new database or version).
+   */
+  onReplaced?: () => void;
 }
 
 /** unknown: not asked yet (or offline); connecting: the free server may take a minute. */
@@ -108,6 +113,26 @@ export const useSync = defineStore('sync', () => {
     }
   }
 
+  async function start(userId: string) {
+    if (!deps) throw new Error('useSync: call use(deps) first');
+    stop();
+    const mine = session;
+    const opened = await openTripDb(userId, {
+      blocking: () => {
+        opened.close();
+        if (db.value === opened) deps?.onReplaced();
+      },
+    });
+    if (mine !== session) return void opened.close(); // stopped while opening
+    db.value = opened;
+    engine = createSyncEngine({ db: opened, api: deps.api });
+    online.value = deps.isOnline();
+    deps.events.addEventListener('online', onOnline);
+    deps.events.addEventListener('offline', onOffline);
+    pending.value = await pendingCount(opened);
+    await flush();
+  }
+
   function stop() {
     session++;
     clearTimeout(retry);
@@ -137,23 +162,24 @@ export const useSync = defineStore('sync', () => {
         api: given.api,
         events: given.events ?? window,
         isOnline: given.isOnline ?? (() => navigator.onLine),
+        onReplaced: given.onReplaced ?? (() => window.location.reload()),
       };
     },
-    async start(userId: string) {
-      if (!deps) throw new Error('useSync: call use(deps) first');
-      stop();
-      const mine = session;
-      const opened = await openTripDb(userId);
-      if (mine !== session) return void opened.close(); // stopped while opening
-      db.value = opened;
-      engine = createSyncEngine({ db: opened, api: deps.api });
-      online.value = deps.isOnline();
-      deps.events.addEventListener('online', onOnline);
-      deps.events.addEventListener('offline', onOffline);
-      pending.value = await pendingCount(opened);
-      await flush();
-    },
+    start,
     stop,
+    /**
+     * Diagnostics' "clear local data": deletes this account's database on the device, then
+     * opens it anew and fetches everything from the server. What was not sent is lost (the
+     * view says how much first). Rejects with "blocked" while another tab holds it open.
+     */
+    async clearLocal(userId: string) {
+      stop();
+      try {
+        await deleteTripDb(userId);
+      } finally {
+        await start(userId);
+      }
+    },
     /**
      * Queues a local change; resolves once it is safe on the device. Sending starts right
      * away in the background (it may wait a minute for a sleeping server; the UI must not).

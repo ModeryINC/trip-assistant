@@ -2,6 +2,7 @@
 import { ArrowRight } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 
+import { useUnits } from '@/composables/useUnits';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import { useTripFormat } from '@/composables/useTripFormat';
 import type { Place } from '@/stores/places';
@@ -9,6 +10,7 @@ import type { Place } from '@/stores/places';
 /** One place's details: its photo, trip, time, accuracy and a way into the entry. */
 const { place } = defineProps<{ place: Place }>();
 const { t } = useI18n();
+const units = useUnits();
 const { dateTime } = useTripFormat();
 </script>
 
@@ -30,11 +32,11 @@ const { dateTime } = useTripFormat();
     </p>
     <p v-if="place.accuracy !== null || place.altitude !== null" class="point__meta">
       <template v-if="place.accuracy !== null">{{
-        t('map.accuracy', { m: Math.round(place.accuracy) })
+        t('map.accuracy', { m: units.height(place.accuracy) })
       }}</template>
       <template v-if="place.accuracy !== null && place.altitude !== null"> · </template>
       <template v-if="place.altitude !== null">{{
-        t('map.altitude', { m: Math.round(place.altitude) })
+        t('map.altitude', { m: units.height(place.altitude) })
       }}</template>
     </p>
     <BaseButton

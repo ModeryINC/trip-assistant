@@ -1,6 +1,7 @@
 import { useI18n } from 'vue-i18n';
 
 import type { LocalTrip, Weather } from '@/services/db';
+import { useUnits } from './useUnits';
 
 /** A calendar date (YYYY-MM-DD) as a local Date at midnight. */
 const calendarDay = (value: string) => {
@@ -20,9 +21,10 @@ const WEATHER: [number[], string][] = [
   [[95, 96, 99], 'storm'],
 ];
 
-/** Dates, times and weather of trips and entries, in the app's language. */
+/** Dates, times and weather of trips and entries, in the app's language and units. */
 export function useTripFormat() {
   const { t, locale } = useI18n();
+  const units = useUnits();
   const long = () =>
     new Intl.DateTimeFormat(locale.value, { day: 'numeric', month: 'long', year: 'numeric' });
 
@@ -57,12 +59,12 @@ export function useTripFormat() {
       if (!weather) return '';
       const parts: string[] = [];
       if (weather.temperature_c !== undefined) {
-        parts.push(t('weather.temperature', { value: Math.round(weather.temperature_c) }));
+        parts.push(units.temperature(weather.temperature_c));
       }
       const kind = WEATHER.find(([codes]) => codes.includes(weather.weather_code ?? -1))?.[1];
       if (kind) parts.push(t(`weather.kind.${kind}`));
       if (weather.wind_kmh !== undefined) {
-        parts.push(t('weather.wind', { value: Math.round(weather.wind_kmh) }));
+        parts.push(t('weather.wind', { value: units.speed(weather.wind_kmh) }));
       }
       return parts.join(', ');
     },

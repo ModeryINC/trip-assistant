@@ -3,6 +3,7 @@ import { Trash2 } from '@lucide/vue';
 import { computed, defineAsyncComponent, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
+import { useUnits } from '@/composables/useUnits';
 import BaseDialog from '@/components/BaseDialog.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import BaseSelect from '@/components/ui/BaseSelect.vue';
@@ -18,7 +19,8 @@ import { useTracks } from '@/stores/tracks';
  * as `cursor`, for the map.
  */
 const cursor = defineModel<{ lat: number; lng: number } | null>('cursor', { default: null });
-const { t, locale } = useI18n();
+const { t } = useI18n();
+const units = useUnits();
 const tracks = useTracks();
 const toasts = useToasts();
 const ElevationProfile = defineAsyncComponent(() => import('./ElevationProfile.vue'));
@@ -37,16 +39,11 @@ watch([index, shown], ([i, track]) => {
   cursor.value = point ? { lat: point[0], lng: point[1] } : null;
 });
 
-const km = (m: number) =>
-  new Intl.NumberFormat(locale.value, {
-    minimumFractionDigits: 1,
-    maximumFractionDigits: 1,
-  }).format(m / 1000);
 const meta = (track: LocalTrack) =>
   [
-    `${km(track.distance_m)} km`,
-    track.elevation_gain_m === null ? null : `↑ ${Math.round(track.elevation_gain_m)} m`,
-    track.elevation_loss_m === null ? null : `↓ ${Math.round(track.elevation_loss_m)} m`,
+    units.distance(track.distance_m),
+    track.elevation_gain_m === null ? null : `↑ ${units.height(track.elevation_gain_m)}`,
+    track.elevation_loss_m === null ? null : `↓ ${units.height(track.elevation_loss_m)}`,
   ].filter((part): part is string => part !== null);
 
 const removing = ref<LocalTrack | null>(null);

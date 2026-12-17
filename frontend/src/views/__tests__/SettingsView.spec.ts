@@ -33,4 +33,13 @@ describe('SettingsView', () => {
     expect(prefs.theme).toBe('dark');
     expect(prefs.locale).toBe('en');
   });
+
+  it('switches units, kept for the next visit', async () => {
+    const user = userEvent.setup();
+    render(SettingsView);
+    expect(screen.getByRole('radio', { name: 'Metryczne' })).toBeChecked();
+    await user.click(screen.getByRole('radio', { name: 'Imperialne' }));
+    expect(usePreferences().units).toBe('imperial');
+    expect(localStorage.getItem('ta-units')).toBe('imperial');
+  });
 });

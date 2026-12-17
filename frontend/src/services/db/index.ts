@@ -1,4 +1,5 @@
 import {
+  deleteDB,
   openDB,
   type DBSchema,
   type IDBPDatabase,
@@ -186,11 +187,34 @@ export const MIGRATIONS: Migration[] = [
 
 export const DB_VERSION = MIGRATIONS.length;
 
-export function openTripDb(userId: string, { migrations = MIGRATIONS } = {}) {
-  return openDB<TripDb>(`trip-assistant-${userId}`, migrations.length, {
+const tripDbName = (userId: string) => `trip-assistant-${userId}`;
+
+/**
+ * `blocking`: another tab wants to delete or upgrade this database; close it there
+ * (otherwise that tab waits for this one forever).
+ */
+export function openTripDb(
+  userId: string,
+  { migrations = MIGRATIONS, blocking }: { migrations?: Migration[]; blocking?: () => void } = {},
+) {
+  return openDB<TripDb>(tripDbName(userId), migrations.length, {
     upgrade(db, oldVersion, _newVersion, tx) {
       for (const migrate of migrations.slice(oldVersion)) migrate(db, tx);
     },
+    blocking,
+  });
+}
+
+/**
+ * Deletes an account's database on this device. Rejects with "blocked" when another tab
+ * keeps it open and does not let go (the deletion still happens once it closes).
+ */
+export function deleteTripDb(userId: string) {
+  return new Promise<void>((resolve, reject) => {
+    deleteDB(tripDbName(userId), { blocked: () => reject(new Error('blocked')) }).then(
+      resolve,
+      reject,
+    );
   });
 }
 

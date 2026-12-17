@@ -3,6 +3,7 @@ import { Sparkles } from '@lucide/vue';
 import { computed, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
+import { useUnits } from '@/composables/useUnits';
 import EmptyState from '@/components/EmptyState.vue';
 import RouteSketch from '@/components/report/RouteSketch.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
@@ -16,7 +17,8 @@ import { localDate, tripDays, useTrips } from '@/stores/trips';
  * the one copper action, writing the report.
  */
 const { id } = defineProps<{ id: string }>();
-const { t, n } = useI18n();
+const { t } = useI18n();
+const units = useUnits();
 const trips = useTrips();
 const entries = useEntries();
 const tracks = useTracks();
@@ -36,7 +38,7 @@ const places = computed(() =>
 const routes = computed(() => tracks.tracks.map((track) => track.points));
 
 const stats = computed(() => {
-  const km = tracks.tracks.reduce((sum, track) => sum + track.distance_m, 0) / 1000;
+  const metres = tracks.tracks.reduce((sum, track) => sum + track.distance_m, 0);
   const climb = tracks.tracks.reduce((sum, track) => sum + (track.elevation_gain_m ?? 0), 0);
   const days = trip.value ? tripDays(trip.value, localDate(new Date())) : 0;
   return [
@@ -47,8 +49,8 @@ const stats = computed(() => {
       value: entries.entries.reduce((sum, entry) => sum + entry.photos.length, 0),
       show: true,
     },
-    { key: 'km', value: n(km, { maximumFractionDigits: 1 }), show: km > 0 },
-    { key: 'climb', value: n(Math.round(climb)), show: climb > 0 },
+    { key: 'km', value: units.distance(metres), show: metres > 0 },
+    { key: 'climb', value: units.height(climb), show: climb > 0 },
   ].filter((stat) => stat.show);
 });
 </script>

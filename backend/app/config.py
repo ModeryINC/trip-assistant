@@ -1,7 +1,7 @@
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field, SecretStr, ValidationError, field_validator
+from pydantic import AliasChoices, Field, SecretStr, ValidationError, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -16,7 +16,10 @@ class Settings(BaseSettings):
 
     environment: Literal["development", "test", "production"] = "development"
     app_version: str = "0.1.0"
-    commit_sha: str = "dev"
+    # COMMIT_SHA when set; on Render, the commit it deployed (it sets RENDER_GIT_COMMIT itself)
+    commit_sha: str = Field(
+        default="dev", validation_alias=AliasChoices("COMMIT_SHA", "RENDER_GIT_COMMIT")
+    )
 
     database_url: str
     jwt_secret: SecretStr = Field(min_length=32)

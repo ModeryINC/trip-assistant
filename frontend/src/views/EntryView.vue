@@ -4,6 +4,7 @@ import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 
+import { useUnits } from '@/composables/useUnits';
 import BaseDialog from '@/components/BaseDialog.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import PhotoGallery from '@/components/PhotoGallery.vue';
@@ -20,6 +21,7 @@ import { useToasts } from '@/stores/toasts';
  */
 const { id, entryId } = defineProps<{ id: string; entryId: string }>();
 const { t } = useI18n();
+const units = useUnits();
 const entries = useEntries();
 const sheet = useEntrySheet();
 const toasts = useToasts();
@@ -48,7 +50,7 @@ const place = computed(() => {
   const coords = `${e.lat.toFixed(5)}, ${e.lng.toFixed(5)}`;
   return e.accuracy === null
     ? coords
-    : t('entry.position', { place: coords, accuracy: e.accuracy });
+    : t('entry.position', { place: coords, accuracy: units.height(e.accuracy) });
 });
 
 const confirmOpen = ref(false);
@@ -95,7 +97,7 @@ async function onConfirm(answer: string) {
       </div>
       <div v-if="entry.altitude !== null">
         <dt>{{ t('entryView.altitude') }}</dt>
-        <dd>{{ t('entryView.metres', { n: entry.altitude }) }}</dd>
+        <dd>{{ t('entryView.metres', { n: units.height(entry.altitude) }) }}</dd>
       </div>
       <div v-if="entry.weather">
         <dt>{{ t('entryView.weather') }}</dt>
