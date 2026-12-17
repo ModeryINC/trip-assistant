@@ -82,3 +82,26 @@ test('finishing and deleting a trip from its menu', async ({ page }) => {
     page.getByRole('heading', { level: 2, name: 'Pierwsza wyprawa czeka' }),
   ).toBeVisible();
 });
+
+test('the four summary tiles: four in a row, two by two, or one column', async ({ page }) => {
+  await page.goto('/trips/new');
+  await page.getByLabel('Nazwa').fill('Bieszczady');
+  await page.getByRole('button', { name: 'Utwórz wyprawę' }).click();
+  const tiles = page.getByRole('region', { name: 'Podsumowanie' }).locator('.trips__stat');
+  const rows = async () =>
+    new Set(
+      await tiles.evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().top))),
+    ).size;
+  for (const [width, expected] of [
+    [1440, 1],
+    [1024, 1],
+    [768, 1],
+    [600, 2],
+    [390, 2],
+    [320, 2],
+    [240, 4],
+  ] as const) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect.poll(rows, { message: `${width}px` }).toBe(expected);
+  }
+});

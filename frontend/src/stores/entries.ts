@@ -14,7 +14,7 @@ import { useSync } from './sync';
 /** What the entry form edits. */
 export type EntryFields = EntryData;
 
-export interface PhotoView {
+interface PhotoView {
   id: string;
   url: string;
   width: number;

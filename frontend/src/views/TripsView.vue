@@ -1,7 +1,10 @@
 <script setup lang="ts">
-import { CircleCheck, Plus, RotateCcw, Trash2 } from '@lucide/vue';
+import { CircleCheck, Pencil, Plus, RotateCcw, Trash2 } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useRouter } from 'vue-router';
+
+import { useTripFormat } from '@/composables/useTripFormat';
 
 import ActionMenu from '@/components/ActionMenu.vue';
 import BaseDialog from '@/components/BaseDialog.vue';
@@ -18,11 +21,13 @@ import { localDate, tripDays, useTrips } from '@/stores/trips';
 /**
  * Trips dashboard: the trip in progress first (Zeigarnik: unfinished work is resumable),
  * then the quick stats and the list with a status filter. "New trip" is the view's one
- * copper action. Covers are a placeholder until trips have photos (section 8).
+ * copper action. A card opens the trip; its cover is the trip's first photo, else a sketch.
  */
-const { t, locale } = useI18n();
+const { t } = useI18n();
+const { tripDates: dates } = useTripFormat();
 const trips = useTrips();
 const toasts = useToasts();
+const router = useRouter();
 
 type Filter = 'all' | LocalTrip['status'];
 const filter = ref<Filter>('all');
@@ -32,25 +37,16 @@ const shown = computed(() =>
 const today = localDate(new Date());
 
 const STATS = ['trips', 'entries', 'days', 'photos'] as const;
-const image = { src: cover, alt: '', width: 400, height: 300 };
-
-function day(value: string) {
-  const [y, m, d] = value.split('-').map(Number);
-  return new Date(y!, m! - 1, d);
-}
-
-function dates(trip: LocalTrip) {
-  const format = new Intl.DateTimeFormat(locale.value, {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  });
-  if (!trip.start_date) return t('trips.noDates');
-  if (!trip.end_date) return t('trips.since', { date: format.format(day(trip.start_date)) });
-  return format.formatRange(day(trip.start_date), day(trip.end_date));
+// Decorative (alt=""): the card title names the trip.
+function image(trip: LocalTrip) {
+  const photo = trips.covers[trip.client_id];
+  return photo
+    ? { src: photo.url, alt: '', width: photo.width, height: photo.height }
+    : { src: cover, alt: '', width: 400, height: 300 };
 }
 
 const menu = (trip: LocalTrip) => [
+  { id: 'edit', label: t('trips.edit'), icon: Pencil },
   trip.status === 'active'
     ? { id: 'finish', label: t('trips.finish'), icon: CircleCheck }
     : { id: 'reopen', label: t('trips.reopen'), icon: RotateCcw },
@@ -61,6 +57,10 @@ const deleting = ref<LocalTrip | null>(null);
 const confirmOpen = ref(false);
 
 async function act(trip: LocalTrip, action: string) {
+  if (action === 'edit') {
+    await router.push(`/trips/${trip.client_id}/edit`);
+    return;
+  }
   if (action === 'delete') {
     deleting.value = trip;
     confirmOpen.value = true;
@@ -116,8 +116,9 @@ async function onConfirm(answer: string) {
         <h2 id="trips-current">{{ t('trips.current') }}</h2>
         <ContentCard
           :title="trips.active.title"
-          :to="`/trips/${trips.active.client_id}/edit`"
-          :image="image"
+          :to="`/trips/${trips.active.client_id}`"
+          :image="image(trips.active)"
+          priority
           :heading-level="3"
         >
           <template #meta>
@@ -156,7 +157,7 @@ async function onConfirm(answer: string) {
         </div>
         <ul class="trips__list" :aria-label="t('trips.listLabel')">
           <li v-for="trip in shown" :key="trip.client_id">
-            <ContentCard :title="trip.title" :to="`/trips/${trip.client_id}/edit`" :image="image">
+            <ContentCard :title="trip.title" :to="`/trips/${trip.client_id}`" :image="image(trip)">
               <template #meta>
                 <p>{{ t(`trips.status.${trip.status}`) }} · {{ dates(trip) }}</p>
               </template>
@@ -225,11 +226,25 @@ async function onConfirm(answer: string) {
   -webkit-box-orient: vertical;
 }
 
+/* Four tiles in a row or two by two, never three and one; one column only when very narrow.
+   By the section's width (container query), not the screen's: the sidebar takes room. */
+.trips__section:has(> .trips__stats) {
+  container-type: inline-size;
+}
+
 .trips__stats {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  grid-template-columns: 1fr;
   gap: var(--space-3);
   margin: 0;
+
+  @container (width >= 17rem) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @container (width >= 36rem) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 
 /* Nested radius: none inside, so the tile takes the card radius. */

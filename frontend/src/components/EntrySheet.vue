@@ -137,6 +137,7 @@ watch(
     if (open && trip) void prepare();
     if (!open) chosenTrip.value = '';
   },
+  { immediate: true }, // loaded on the first open: the sheet is already open by then
 );
 
 function fields() {
@@ -228,6 +229,15 @@ async function submit() {
   }
 }
 
+/** Opening the tags goes straight to their field, which scrolls it into view. */
+function onTagsToggle(event: Event) {
+  const details = event.target as HTMLDetailsElement;
+  // a frame later: until then the opening content is not rendered and cannot take focus
+  if (details.open && !tags.value) {
+    requestAnimationFrame(() => details.querySelector('input')?.focus());
+  }
+}
+
 const where = computed(() => {
   const f = fix.value;
   if (!f) return '';
@@ -237,7 +247,7 @@ const where = computed(() => {
 </script>
 
 <template>
-  <BottomSheet v-model:open="sheet.open" :title="heading">
+  <BottomSheet v-model:open="sheet.open" :title="heading" center>
     <!-- No trip given (the bar's “+” without an active trip): which one first. -->
     <div v-if="!tripId" class="entry-sheet">
       <template v-if="tripOptions.length">
@@ -265,22 +275,25 @@ const where = computed(() => {
       </FormField>
 
       <FormField v-slot="field" :label="t('entry.body')">
-        <BaseTextarea v-bind="field" v-model="body" name="body" maxlength="20000" rows="5" />
+        <BaseTextarea v-bind="field" v-model="body" name="body" maxlength="20000" rows="3" />
       </FormField>
 
       <section class="entry-sheet__group" :aria-labelledby="`${formId}-where`">
         <h2 :id="`${formId}-where`" class="entry-sheet__label">{{ t('entry.where') }}</h2>
         <p class="entry-sheet__hint">{{ t('entry.whereWhy') }}</p>
-        <p class="entry-sheet__where" role="status">
-          <BaseSpinner v-if="locating" :size="16" />
-          <span v-if="locating">{{ t('entry.locating') }}</span>
-          <span v-else-if="fix">{{ where }}</span>
-          <span v-else-if="locateFailure">{{ t(`entry.locate.${locateFailure}`) }}</span>
-          <span v-else>{{ t('entry.noPosition') }}</span>
-        </p>
-        <BaseButton v-if="!locating" size="sm" :icon="LocateFixed" @click="findMe">
-          {{ t(fix ? 'entry.locateAgain' : 'entry.locateNow') }}
-        </BaseButton>
+        <!-- the position and its button on one line where they fit -->
+        <div class="entry-sheet__position">
+          <p class="entry-sheet__where" role="status">
+            <BaseSpinner v-if="locating" :size="16" />
+            <span v-if="locating">{{ t('entry.locating') }}</span>
+            <span v-else-if="fix">{{ where }}</span>
+            <span v-else-if="locateFailure">{{ t(`entry.locate.${locateFailure}`) }}</span>
+            <span v-else>{{ t('entry.noPosition') }}</span>
+          </p>
+          <BaseButton v-if="!locating" size="sm" :icon="LocateFixed" @click="findMe">
+            {{ t(fix ? 'entry.locateAgain' : 'entry.locateNow') }}
+          </BaseButton>
+        </div>
       </section>
 
       <section class="entry-sheet__group" :aria-labelledby="`${formId}-photos`">
@@ -336,7 +349,7 @@ const where = computed(() => {
         </div>
       </section>
 
-      <details class="entry-sheet__more" :open="Boolean(tags) || undefined">
+      <details class="entry-sheet__more" :open="Boolean(tags) || undefined" @toggle="onTagsToggle">
         <summary>{{ t('entry.tags') }}</summary>
         <FormField v-slot="field" :label="t('entry.tagsLabel')" :hint="t('entry.tagsHint')">
           <BaseInput v-bind="field" v-model="tags" name="tags" autocomplete="off" />
@@ -353,9 +366,14 @@ const where = computed(() => {
 </template>
 
 <style scoped>
+/* Tighter than a page form on phones: the whole entry, tags open, fits one screen. */
 .entry-sheet {
   display: grid;
-  gap: var(--space-6);
+  gap: var(--space-4);
+
+  @media (width >= 64rem) {
+    gap: var(--space-6);
+  }
 }
 
 .entry-sheet__group {
@@ -375,6 +393,15 @@ const where = computed(() => {
   font-size: var(--text-sm);
   line-height: var(--text-sm--line-height);
   color: var(--color-muted);
+}
+
+.entry-sheet__position {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  align-items: center;
+  justify-content: space-between;
+  inline-size: 100%;
 }
 
 .entry-sheet__where {

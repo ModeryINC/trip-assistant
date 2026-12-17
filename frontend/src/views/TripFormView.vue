@@ -77,7 +77,8 @@ async function submit() {
       await trips.create(fields);
       toasts.show(t('trips.created', { title: fields.title }), { tone: 'success' });
     }
-    await router.push('/trips');
+    // An edit goes back to the trip it changed; a new trip to the dashboard, where it now leads.
+    await router.push(id ? `/trips/${id}` : '/trips');
   } catch {
     toasts.show(t('trips.saveFailed'), { tone: 'error' });
   } finally {
@@ -150,7 +151,9 @@ async function submit() {
         <BaseButton type="submit" variant="primary" :loading="busy">
           {{ t(id ? 'trips.saveChanges' : 'trips.create') }}
         </BaseButton>
-        <RouterLink to="/trips" class="trip-form__cancel">{{ t('trips.cancel') }}</RouterLink>
+        <RouterLink :to="id ? `/trips/${id}` : '/trips'" class="trip-form__cancel">{{
+          t('trips.cancel')
+        }}</RouterLink>
       </div>
     </form>
   </section>
@@ -162,6 +165,11 @@ async function submit() {
   gap: var(--space-6);
   inline-size: 100%;
   max-inline-size: var(--form-width);
+
+  /* Phones and tablets: the form panel in the middle of the screen. */
+  @media (width < 64rem) {
+    justify-self: center;
+  }
 }
 
 .trip-form__fields {

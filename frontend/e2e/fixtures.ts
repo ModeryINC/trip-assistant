@@ -36,19 +36,29 @@ function fakeBackend(signedIn: boolean) {
   const trips = new Map<string, Map<string, Record<string, unknown>>>();
   const tripsOf = (a: Account) => trips.get(a.email) ?? trips.set(a.email, new Map()).get(a.email)!;
   type Operation = { op: string; client_id: string; updated_at: string; data?: object };
+  // Entries by client id (with the trip's server id) and the photos uploaded to them.
+  const entries = new Map<string, Record<string, unknown>>();
+  const photos = new Map<string, string>(); // photo id → entry server id
   const apply = (a: Account, { op, client_id, updated_at, data }: Operation) => {
     const mine = tripsOf(a);
+    const id = `srv-${client_id}`;
     if (op === 'delete_trip') mine.delete(client_id);
     if (op === 'upsert_trip') {
-      const id = (mine.get(client_id)?.id as string | undefined) ?? `srv-${client_id}`;
       mine.set(client_id, { ...data, id, client_id, updated_at, created_at: updated_at });
     }
+    if (op === 'delete_entry') entries.delete(client_id);
+    if (op === 'upsert_entry') {
+      const trip = `srv-${(data as { trip_client_id: string }).trip_client_id}`;
+      entries.set(client_id, { weather: null, ...data, id, trip_id: trip, client_id, updated_at });
+    }
+    return id;
   };
 
   return async (route: Route) => {
     const request = route.request();
     const path = new URL(request.url()).pathname.replace(/^\/api/, '');
-    const body = request.postDataJSON() as Record<string, string> | null;
+    const json = request.headers()['content-type']?.includes('json');
+    const body = (json ? request.postDataJSON() : null) as Record<string, string> | null;
     const operations = (body as { operations?: { client_id: string }[] } | null)?.operations;
     const reply = (status: number, json?: unknown) =>
       route.fulfill({ status, json, headers: { 'Access-Control-Allow-Origin': '*' } });
@@ -80,13 +90,27 @@ function fakeBackend(signedIn: boolean) {
         return reply(200, { status: 'ok' });
       case 'POST /sync':
         if (!current) return reply(401, { detail: 'invalid_token' });
-        for (const operation of operations as Operation[]) apply(current, operation);
         return reply(200, {
-          results: operations!.map(({ client_id }) => ({ client_id, status: 'applied' })),
+          results: (operations as Operation[]).map((operation) => ({
+            client_id: operation.client_id,
+            status: 'applied',
+            id: apply(current!, operation),
+          })),
         });
       case 'GET /trips': {
         if (!current) return reply(401, { detail: 'invalid_token' });
         const items = [...tripsOf(current).values()];
+        return reply(200, { items, total: items.length });
+      }
+      case `POST ${path.match(/^\/entries\/[^/]+\/photos$/)?.[0]}`: {
+        if (!current) return reply(401, { detail: 'invalid_token' });
+        const id = `photo-${photos.size + 1}`;
+        photos.set(id, path.split('/')[2]!);
+        return reply(201, { id });
+      }
+      case `GET ${path.match(/^\/trips\/[^/]+\/entries$/)?.[0]}`: {
+        const trip = path.split('/')[2];
+        const items = [...entries.values()].filter((entry) => entry.trip_id === trip);
         return reply(200, { items, total: items.length });
       }
       case 'GET /me':

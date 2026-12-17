@@ -91,7 +91,7 @@ describe('TripsView', () => {
     const current = screen.getByRole('region', { name: 'Trwa teraz' });
     expect(within(current).getByRole('link', { name: 'Bieszczady' })).toHaveAttribute(
       'href',
-      '/trips/b/edit',
+      '/trips/b',
     );
     expect(within(current).getByText(/Dzień \d+/)).toBeInTheDocument();
     await expectNoAxeViolations(container);

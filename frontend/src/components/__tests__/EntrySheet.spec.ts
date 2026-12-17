@@ -65,7 +65,7 @@ beforeEach(() => {
 describe('EntrySheet', () => {
   it('asks for the position when it opens, says why, and saves the entry with it', async () => {
     const { sheet, create, user } = await setup();
-    expect(within(sheet).getByText(/umieszcza wpis na mapie/)).toBeInTheDocument();
+    expect(within(sheet).getByText(/umieszcza wpis na mapie i dodaje pogodę/)).toBeInTheDocument();
     await vi.waitFor(() =>
       expect(within(sheet).getByText('49.07521, 22.72618 (±8 m)')).toBeInTheDocument(),
     );
