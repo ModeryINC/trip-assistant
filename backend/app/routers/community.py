@@ -10,7 +10,8 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.deps import CurrentUser, DbSession, MaybeUser
-from app.models import Entry, Like, Photo, Trip, TripVisibility, User
+from app.models import Entry, Like, Photo, ReportStatus, Trip, TripVisibility, User
+from app.routers.reports import report_of, story_of
 from app.schemas.auth import UserOut
 from app.schemas.community import (
     AuthorOut,
@@ -104,9 +105,11 @@ def shared_trip(token: str, db: DbSession, storage: MaybeStorage, user: MaybeUse
         select(Entry).where(Entry.trip_id == trip.id).order_by(Entry.taken_at, Entry.id)
     )
     liked = user is not None and db.get(Like, (user.id, trip.id)) is not None
+    report = report_of(db, trip)
     return SharedTripOut(
         **_card(db, trip, storage).model_dump(),
         liked=liked,
+        report=story_of(report) if report and report.status == ReportStatus.FINAL else None,
         entries=[
             SharedEntryOut(
                 id=e.id,
