@@ -183,12 +183,13 @@ Każde zadanie: pętla komponentu (testy najpierw, axe, reduced motion, check:gr
 - [x] 11.4 Eksport GPX wyprawy (trasa + wpisy jako waypointy), budowany na urządzeniu, działa offline
 
 ## 12. Społeczność · gałąź `feature/12-community`
-- [ ] 12.1 Widoczność wyprawy (prywatna / link / publiczna) + link udostępniania (Web Share z fallbackiem: kopiowanie do schowka)
-- [ ] 12.2 Publiczny widok wyprawy dla niezalogowanych (tylko odczyt)
-- [ ] 12.3 Odkrywaj: feed publicznych wypraw (paginacja), karta z autorem
-- [ ] 12.4 Profile (własny/publiczny): awatar, opis, wyprawy publiczne
-- [ ] 12.5 Polubienia (optymistyczne UI, idempotentne API)
-- [ ] 12.6 Testy integracyjne uprawnień: prywatne nigdy w feedzie ani przez zgadywanie ID
+- Decyzje użytkownika (2026-12-18): obcy widzą pozycje wpisów zaokrąglone do ok. 1 km (0,01°), bez wysokości, dokładności i śladów GPX; profil z imieniem, opisem i awatarem ze zdjęcia; polubienia tylko dla zalogowanych; „Odkrywaj” i udostępnione wyprawy bez logowania (tylko odczyt)
+- [x] 12.1 Widoczność wyprawy (prywatna / link / publiczna) + link udostępniania (Web Share z fallbackiem: kopiowanie do schowka); link pobierany z serwera, gdy wyprawa już tam jest (56e755f, fa85c90)
+- [x] 12.2 Publiczny widok wyprawy dla niezalogowanych (tylko odczyt) pod /t/{token} — nigdy po id
+- [x] 12.3 Odkrywaj: feed publicznych wypraw (paginacja „Pokaż więcej”), karta z autorem
+- [x] 12.4 Profile (własny/publiczny): awatar (kompresja do 512 px), opis, wyprawy publiczne
+- [x] 12.5 Polubienia (optymistyczne UI z wycofaniem, idempotentne API)
+- [x] 12.6 Testy integracyjne uprawnień: prywatne nigdy w feedzie, na profilu, po starym linku ani po id
 
 ## 13. Asystent AI i eksport · gałąź `feature/13-ai-report`
 - [ ] 13.1 Ekran „Wyprawa zakończona” (peak-end): statystyki, trasa rysowana ease-spring, CTA „Generuj relację”
@@ -243,4 +244,5 @@ Każde zadanie: pętla komponentu (testy najpierw, axe, reduced motion, check:gr
 | 21 | 2026-12-17 | 9.6 | Fałszywy backend e2e czytał `trip_client_id` z `data`, a aplikacja (i prawdziwy backend) trzyma go obok — wpisy lądowały pod złą wyprawą | Czytany z operacji (a71bec1) |
 | 22 | 2026-12-17 | 9.1 | Leaflet 1.9 nie reagował na Enter na pinezce (role=button) | Własna obsługa Enter i spacji (a71bec1) |
 | 23 | 2026-12-17 | 11.1 | Plan zakładał DOMParser w Web Workerze, a Worker nie ma DOMParser | Parser na stronie, ładowany dopiero z pierwszym plikiem; plik 5 MB to ułamek sekundy, limit 20 MB |
+| 24 | 2026-12-18 | 12 | Testy e2e wpisywały tekst, zanim okienko wpisu skończyło się wysuwać na szerokim ekranie: Playwright przewijał pole do widoku, a przyciąganie przewijania zamykało okienko | Testy czekają na koniec wysuwania (jak `sheetOpen` w entries.spec) |
 | 19 | 2026-12-17 | 8.3b | CI WebKit: wiersz komunikatu walidacji pojawia się bez wzrostu (przejście `grid-template-rows` nie widoczne); lokalnie WebKit nie startuje (#5) | Komunikat działa, tylko bez animacji; test wzrostu pominięty w WebKit — do sprawdzenia na prawdziwym Safari |

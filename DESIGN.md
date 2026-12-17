@@ -13,7 +13,7 @@ Z wywiadu (2026-12-16). Źródło: **U** = odpowiedź użytkownika, **U✓** = z
 | Główna akcja (akcent) | Jedna na widok: dashboard → „Nowa wyprawa”, widok wyprawy → „Dodaj wpis”, relacja → „Generuj relację” | U / U✓ |
 | Typ / zakres | Aplikacja webowa (PWA). MVP: auth, wyprawy, notatki GPS, mapa. Potem: GPX + profil wysokości, AI, analityka, eksport HTML | U✓ |
 | Treści | Brak gotowych; wszystko demo jako `[PLACEHOLDER]` (logo, ikona PWA, teksty prawne, przykładowe wyprawy) | U✓ |
-| Społeczność | Widoczność wyprawy: prywatna / link / publiczna; feed „Odkrywaj”, profile, polubienia. Bez komentarzy i obserwowania | U |
+| Społeczność | Widoczność wyprawy: prywatna / link / publiczna; feed „Odkrywaj”, profile, polubienia. Bez komentarzy i obserwowania. Obcy widzą miejsca zaokrąglone do ok. 1 km i bez śladów GPX; awatar ze zdjęcia; polubienia tylko po zalogowaniu; „Odkrywaj” i udostępnione wyprawy bez logowania (U✓ 2026-12-18) | U✓ |
 | Diagnostyka | Strona stanu: health backendu, wersja, GPS, online/offline, kolejka sync, uprawnienia, zajętość IndexedDB | U✓ |
 | Offline | Offline-first: zapis do IndexedDB, kolejka synchronizacji, licznik niezsynchronizowanych | U✓ |
 | Frontend | Vue 3 + Vite + TypeScript + Pinia + Vue Router + vite-plugin-pwa + vue-i18n; npm | U✓ |

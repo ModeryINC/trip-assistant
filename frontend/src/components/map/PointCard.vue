@@ -41,7 +41,7 @@ const { dateTime } = useTripFormat();
       class="point__open"
       variant="secondary"
       :icon="ArrowRight"
-      :to="`/trips/${place.tripId}/entries/${place.id}`"
+      :to="place.to ?? `/trips/${place.tripId}/entries/${place.id}`"
     >
       {{ t('map.openEntry') }}
     </BaseButton>

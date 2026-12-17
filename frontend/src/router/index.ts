@@ -19,6 +19,8 @@ const comingSoon = () => import('@/views/ComingSoonView.vue');
 const views: Record<string, RouteRecordRaw['component']> = {
   trips: () => import('@/views/TripsView.vue'),
   map: () => import('@/views/MapView.vue'),
+  explore: () => import('@/views/ExploreView.vue'),
+  profile: () => import('@/views/ProfileView.vue'),
   settings: () => import('@/views/SettingsView.vue'),
   privacy: () => import('@/views/PrivacyView.vue'),
 };
@@ -56,6 +58,20 @@ const routes: RouteRecordRaw[] = [
     path: '/trips/:id/entries/:entryId',
     component: () => import('@/views/EntryView.vue'),
     props: true,
+  },
+  {
+    name: 'shared',
+    path: '/t/:token',
+    component: () => import('@/views/SharedTripView.vue'),
+    props: true,
+    meta: { public: true },
+  },
+  {
+    name: 'user',
+    path: '/u/:id',
+    component: () => import('@/views/UserView.vue'),
+    props: true,
+    meta: { public: true },
   },
   ...(['login', 'register'] as const).map((mode) => ({
     name: mode,

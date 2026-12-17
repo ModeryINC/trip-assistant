@@ -73,6 +73,14 @@ describe('pulling trips', () => {
     expect((await db.get('trips', 'new'))?.title).toBe('Lokalna');
   });
 
+  it('takes the share link the server made, keeping the local edit', async () => {
+    const db = await openTripDb('u');
+    const sent = { id: 'srv-a', title: 'Moja', visibility: 'link' as const };
+    await db.put('trips', local('a', sent));
+    await pullTrips(db, server([remote('a', { visibility: 'link', share_token: 'abc' })]));
+    expect(await db.get('trips', 'a')).toMatchObject({ title: 'Moja', share_token: 'abc' });
+  });
+
   it('never overwrites a change that still waits to be sent', async () => {
     const db = await openTripDb('u');
     await db.put('trips', local('a', { title: 'Moja zmiana' }));

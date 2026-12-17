@@ -11,8 +11,11 @@ const LAST_USER_KEY = 'ta-last-user';
 
 function remember(user: User | null) {
   try {
-    if (user) localStorage.setItem(LAST_USER_KEY, JSON.stringify(user));
-    else localStorage.removeItem(LAST_USER_KEY);
+    // Profile data only (no token, no signed avatar link): enough to open offline.
+    if (user) {
+      const { id, email, display_name } = user;
+      localStorage.setItem(LAST_USER_KEY, JSON.stringify({ id, email, display_name }));
+    } else localStorage.removeItem(LAST_USER_KEY);
   } catch {
     /* storage blocked: no offline start */
   }
@@ -20,7 +23,11 @@ function remember(user: User | null) {
 
 function recall(): User | null {
   try {
-    return JSON.parse(localStorage.getItem(LAST_USER_KEY) ?? 'null') as User | null;
+    const saved = JSON.parse(localStorage.getItem(LAST_USER_KEY) ?? 'null') as Pick<
+      User,
+      'id' | 'email' | 'display_name'
+    > | null;
+    return saved && { ...saved, bio: null, created_at: '' };
   } catch {
     return null;
   }
@@ -82,6 +89,11 @@ export const useSession = defineStore('session', () => {
     async logout() {
       await client().logout();
       setUser(null);
+    },
+    /** The profile was edited (name, bio, avatar): same person, new details. */
+    updated: (next: User) => {
+      user.value = next;
+      remember(next);
     },
     /** The API could not refresh the session. */
     signedOut: () => setUser(null),

@@ -170,6 +170,25 @@ export const useTrips = defineStore('trips', () => {
     }),
     use: (client: { get: (path: string) => Promise<unknown> }) => void (api = client),
     byId: (clientId: string) => trips.value.find((trip) => trip.client_id === clientId),
+    /**
+     * A shared trip's link is made by the server when the change arrives there: asked for
+     * when the trip is shown without one (once it is on the server). Quiet when offline.
+     */
+    async fetchShareLink(clientId: string) {
+      const db = sync.db;
+      const trip = await db?.get('trips', clientId);
+      if (!api || !db || !trip?.id || trip.visibility === 'private' || trip.share_token) return;
+      try {
+        const server = (await api.get(`/trips/${trip.id}`)) as { share_token: string | null };
+        const current = await db.get('trips', clientId);
+        if (current && server.share_token && current.visibility !== 'private') {
+          await db.put('trips', { ...current, share_token: server.share_token });
+          await load();
+        }
+      } catch {
+        /* offline or not there yet: the next visit asks again */
+      }
+    },
     create: (fields: TripFields) =>
       save({
         ...fields,

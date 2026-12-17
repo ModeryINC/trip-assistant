@@ -133,7 +133,17 @@ describe('session – quick start', () => {
     const session = useSession();
     session.use(api);
     await session.ready(); // does not wait for a sleeping server
-    expect(session.user).toEqual(ala);
+    expect(session.user).toMatchObject({
+      id: ala.id,
+      email: ala.email,
+      display_name: ala.display_name,
+    });
+    // profile data only on the device: no bio, no avatar link, never a token
+    expect(Object.keys(JSON.parse(localStorage.getItem('ta-last-user')!))).toEqual([
+      'id',
+      'email',
+      'display_name',
+    ]);
 
     answer(null); // the server says the session is gone
     await vi.waitFor(() => expect(session.user).toBeNull());
