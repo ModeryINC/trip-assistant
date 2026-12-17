@@ -122,7 +122,12 @@ function focusPlace(id: string) {
 }
 
 onMounted(() => {
-  map = L.map(container.value!, { maxZoom: MAX_ZOOM, worldCopyJump: true });
+  map = L.map(container.value!, {
+    maxZoom: MAX_ZOOM,
+    worldCopyJump: true,
+    // the picker stops where the finger lets go: no glide past the spot, nor over typed numbers
+    inertia: !pick,
+  });
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19,
     // CORS, so the service worker can keep the tiles seen (opaque copies cost far more quota)

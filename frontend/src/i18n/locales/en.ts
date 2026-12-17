@@ -4,6 +4,8 @@ export default {
   app: {
     name: 'Trip Assistant',
     skipToContent: 'Skip to content',
+    updateReady: 'A new version of the app is available.',
+    updateReload: 'Reload',
   },
   nav: {
     label: 'Main navigation',

@@ -46,4 +46,4 @@ Pełne rozwiązanie: wspólna domena dla aplikacji i API (np. `app.` i `api.` je
 ## Po wdrożeniu
 
 - Zarejestruj konto na https://moderyinc.github.io/trip-assistant/, dodaj wyprawę i wpis ze zdjęciem, przeładuj stronę i sprawdź, czy sesja trwa.
-- Na telefonie: „Dodaj do ekranu głównego”, potem tryb samolotowy: aplikacja i obejrzane kafelki mapy działają offline.
+- Na telefonie: „Dodaj do ekranu głównego”, potem tryb samolotowy: aplikacja, wpisy i pinezki działają offline (kafelki mapy OSM tylko z pamięci przeglądarki, mogą być szare).

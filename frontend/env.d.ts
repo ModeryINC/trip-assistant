@@ -1,4 +1,5 @@
 /// <reference types="vite/client" />
+/// <reference types="vite-plugin-pwa/vue" />
 
 interface ImportMetaEnv {
   /** "true" adds /dev/components to a production build (e2e only). */
