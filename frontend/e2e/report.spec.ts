@@ -43,7 +43,8 @@ test('finishing a trip leads to its story, edited and downloaded as one HTML fil
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Pobierz HTML' }).click();
   const file = await download;
-  expect(file.suggestedFilename()).toBe('Poloniny we mgle.html');
+  // WebKit turns spaces into underscores when it saves
+  expect(file.suggestedFilename().replaceAll('_', ' ')).toBe('Poloniny we mgle.html');
   const html = await readFile((await file.path())!, 'utf8');
   expect(html).toContain('<h2>Szczyt</h2>');
   expect(html).not.toMatch(/<link|<script|src="http|url\(http/);
