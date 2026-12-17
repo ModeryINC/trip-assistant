@@ -132,17 +132,21 @@ Każde zadanie: pętla komponentu (testy najpierw, axe, reduced motion, check:gr
 - [x] 7.5 E2E: utworzenie wyprawy offline → pojawia się na liście → synchronizuje się po powrocie sieci · 81b3472
 
 ## 8. Dziennik terenowy · gałąź `feature/8-journal`
-- [ ] 8.1 Usługa geolokalizacji: `getCurrentPosition` (wysoka dokładność, timeout), dokładność ±m, obsługa odmowy uprawnień, prośba tylko po akcji użytkownika
-- [ ] 8.2 Backend: pogoda + wysokość terenu z Open-Meteo (zweryfikować warunki licencji i limity), cache, uzupełnianie po sync dla wpisów offline
-- [ ] 8.3 EntryForm w BottomSheet: tytuł, treść, zdjęcia (aparat `capture`, kompresja Canvas/`createImageBitmap` przed zapisem), tagi (zwinięte), korekta pozycji pinezką (zwinięta); CTA „Dodaj wpis” = akcent widoku wyprawy
-  - Testy: autozapis szkicu co zmianę (debounce), wznowienie szkicu, walidacja, działanie offline
-- [ ] 8.4 Widok wyprawy: oś czasu (Timeline, grupowanie po dniach), lista zdjęć, przejście do wpisu
-  - 8.4a Karta wyprawy prowadzi do `/trips/:id` zamiast do edycji; „Edytuj” w menu karty (reason: widok wyprawy powstaje dopiero w sekcji 8)
-  - 8.4b Okładka = pierwsze zdjęcie z wpisów wyprawy; LCP okładki „Trwa teraz” z `fetchpriority="high"` (reason: decyzja „okładka automatyczna”)
-  - 8.4c Statystyka „Kilometry” zamiast/obok „Zdjęcia”, gdy będą ślady GPX (sekcja 9)
-- [ ] 8.5 Widok wpisu: treść, galeria, metadane (czas · miejsce · wysokość · pogoda), edycja/usuwanie
-- [ ] 8.6 Opcjonalnie Screen Wake Lock przy dodawaniu wpisu (feature detect)
-- [ ] 8.7 E2E: dodanie wpisu z GPS (emulowana geolokalizacja) i zdjęciem → widoczny na osi czasu → zsynchronizowany
+- [x] 8.1 Usługa geolokalizacji: `getCurrentPosition` (wysoka dokładność, timeout), dokładność ±m, obsługa odmowy uprawnień, prośba tylko po akcji użytkownika (e5a8183)
+- [x] 8.2 Backend: pogoda + wysokość terenu z Open-Meteo, cache, uzupełnianie po sync dla wpisów offline (22e39cc). Warunki sprawdzone 2026-12-17: użytek niekomercyjny, CC BY 4.0, 10 000 zapytań/dzień; podpis przy pogodzie
+- [x] 8.3 EntryForm w BottomSheet: tytuł, treść, zdjęcia (aparat `capture` lub galeria, kompresja do WebP ok. 2 MB, bez limitu liczby — decyzja użytkownika), tagi (zwinięte); „+” → trwająca wyprawa, bez niej wybór lub nowa wyprawa (decyzja użytkownika) (c4b0bc2, 6c45a70)
+  - Testy: autozapis szkicu (debounce), wznowienie szkicu, walidacja, działanie offline
+  - [ ] 8.3a Korekta pozycji pinezką na mapie → 9.3 (reason: wymaga mapy z sekcji 9)
+  - [x] 8.3b Na szerokim ekranie arkusz wpisu na środku; komunikaty walidacji wsuwają się, `details` animowane, cały formularz z tagami mieści się na telefonie 390×844 (prośby użytkownika) (e5a2ae8, 133dd2b, 6a6af2c)
+- [x] 8.4 Widok wyprawy: oś czasu (grupowanie po dniach), miniatury zdjęć, przejście do wpisu (6a6af2c)
+  - [x] 8.4a Karta wyprawy prowadzi do `/trips/:id`; „Edytuj” w menu karty; zapis edycji wraca do wyprawy (6a6af2c)
+  - [x] 8.4b Okładka = pierwsze zdjęcie z wpisów wyprawy; LCP okładki „Trwa teraz” z `fetchpriority="high"` (c4b0bc2, 6a6af2c)
+  - [ ] 8.4c Statystyka „Kilometry” obok „Zdjęcia”, gdy będą ślady GPX (sekcja 9)
+  - [ ] 8.4d Zdjęcia wpisów pobranych z innego urządzenia (adresy z serwera) i ich okładki (reason: pull przenosi wpisy bez plików zdjęć)
+- [x] 8.5 Widok wpisu: treść, galeria, metadane (czas · miejsce · wysokość · pogoda z podpisem Open-Meteo), edycja/usuwanie (6a6af2c)
+- [x] 8.6 Screen Wake Lock przy dodawaniu wpisu (feature detect) (6c45a70)
+- [x] 8.7 E2E: dodanie wpisu z GPS (emulowana geolokalizacja) i zdjęciem → widoczny na osi czasu → zsynchronizowany, zdjęcie wysłane jako WebP (6a6af2c)
+- [x] Poza planem: zamiana sage i paper-2 w jasnym motywie (f64d771), uniesienie pozycji dolnego paska przy hover/dotyku (1b242e4) — prośby użytkownika
 
 ## 9. Mapa · gałąź `feature/9-map`
 - [ ] 9.1 MapView (Leaflet ładowany leniwie, kafelki OSM z atrybucją, style Leaflet nadpisane tokenami), kontrolki ≥ 44px, alternatywa listowa dla czytników ekranu
@@ -223,3 +227,6 @@ Każde zadanie: pętla komponentu (testy najpierw, axe, reduced motion, check:gr
 | 13 | 2026-12-16 | 5.5 | Review PR #5: przy frontendzie i API na różnych witrynach ciasteczko refresh jest third-party; Safari/ITP i blokady ciasteczek zgubią sesję po przeładowaniu | Do decyzji przy wdrożeniu → 10.2a |
 | 14 | 2026-12-17 | 6 | CI: pobranie `postgres:17` z Docker Hub kończyło się „authentication required” | Obraz z mirrora `public.ecr.aws/docker/library/postgres:17` (a9355af) |
 | 15 | 2026-12-17 | 4.3 | WebKit: axe sprawdzał menu w trakcie wejścia (@starting-style, półprzezroczyste) → fałszywy kontrast 4.33 | Test czeka, aż `opacity` popovera = 1 (a6edb94) |
+| 16 | 2026-12-17 | 8.3 | Arkusz ładowany przy pierwszym otwarciu (już otwarty) nie przygotowywał formularza: brak pozycji i daty | `watch` z `immediate` (6a6af2c) |
+| 17 | 2026-12-17 | 8.3 | Wynik GPS w trakcie wjazdu arkusza wydłużał go, a scroll kończył się na starym końcu — przycisk Zapisz 10–20 px pod ekranem | Dociągnięcie po `scrollend` + ResizeObserver (133dd2b) |
+| 18 | 2026-12-17 | 8.7 | Fałszywy backend e2e czytał każde body jako JSON — wysyłanie zdjęcia (multipart) przerywało obsługę | JSON tylko przy `content-type: json` (6a6af2c) |

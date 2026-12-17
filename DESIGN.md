@@ -20,7 +20,9 @@ Z wywiadu (2026-12-16). Źródło: **U** = odpowiedź użytkownika, **U✓** = z
 | Styling | Tailwind v4, konfiguracja w CSS (`@theme`) mapująca tokeny z `variables.css` | U✓ |
 | Backend | FastAPI + SQLAlchemy; Postgres i Storage w Supabase; własne JWT (access w pamięci, refresh w httpOnly cookie) | U |
 | AI | Gemini (klucz Google AI Studio) wywoływany wyłącznie z backendu; nazwa modelu w konfiguracji | U |
-| Pogoda / wysokość | Open-Meteo przez backend (warunki licencji do weryfikacji w fazie 4) | U✓ |
+| Pogoda / wysokość | Open-Meteo przez backend, uzupełniane po synchronizacji, z pamięcią podręczną (warunki sprawdzone 2026-12-17: bezpłatnie do użytku niekomercyjnego, dane CC BY 4.0, limit 10 000 zapytań dziennie). Przy pogodzie we wpisie widoczny podpis „Dane pogodowe: Open-Meteo.com (CC BY 4.0)” z linkiem | U✓ |
+| Zdjęcia | Kompresowane na urządzeniu do WebP ok. 2 MB (JPEG, gdy przeglądarka nie zapisze WebP), bez limitu liczby; EXIF usuwany | U✓ |
+| Nowy wpis | „+” otwiera arkusz dla trwającej wyprawy; bez niej arkusz najpierw pyta o wyprawę albo proponuje nową. Na szerokim ekranie arkusz wpisu otwiera się na środku | U✓ |
 | GPX | Import i eksport pliku; trasa na mapie + profil wysokościowy; bez nagrywania na żywo | U✓ |
 | Relacja / eksport | Szkic AI (z widocznym postępem) → edycja → eksport jednego samodzielnego pliku HTML (zdjęcia base64, trasa jako statyczny SVG) | U |
 | Mapa | Leaflet + kafelki OpenStreetMap | U |
