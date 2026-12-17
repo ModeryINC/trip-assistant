@@ -76,13 +76,11 @@ describe('AppNav', () => {
     );
   });
 
-  it('names what waits for upload on “More”, where the sync state lives on a phone', async () => {
+  it('keeps “More” as it is while changes wait for upload (the state is in its sheet)', async () => {
     const pinia = createPinia();
     setActivePinia(pinia);
     useSync().pending = 2;
     await mount('/trips', pinia);
-    expect(
-      screen.getByRole('button', { name: 'Więcej, niewysłane zmiany: 2' }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Więcej' })).toHaveTextContent(/^Więcej$/);
   });
 });

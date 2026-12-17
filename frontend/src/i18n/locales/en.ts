@@ -126,6 +126,7 @@ export default {
     removePhoto: 'Remove photo',
     preparing: 'Preparing photos ({n})…',
     photoFailed: 'Could not add the photo {name}.',
+    photoType: 'This format cannot be added: {name}. Pick a JPEG, PNG, WebP, HEIC or AVIF photo.',
     waitForPhotos: 'One moment, the photos are still being prepared.',
     tags: 'Tags (optional)',
     tagsLabel: 'Tags',
@@ -300,7 +301,7 @@ export default {
     failed: 'Could not send the changes. We will try again on our own.',
     offlineHint:
       'Your changes are saved on this device. They will be sent when you are back online.',
-    waiting: ', unsent changes: {count}',
+    photoFailed: 'A photo could not be uploaded. It stays on this device.',
   },
   tag: {
     remove: 'Remove tag {name}',

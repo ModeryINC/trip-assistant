@@ -179,10 +179,35 @@ watch([title, body, tags, fix, added], () => {
   }, 400);
 });
 
+/**
+ * Photos the compressor and the server take: raster images only. `image/*` would let in
+ * SVG, which draws on the device but never uploads. HEIC: iPhones hand over JPEG anyway.
+ */
+const PHOTO_TYPES = [
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'image/heic',
+  'image/heif',
+  'image/avif',
+];
+const ACCEPT = [...PHOTO_TYPES, '.jpg', '.jpeg', '.png', '.webp', '.heic', '.heif', '.avif'].join(
+  ',',
+);
+const isPhoto = (file: File) =>
+  file.type
+    ? PHOTO_TYPES.includes(file.type)
+    : /\.(jpe?g|png|webp|heic|heif|avif)$/i.test(file.name);
+
 async function addFiles(event: Event) {
   const input = event.target as HTMLInputElement;
-  const files = [...(input.files ?? [])];
+  const picked = [...(input.files ?? [])];
   input.value = ''; // the same photo can be picked again
+  // `accept` only suggests: a file manager may still hand over a vector file
+  for (const file of picked.filter((f) => !isPhoto(f))) {
+    toasts.show(t('entry.photoType', { name: file.name }), { tone: 'error' });
+  }
+  const files = picked.filter(isPhoto);
   preparing.value += files.length;
   for (const file of files) {
     try {
@@ -349,7 +374,7 @@ function placeByHand(point: { lat: number; lng: number }) {
               :id="`${formId}-camera`"
               class="visually-hidden"
               type="file"
-              accept="image/*"
+              :accept="ACCEPT"
               capture="environment"
               @change="addFiles"
             />
@@ -361,7 +386,7 @@ function placeByHand(point: { lat: number; lng: number }) {
               :id="`${formId}-gallery`"
               class="visually-hidden"
               type="file"
-              accept="image/*"
+              :accept="ACCEPT"
               multiple
               @change="addFiles"
             />

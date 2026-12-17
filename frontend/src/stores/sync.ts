@@ -28,6 +28,8 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 export const useSync = defineStore('sync', () => {
   const online = ref(true);
   const pending = ref(0);
+  /** The last send left a photo off the server: the app says so once (App.vue). */
+  const photoFailed = ref(false);
   const syncing = ref(false);
   const server = ref<ServerState>('unknown');
   let waking: Promise<boolean> | null = null;
@@ -93,6 +95,7 @@ export const useSync = defineStore('sync', () => {
       const outcome = await current.flush({ force });
       if (mine !== session) return false;
       pending.value = outcome.pending;
+      photoFailed.value = outcome.photoFailed;
       if (outcome.retryAt !== null) {
         retry = setTimeout(() => void flush(), Math.max(0, outcome.retryAt - Date.now()));
       }
@@ -114,6 +117,7 @@ export const useSync = defineStore('sync', () => {
     db.value = null;
     engine = null;
     pending.value = 0;
+    photoFailed.value = false;
     syncing.value = false;
     server.value = 'unknown';
     waking = null;
@@ -122,6 +126,7 @@ export const useSync = defineStore('sync', () => {
   return {
     online,
     pending,
+    photoFailed,
     syncing,
     status,
     server,

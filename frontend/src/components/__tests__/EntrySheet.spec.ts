@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/vue';
+import { fireEvent, render, screen, within } from '@testing-library/vue';
 import userEvent from '@testing-library/user-event';
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -8,6 +8,7 @@ import type { LocalTrip } from '@/services/db';
 import { LocateError } from '@/services/geo/locate';
 import { useEntries } from '@/stores/entries';
 import { useEntrySheet } from '@/stores/entrySheet';
+import { useToasts } from '@/stores/toasts';
 import { useTrips } from '@/stores/trips';
 import { expectNoAxeViolations } from '@/test/axe';
 import EntrySheet from '../EntrySheet.vue';
@@ -50,7 +51,9 @@ async function setup(tripId: string | null = 'b', list = [trip('b', 'Bieszczady'
   const utils = render(EntrySheet, { global: { plugins: [router] } });
   useEntrySheet().start({ tripId });
   const sheet = await screen.findByRole('dialog', { hidden: true });
-  return { ...utils, sheet, create, saveDraft, readDraft, user: userEvent.setup() };
+  const toasts = useToasts();
+  vi.spyOn(toasts, 'show');
+  return { ...utils, sheet, toasts, create, saveDraft, readDraft, user: userEvent.setup() };
 }
 
 beforeEach(() => {
@@ -114,6 +117,21 @@ describe('EntrySheet', () => {
     await user.type(within(sheet).getByLabelText('Tytuł'), 'Połonina');
     await user.click(within(sheet).getByRole('button', { name: 'Zapisz wpis' }));
     expect(create.mock.calls[0]![2]).toEqual([{ blob, width: 1600, height: 1200 }]);
+  });
+
+  it('offers raster photos only, and refuses a vector file that gets through', async () => {
+    const { sheet, toasts } = await setup();
+    const gallery = within(sheet).getByLabelText('Dodaj z galerii') as HTMLInputElement;
+    expect(gallery.accept).not.toMatch(/image\/\*|svg/);
+    expect(gallery.accept).toContain('image/jpeg');
+    const svg = new File(['<svg/>'], 'logo.svg', { type: 'image/svg+xml' });
+    Object.defineProperty(gallery, 'files', { value: [svg], configurable: true });
+    await fireEvent.change(gallery);
+    expect(compressPhoto).not.toHaveBeenCalled();
+    expect(toasts.show).toHaveBeenCalledWith(
+      'Tego formatu nie dodasz: logo.svg. Wybierz zdjęcie JPEG, PNG, WebP, HEIC lub AVIF.',
+      { tone: 'error' },
+    );
   });
 
   it('keeps what was typed as a draft', async () => {
