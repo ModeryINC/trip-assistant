@@ -192,6 +192,34 @@ const entryAccent = computed(() => route.meta.entryAccent === true);
     line-height: var(--text-xs--line-height);
   }
 
+  /* Hover (mouse) and press (touch, the only feedback a phone gets): the item rises and
+     grows a little, settling on a spring. Without motion: a light tint instead. */
+  @media (prefers-reduced-motion: no-preference) {
+    .app-nav__item {
+      transition:
+        translate var(--duration-spring-subtle) var(--ease-spring-subtle),
+        scale var(--duration-spring-subtle) var(--ease-spring-subtle);
+
+      &:active {
+        translate: 0 calc(-1 * var(--space-1));
+        scale: var(--nav-lift-scale);
+      }
+
+      @media (hover: hover) {
+        &:hover {
+          translate: 0 calc(-1 * var(--space-1));
+          scale: var(--nav-lift-scale);
+        }
+      }
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .app-nav__item:is(:hover, :active):not([aria-current='page'], .app-nav__entry) .app-nav__icon {
+      background: color-mix(in oklch, var(--color-nav-text) 16%, transparent);
+    }
+  }
+
   /* Current page: a pill behind the icon (a shape, not only a colour). */
   .app-nav__icon {
     position: relative; /* holds the waiting-changes count */

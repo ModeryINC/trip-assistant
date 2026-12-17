@@ -127,3 +127,30 @@ test.describe('navigating', () => {
     expect(await page.evaluate(() => (window as unknown as { vt: number }).vt)).toBe(0);
   });
 });
+
+test.describe('bottom bar feedback', () => {
+  test('an item rises and grows a little under the pointer', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/trips');
+    const map = page
+      .getByRole('navigation', { name: 'Główna nawigacja' })
+      .getByRole('link', { name: 'Mapa' });
+    await map.hover();
+    await expect
+      .poll(() =>
+        map.evaluate((el) => [getComputedStyle(el).translate, getComputedStyle(el).scale]),
+      )
+      .toEqual(['0px -4px', '1.08']);
+  });
+
+  test('without motion it only tints', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/trips');
+    const map = page
+      .getByRole('navigation', { name: 'Główna nawigacja' })
+      .getByRole('link', { name: 'Mapa' });
+    await map.hover();
+    expect(await map.evaluate((el) => getComputedStyle(el).translate)).toBe('none');
+  });
+});
