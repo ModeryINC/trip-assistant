@@ -10,7 +10,7 @@ import { useSync } from './sync';
 import { useTrips } from './trips';
 
 /** When a track starts: its first timed point, else when it was imported. */
-export const trackStart = (track: LocalTrack) => {
+const trackStart = (track: LocalTrack) => {
   const timed = track.points.find((point) => point[3] !== null);
   return timed ? new Date(timed[3]! * 1000).toISOString() : track.created_at;
 };

@@ -6,6 +6,7 @@ import L from 'leaflet';
 import { h, onBeforeUnmount, onMounted, render, useTemplateRef, watch, type Component } from 'vue';
 import { useI18n } from 'vue-i18n';
 
+import type { TrackPoint } from '@/services/gpx/measure';
 import { cluster, type Cluster, type MapPoint } from '@/services/map/cluster';
 
 /**
@@ -14,15 +15,22 @@ import { cluster, type Cluster, type MapPoint } from '@/services/map/cluster';
  * that zooms in when pressed (a simple grid, no plugin). Pins are buttons for the keyboard
  * (Tab, Enter); views list the same points next to the map.
  *
+ * GPX routes are forest lines under the pins; `cursor` marks a place on one of them (the
+ * elevation profile's position).
+ *
  * With `pick`, the map is a position picker instead: a fixed crosshair in the middle and the
  * map moved under it (precise on a phone: no finger over the point); `center` is v-model.
  */
 const {
   points = [],
+  routes = [],
+  cursor = null,
   label,
   pick = false,
 } = defineProps<{
   points?: MapPoint[];
+  routes?: { id: string; points: TrackPoint[] }[];
+  cursor?: { lat: number; lng: number } | null;
   /** The map region's accessible name. */
   label: string;
   pick?: boolean;
@@ -34,6 +42,8 @@ const { t } = useI18n();
 const container = useTemplateRef<HTMLElement>('container');
 let map: L.Map | undefined;
 let layer: L.LayerGroup | undefined;
+let lines: L.LayerGroup | undefined;
+let marker: L.CircleMarker | undefined;
 let resizes: ResizeObserver | undefined;
 /** Whether the person moved the map: until then it keeps every point in view, resized too. */
 let moved = false;
@@ -119,11 +129,37 @@ const ROOM = {
   paddingBottomRight: [32, 32] as L.PointTuple,
 };
 
-/** Shows every point (or home when there are none). */
+/** Shows every point and route (or home when there are none). */
 function fit() {
   if (!map) return;
-  if (!points.length) return void map.setView(HOME, 6);
-  map.fitBounds(L.latLngBounds(points.map((p) => [p.lat, p.lng])), { ...ROOM, maxZoom: 14 });
+  const all: L.LatLngTuple[] = [
+    ...points.map((p): L.LatLngTuple => [p.lat, p.lng]),
+    ...routes.flatMap((r) => r.points.map((p): L.LatLngTuple => [p[0], p[1]])),
+  ];
+  if (!all.length) return void map.setView(HOME, 6);
+  map.fitBounds(L.latLngBounds(all), { ...ROOM, maxZoom: 14 });
+}
+
+function drawRoutes() {
+  if (!map || !lines) return;
+  lines.clearLayers();
+  for (const route of routes) {
+    L.polyline(
+      route.points.map((p) => [p[0], p[1]]),
+      { className: 'map-route', interactive: false, weight: 4 },
+    ).addTo(lines);
+  }
+}
+
+function moveCursor() {
+  if (!map) return;
+  if (!cursor) return void marker?.remove();
+  marker ??= L.circleMarker([cursor.lat, cursor.lng], {
+    className: 'map-cursor',
+    radius: 8,
+    interactive: false,
+  });
+  marker.setLatLng([cursor.lat, cursor.lng]).addTo(map);
 }
 
 /** Moves to a point and gives its pin the keyboard focus (when it has its own pin). */
@@ -160,10 +196,13 @@ onMounted(() => {
       center.value = { lat: +lat.toFixed(6), lng: +lng.toFixed(6) };
     });
   } else {
+    lines = L.layerGroup().addTo(map); // under the pins: they live in the marker pane
     layer = L.layerGroup().addTo(map);
     map.on('zoomend', draw);
     fit();
+    drawRoutes();
     draw();
+    moveCursor();
   }
   for (const type of ['pointerdown', 'wheel', 'keydown']) {
     container.value!.addEventListener(type, () => (moved = true), { passive: true });
@@ -185,6 +224,15 @@ watch(
     draw();
   },
 );
+watch(
+  () => routes.map((r) => `${r.id} ${r.points.length}`).join('|'),
+  () => {
+    moved = false;
+    fit();
+    drawRoutes();
+  },
+);
+watch(() => cursor, moveCursor);
 watch(selected, mark);
 // typed coordinates move the picker
 watch(center, (to) => {
@@ -268,6 +316,20 @@ defineExpose({ focusPlace });
   :root:not(:has(meta[name='color-scheme'][content='light'])) .leaflet-tile-pane {
     filter: var(--map-tiles-dark);
   }
+}
+
+/* A GPX route: forest, under the pins; the profile's place on it: a copper dot. */
+.map-route {
+  stroke: var(--color-route);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.map-cursor {
+  fill: var(--color-accent);
+  fill-opacity: 1;
+  stroke: var(--color-surface);
+  stroke-width: 2;
 }
 
 /* The divIcon wrapper: no Leaflet square behind the pin. */

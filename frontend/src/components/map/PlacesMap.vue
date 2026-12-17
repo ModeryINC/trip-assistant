@@ -18,6 +18,7 @@ import IconButton from '@/components/ui/IconButton.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import BaseSkeleton from '@/components/ui/BaseSkeleton.vue';
 import { useMediaQuery } from '@/composables/useMediaQuery';
+import type { TrackPoint } from '@/services/gpx/measure';
 import type { Place } from '@/stores/places';
 import PointCard from './PointCard.vue';
 
@@ -29,10 +30,15 @@ import PointCard from './PointCard.vue';
  */
 const {
   places,
+  routes = [],
+  cursor = null,
   label,
   compact = false,
 } = defineProps<{
   places: Place[];
+  /** GPX routes under the pins, and a marked place on one (the elevation profile). */
+  routes?: { id: string; points: TrackPoint[] }[];
+  cursor?: { lat: number; lng: number } | null;
   label: string;
   /** Lower on phones, for a map above other content. */
   compact?: boolean;
@@ -132,6 +138,8 @@ defineExpose({ show });
       ref="map"
       v-model:selected="selected"
       :points="places"
+      :routes="routes"
+      :cursor="cursor"
       :label="label"
       @update:selected="show"
     />

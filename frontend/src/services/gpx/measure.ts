@@ -12,7 +12,7 @@ export interface TrackData {
   elevation_loss_m: number | null;
 }
 
-export const TRACK_POINTS = 2000;
+const TRACK_POINTS = 2000;
 const EARTH_M = 6_371_000;
 const NOISE_M = 3; // the backend's rule too (services/tracks.py)
 const rad = (deg: number) => (deg * Math.PI) / 180;

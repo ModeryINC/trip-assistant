@@ -57,6 +57,7 @@ function fakeBackend(signedIn: boolean, seed: Seed | null) {
   };
   // Entries by client id (with the trip's server id) and the photos uploaded to them.
   const entries = new Map<string, Record<string, unknown>>();
+  const tracks = new Map<string, Record<string, unknown>>();
   const photos = new Map<string, string>(); // photo id → entry server id
   for (const trip of seed?.trips ?? []) {
     const at = '2026-07-01T08:00:00Z';
@@ -95,6 +96,20 @@ function fakeBackend(signedIn: boolean, seed: Seed | null) {
       mine.set(client_id, { ...data, id, client_id, updated_at, created_at: updated_at });
     }
     if (op === 'delete_entry') entries.delete(client_id);
+    if (op === 'delete_track') tracks.delete(client_id);
+    if (op === 'upsert_track') {
+      const trip = `srv-${trip_client_id}`;
+      const created_at = updated_at;
+      tracks.set(client_id, {
+        elevation_filled: false,
+        created_at,
+        ...data,
+        id,
+        trip_id: trip,
+        client_id,
+        updated_at,
+      });
+    }
     if (op === 'upsert_entry') {
       const trip = `srv-${trip_client_id}`; // the app sends it beside the data
       entries.set(client_id, { weather: null, ...data, id, trip_id: trip, client_id, updated_at });
@@ -159,6 +174,11 @@ function fakeBackend(signedIn: boolean, seed: Seed | null) {
       case `GET ${path.match(/^\/trips\/[^/]+\/entries$/)?.[0]}`: {
         const trip = path.split('/')[2];
         const items = [...entries.values()].filter((entry) => entry.trip_id === trip);
+        return reply(200, { items, total: items.length });
+      }
+      case `GET ${path.match(/^\/trips\/[^/]+\/tracks$/)?.[0]}`: {
+        const trip = path.split('/')[2];
+        const items = [...tracks.values()].filter((track) => track.trip_id === trip);
         return reply(200, { items, total: items.length });
       }
       case 'GET /me':
