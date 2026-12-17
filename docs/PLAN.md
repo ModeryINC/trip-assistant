@@ -149,12 +149,15 @@ Każde zadanie: pętla komponentu (testy najpierw, axe, reduced motion, check:gr
 - [x] Poza planem: zamiana sage i paper-2 w jasnym motywie (f64d771), uniesienie pozycji dolnego paska przy hover/dotyku (1b242e4) — prośby użytkownika
 
 ## 9. Mapa · gałąź `feature/9-map`
-- [ ] 9.1 MapView (Leaflet ładowany leniwie, kafelki OSM z atrybucją, style Leaflet nadpisane tokenami), kontrolki ≥ 44px, alternatywa listowa dla czytników ekranu
-- [ ] 9.2 Pinezki wpisów (copper z obwódką), klastrowanie przy wielu punktach (ocena biblioteki lub własne proste), animacja „siadania” ease-spring
-- [ ] 9.3 PointSheet: szczegóły punktu w BottomSheet (mobile) / panelu (desktop)
-- [ ] 9.4 Widok wyprawy na desktopie: oś czasu + mapa obok; mapa globalna `/map` ze wszystkimi wyprawami
-- [ ] 9.5 Korekta pozycji wpisu przeciąganiem pinezki + alternatywa: pola współrzędnych
-- [ ] 9.6 E2E: kliknięcie pinezki otwiera arkusz z właściwym wpisem; klawiatura dociera do punktów
+- [x] 9.1 MapView (Leaflet ładowany leniwie, kafelki OSM z atrybucją, style Leaflet nadpisane tokenami), kontrolki ≥ 44px, alternatywa listowa dla czytników ekranu (a71bec1)
+  - [x] 9.1a Kafelki obejrzane online zostają na drogę bez zasięgu (service worker, CacheFirst, 500 kafelków / 30 dni) (a71bec1; powód: decyzja użytkownika)
+  - [x] 9.1b Ciemny motyw przygasza kafelki OSM (a71bec1)
+- [x] 9.2 Pinezki wpisów (copper z obwódką), klastrowanie przy wielu punktach (własne proste: siatka w pikselach, decyzja użytkownika), animacja „siadania” ease-spring (a71bec1)
+- [x] 9.3 PointSheet: szczegóły punktu w BottomSheet (mobile) / panelu (desktop) (a71bec1)
+- [x] 9.4 Widok wyprawy na desktopie: oś czasu + mapa obok; mapa globalna `/map` ze wszystkimi wyprawami (z filtrem wyprawy w adresie) (a71bec1)
+  - [x] 9.4a Wpisy wyprawy otwartej z adresu pobierane, gdy wyprawa dotrze z serwera; magazyn wpisów podłączony do API (c89267b, a71bec1; powód: wpisy z innych urządzeń nigdy się nie pobierały)
+- [x] 9.5 Korekta pozycji wpisu: mapa przesuwana pod stałym celownikiem (decyzja użytkownika zamiast przeciągania pinezki) + alternatywa: pola współrzędnych (a71bec1)
+- [x] 9.6 E2E: kliknięcie pinezki otwiera arkusz z właściwym wpisem; klawiatura dociera do punktów (a71bec1)
 
 ## 10. Pierwsze wdrożenie · gałąź `chore/deploy`
 - [ ] 10.1 Supabase: projekt, baza, bucket zdjęć, polityki; migracje Alembic na produkcji (sekrety tylko w panelach usług — wykonuje użytkownik)
@@ -230,4 +233,7 @@ Każde zadanie: pętla komponentu (testy najpierw, axe, reduced motion, check:gr
 | 16 | 2026-12-17 | 8.3 | Arkusz ładowany przy pierwszym otwarciu (już otwarty) nie przygotowywał formularza: brak pozycji i daty | `watch` z `immediate` (6a6af2c) |
 | 17 | 2026-12-17 | 8.3 | Wynik GPS w trakcie wjazdu arkusza wydłużał go, a scroll kończył się na starym końcu — przycisk Zapisz 10–20 px pod ekranem | Dociągnięcie po `scrollend` + ResizeObserver (133dd2b) |
 | 18 | 2026-12-17 | 8.7 | Fałszywy backend e2e czytał każde body jako JSON — wysyłanie zdjęcia (multipart) przerywało obsługę | JSON tylko przy `content-type: json` (6a6af2c) |
+| 20 | 2026-12-17 | 9.4 | Wpis znikał po synchronizacji: pobranie listy wpisów trwało, gdy wpis szedł na serwer — lista była za stara, a wpis miał już id | Kolejka sprawdzana też przed pytaniem serwera (c89267b) |
+| 21 | 2026-12-17 | 9.6 | Fałszywy backend e2e czytał `trip_client_id` z `data`, a aplikacja (i prawdziwy backend) trzyma go obok — wpisy lądowały pod złą wyprawą | Czytany z operacji (a71bec1) |
+| 22 | 2026-12-17 | 9.1 | Leaflet 1.9 nie reagował na Enter na pinezce (role=button) | Własna obsługa Enter i spacji (a71bec1) |
 | 19 | 2026-12-17 | 8.3b | CI WebKit: wiersz komunikatu walidacji pojawia się bez wzrostu (przejście `grid-template-rows` nie widoczne); lokalnie WebKit nie startuje (#5) | Komunikat działa, tylko bez animacji; test wzrostu pominięty w WebKit — do sprawdzenia na prawdziwym Safari |
