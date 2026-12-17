@@ -11,6 +11,8 @@ export interface User {
   display_name: string;
   bio: string | null;
   created_at: string;
+  /** A signed link that expires: shown, never stored. */
+  avatar_url?: string | null;
 }
 
 interface TokenOut {
@@ -180,6 +182,15 @@ export function createApiClient({
   return {
     get: <T>(path: string) => request<T>(path),
     delete: <T>(path: string) => request<T>(path, { method: 'DELETE' }),
+    put: <T>(path: string, body?: unknown) =>
+      request<T>(path, {
+        method: 'PUT',
+        ...(body === undefined
+          ? {}
+          : { body: body instanceof FormData ? body : JSON.stringify(body) }),
+      }),
+    patch: <T>(path: string, body: unknown) =>
+      request<T>(path, { method: 'PATCH', body: JSON.stringify(body) }),
     post: <T>(path: string, body?: unknown) =>
       request<T>(path, {
         method: 'POST',

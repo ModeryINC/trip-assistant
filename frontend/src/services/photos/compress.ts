@@ -47,10 +47,11 @@ const browserCodec: Codec = {
 export async function compressPhoto(
   file: Blob,
   codec: Codec = browserCodec,
+  maxEdge = MAX_EDGE,
 ): Promise<CompressedPhoto> {
   const image = await codec.decode(file);
   try {
-    let scale = Math.min(1, MAX_EDGE / Math.max(image.width, image.height));
+    let scale = Math.min(1, maxEdge / Math.max(image.width, image.height));
     let type = 'image/webp';
     let best: CompressedPhoto | null = null;
     for (;;) {

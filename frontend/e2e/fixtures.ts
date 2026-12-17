@@ -10,6 +10,7 @@ interface Account {
   email: string;
   password: string;
   display_name: string;
+  bio?: string | null;
 }
 
 /** Trips and entries the demo account already has on the server (another device wrote them). */
@@ -35,7 +36,8 @@ function fakeBackend(signedIn: boolean, seed: Seed | null) {
     id: `id-${a.email}`,
     email: a.email,
     display_name: a.display_name,
-    bio: null,
+    bio: a.bio ?? null,
+    avatar_url: null,
     created_at: '2026-01-01T00:00:00Z',
   });
   const token = (a: Account) => ({
@@ -93,7 +95,19 @@ function fakeBackend(signedIn: boolean, seed: Seed | null) {
     const id = `srv-${client_id}`;
     if (op === 'delete_trip') mine.delete(client_id);
     if (op === 'upsert_trip') {
-      mine.set(client_id, { ...data, id, client_id, updated_at, created_at: updated_at });
+      // like the backend: a shared trip gets a link token, a private one loses it
+      const shared = (data as { visibility?: string }).visibility !== 'private';
+      const share_token = shared
+        ? ((mine.get(client_id)?.share_token as string) ?? `tok-${client_id}`)
+        : null;
+      mine.set(client_id, {
+        ...data,
+        id,
+        client_id,
+        share_token,
+        updated_at,
+        created_at: updated_at,
+      });
     }
     if (op === 'delete_entry') entries.delete(client_id);
     if (op === 'delete_track') tracks.delete(client_id);
@@ -116,6 +130,31 @@ function fakeBackend(signedIn: boolean, seed: Seed | null) {
     }
     return id;
   };
+
+  // Section 12: shared trips are found by their token across accounts; likes by trip.
+  const likes = new Map<string, Set<string>>();
+  type Found = { owner: Account; trip: Record<string, unknown> };
+  const everyTrip = (): Found[] =>
+    [...accounts.values()].flatMap((owner) =>
+      [...tripsOf(owner).values()].map((trip) => ({ owner, trip })),
+    );
+  const shared = (token: string) =>
+    everyTrip().find(({ trip }) => trip.share_token === token && trip.visibility !== 'private');
+  const liked = (trip: Record<string, unknown>) =>
+    Boolean(current && likes.get(trip.id as string)?.has(current.email));
+  const card = ({ owner, trip }: Found) => ({
+    share_token: trip.share_token,
+    title: trip.title,
+    description: trip.description ?? null,
+    start_date: trip.start_date ?? null,
+    end_date: trip.end_date ?? null,
+    status: trip.status,
+    author: { id: user(owner).id, display_name: owner.display_name, avatar_url: null },
+    entry_count: [...entries.values()].filter((entry) => entry.trip_id === trip.id).length,
+    cover_url: null,
+    likes: likes.get(trip.id as string)?.size ?? 0,
+    updated_at: trip.updated_at,
+  });
 
   return async (route: Route) => {
     const request = route.request();
@@ -180,6 +219,51 @@ function fakeBackend(signedIn: boolean, seed: Seed | null) {
         const trip = path.split('/')[2];
         const items = [...tracks.values()].filter((track) => track.trip_id === trip);
         return reply(200, { items, total: items.length });
+      }
+      case 'PATCH /me': {
+        if (!current) return reply(401, { detail: 'invalid_token' });
+        Object.assign(current, body);
+        return reply(200, user(current));
+      }
+      case `GET ${path.match(/^\/shared\/[^/]+$/)?.[0]}`: {
+        const found = shared(path.split('/')[2]!);
+        if (!found) return reply(404, { detail: 'not_found' });
+        const items = [...entries.values()]
+          .filter((entry) => entry.trip_id === found.trip.id)
+          .map(({ lat, lng, ...entry }) => ({
+            ...entry,
+            lat: lat === null ? null : Math.round((lat as number) * 100) / 100,
+            lng: lng === null ? null : Math.round((lng as number) * 100) / 100,
+            photos: [],
+          }));
+        return reply(200, { ...card(found), liked: liked(found.trip), entries: items });
+      }
+      case `PUT ${path.match(/^\/shared\/[^/]+\/like$/)?.[0]}`:
+      case `DELETE ${path.match(/^\/shared\/[^/]+\/like$/)?.[0]}`: {
+        if (!current) return reply(401, { detail: 'invalid_token' });
+        const found = shared(path.split('/')[2]!);
+        if (!found) return reply(404, { detail: 'not_found' });
+        const who = likes.get(found.trip.id as string) ?? new Set<string>();
+        likes.set(found.trip.id as string, who);
+        if (request.method() === 'PUT') who.add(current.email);
+        else who.delete(current.email);
+        return reply(200, { likes: who.size, liked: who.has(current.email) });
+      }
+      case 'GET /discover': {
+        const items = everyTrip()
+          .filter(({ trip }) => trip.visibility === 'public')
+          .map(card);
+        return reply(200, { items, total: items.length });
+      }
+      case `GET ${path.match(/^\/users\/[^/]+$/)?.[0]}`: {
+        const wanted = decodeURIComponent(path.split('/')[2]!);
+        const owner = [...accounts.values()].find((a) => user(a).id === wanted);
+        if (!owner) return reply(404, { detail: 'not_found' });
+        const mineOnly = everyTrip().filter(
+          (found) => found.owner === owner && found.trip.visibility === 'public',
+        );
+        const { id, display_name, bio } = user(owner);
+        return reply(200, { id, display_name, bio, avatar_url: null, trips: mineOnly.map(card) });
       }
       case 'GET /me':
         return current ? reply(200, user(current)) : reply(401, { detail: 'invalid_token' });

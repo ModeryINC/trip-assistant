@@ -10,6 +10,7 @@ import { createApiClient } from './api/client';
 import router from './router';
 import { installNavigationEffects } from './router/effects';
 import { installAuthGuard } from './router/guard';
+import { useCommunity } from './stores/community';
 import { useEntries } from './stores/entries';
 import { useTracks } from '@/stores/tracks';
 import { usePlaces } from './stores/places';
@@ -35,6 +36,7 @@ useTrips(pinia).use(api); // pulls the server's trips whenever it is up
 useEntries(pinia).use(api); // and the open trip's entries
 useTracks(pinia).use(api); // and its GPX tracks
 usePlaces(pinia).use(api); // and, for the map, every trip's entries once
+useCommunity(pinia).use(api); // shared trips, Discover, profiles: online only
 watch(
   () => session.user?.id,
   (id) => (id ? void sync.start(id) : sync.stop()),

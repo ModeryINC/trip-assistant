@@ -38,6 +38,7 @@ export const DESTINATIONS: Destination[] = [
     icon: Compass,
     bar: true,
     sidebar: 'top',
+    public: true,
   },
   {
     name: 'profile',

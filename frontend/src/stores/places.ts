@@ -19,6 +19,8 @@ export interface Place {
   accuracy: number | null;
   altitude: number | null;
   photo: { url: string; width: number; height: number } | null;
+  /** Where "Otwórz wpis" leads; the owner's entry page when absent. */
+  to?: string;
 }
 
 const placed = (entry: LocalEntry): entry is LocalEntry & { lat: number; lng: number } =>

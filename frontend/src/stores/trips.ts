@@ -128,8 +128,12 @@ export const useTrips = defineStore('trips', () => {
     () => sync.server,
     (server) => server === 'up' && void pull(),
   );
-  // the queue writes server ids into the records; keep the list in step after each send
-  watch(() => sync.pending, load);
+  // the queue writes server ids into the records; keep the list in step after each send,
+  // and ask the server once all went out: it may have added to a trip (a share link)
+  watch(
+    () => sync.pending,
+    (pending, before) => void (pending === 0 && before > 0 ? pull() : load()),
+  );
 
   async function save(trip: LocalTrip) {
     const db = database();

@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n';
 
 import EmptyState from '@/components/EmptyState.vue';
 import GpxImport from '@/components/gpx/GpxImport.vue';
+import TripShare from '@/components/community/TripShare.vue';
 import TripTracks from '@/components/gpx/TripTracks.vue';
 import PlacesMap from '@/components/map/PlacesMap.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
@@ -122,6 +123,11 @@ const thumbs = (entry: EntryView) => entry.photos.slice(0, 3);
         <BaseButton :to="`/trips/${trip.client_id}/edit`" variant="ghost" :icon="Pencil">
           {{ t('timeline.editTrip') }}
         </BaseButton>
+        <TripShare
+          v-if="trip.visibility !== 'private' && trip.share_token"
+          :token="trip.share_token"
+          :title="trip.title"
+        />
         <GpxImport :trip-id="trip.client_id" />
         <BaseButton v-if="side" variant="ghost" :icon="Download" @click="exportGpx">
           {{ t('gpx.export') }}

@@ -81,7 +81,10 @@ export async function pullTrips(db: IDBPDatabase<TripDb>, api: Api) {
     if (waiting.has(trip.client_id)) continue;
     const mine = here.get(trip.client_id);
     if (!mine || toMs(trip.updated_at) > toMs(mine.updated_at)) await tx.store.put(trip);
-    else if (mine.id !== trip.id) await tx.store.put({ ...mine, id: trip.id });
+    // The share link is the server's addition (it does not move updated_at): taken as is.
+    else if (mine.id !== trip.id || (mine.share_token ?? null) !== trip.share_token) {
+      await tx.store.put({ ...mine, id: trip.id, share_token: trip.share_token });
+    }
   }
   await tx.done;
 
