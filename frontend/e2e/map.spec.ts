@@ -145,7 +145,7 @@ test('pins settle without motion when reduced motion is asked for', async ({ pag
   expect(await pin.evaluate((el) => el.getAnimations().length)).toBe(0);
 });
 
-test('the map is tall, and a button opens it full screen; Escape closes it', async ({ page }) => {
+test('the map is tall, and a button opens it full screen; Escape leaves it', async ({ page }) => {
   await page.goto('/map');
   const map = page.getByRole('region', { name: 'Mapa wpisów' });
   const viewport = page.viewportSize()!;
@@ -153,15 +153,22 @@ test('the map is tall, and a button opens it full screen; Escape closes it', asy
 
   await page.getByRole('button', { name: 'Pełny ekran' }).click();
   await expect(page.getByRole('button', { name: 'Zamknij pełny ekran' })).toBeVisible();
-  await expect.poll(async () => (await map.boundingBox())!.height).toBe(viewport.height);
-  expect((await map.boundingBox())!.width).toBe(viewport.width);
+  // the window, or the whole screen where the browser goes full screen for real
+  const covers = () =>
+    page.evaluate(() => {
+      const box = document.querySelector('.map')!.getBoundingClientRect();
+      return box.width === innerWidth && box.height === innerHeight;
+    });
+  await expect.poll(covers).toBe(true);
   // the details open inside the full-screen map
   await map.getByRole('button', { name: 'Rysy' }).click();
-  await expect(page.getByRole('region', { name: 'Rysy' })).toBeVisible();
-  await page.keyboard.press('Escape'); // first the details
-  await expect(page.getByRole('region', { name: 'Rysy' })).toBeHidden();
+  const details = page.getByRole('region', { name: 'Rysy' });
+  await expect(details).toBeVisible();
+  await details.getByRole('button', { name: 'Zamknij szczegóły' }).click();
+  await expect(details).toBeHidden();
   await expect(page.getByRole('button', { name: 'Zamknij pełny ekran' })).toBeVisible();
-  await page.keyboard.press('Escape'); // then the full screen
+  // Escape: the app, or the browser leaving its full screen; either way the map is back
+  await page.keyboard.press('Escape');
   await expect(page.getByRole('button', { name: 'Pełny ekran' })).toBeVisible();
   await expect.poll(async () => (await map.boundingBox())!.width).toBeLessThan(viewport.width);
 });
