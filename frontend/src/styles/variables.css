@@ -40,6 +40,7 @@
   --map-height: max(448px, 70svh); /* most of the screen, never a strip */
   --map-height-compact: 320px;
   --map-photo-height: 144px; /* a place's photo in its details: they fit without scrolling */
+  --profile-height: 160px; /* the elevation profile chart */
   --panel-width: 320px;
   --map-aside-width: 448px;
   --touch-target-min: 44px;

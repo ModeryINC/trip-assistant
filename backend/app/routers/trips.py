@@ -5,7 +5,8 @@ from fastapi import APIRouter, Query, Request, Response, status
 from sqlalchemy import func, select
 
 from app.deps import CurrentUser, DbSession
-from app.models import Entry, Trip
+from app.models import Entry, GpxTrack, Trip
+from app.schemas.tracks import TrackOut
 from app.schemas.trips import (
     EntryCreate,
     EntryOut,
@@ -87,6 +88,19 @@ def list_entries(
     total = db.scalar(select(func.count()).select_from(query.subquery())) or 0
     entries = db.scalars(query.order_by(Entry.taken_at, Entry.id).limit(limit).offset(offset))
     return Page(items=[EntryOut.model_validate(e) for e in entries], total=total)
+
+
+@router.get("/trips/{trip_id}/tracks")
+def list_tracks(
+    trip_id: uuid.UUID, user: CurrentUser, db: DbSession, limit: Limit = 100, offset: Offset = 0
+) -> Page[TrackOut]:
+    trip = owned_trip(db, user, trip_id)
+    query = select(GpxTrack).where(GpxTrack.trip_id == trip.id)
+    total = db.scalar(select(func.count()).select_from(query.subquery())) or 0
+    tracks = db.scalars(
+        query.order_by(GpxTrack.created_at, GpxTrack.id).limit(limit).offset(offset)
+    )
+    return Page(items=[TrackOut.model_validate(t) for t in tracks], total=total)
 
 
 @router.post("/trips/{trip_id}/entries", status_code=status.HTTP_201_CREATED)

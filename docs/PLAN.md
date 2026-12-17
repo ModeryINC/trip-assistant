@@ -174,11 +174,13 @@ Każde zadanie: pętla komponentu (testy najpierw, axe, reduced motion, check:gr
 - [ ] 10.6 Release v0.1 (MVP) — tag, notatki wydania; demo na telefonie
 
 ## 11. GPX i profil wysokości · gałąź `feature/11-gpx`
-- [ ] 11.1 Parser GPX (najpierw `DOMParser`; biblioteka tylko gdy nie wystarczy) w Web Workerze dla dużych plików; uproszczenie trasy do wyświetlania
+- Decyzje użytkownika (2026-12-17): wiele śladów na wyprawę; zapis uproszczonego śladu (≤ 2000 punktów, statystyki z całego pliku); waypointy z pliku stają się wpisami; brakujące wysokości uzupełnia backend z Open-Meteo
+- [x] 11.1 Parser GPX (`DOMParser`, bez biblioteki) — na stronie, nie w Web Workerze (Worker nie ma DOMParser; problem #23); uproszczenie Douglas-Peucker do 2000 punktów (4979b95)
   - Testy: pliki przykładowe (trk, rte, wpt, bez wysokości, uszkodzony)
-- [ ] 11.2 Import GPX do wyprawy (frontend + backend), trasa forest-600 na mapie, dystans i przewyższenia
-- [ ] 11.3 ElevationProfile: własny SVG (lazy), kursor zsynchronizowany z mapą, opis tekstowy dla czytników ekranu
-- [ ] 11.4 Eksport GPX wyprawy (trasa + wpisy jako waypointy)
+- [x] 11.2 Import GPX do wyprawy (frontend + backend), trasa forest-600 na mapie, dystans i przewyższenia (0268f03, 0d0f9ac, bff505e)
+  - [x] 11.2a Synchronizacja śladów (upsert_track / delete_track), żądania do ok. 1 MB; wysokości z Open-Meteo w tle po synchronizacji (0268f03, 0d0f9ac)
+- [x] 11.3 ElevationProfile: własny SVG (lazy), kursor zsynchronizowany z mapą (natywny suwak range: klawiatura, dotyk, najechanie myszą), opis tekstowy dla czytników ekranu (bff505e)
+- [x] 11.4 Eksport GPX wyprawy (trasa + wpisy jako waypointy), budowany na urządzeniu, działa offline
 
 ## 12. Społeczność · gałąź `feature/12-community`
 - [ ] 12.1 Widoczność wyprawy (prywatna / link / publiczna) + link udostępniania (Web Share z fallbackiem: kopiowanie do schowka)
@@ -240,4 +242,5 @@ Każde zadanie: pętla komponentu (testy najpierw, axe, reduced motion, check:gr
 | 20 | 2026-12-17 | 9.4 | Wpis znikał po synchronizacji: pobranie listy wpisów trwało, gdy wpis szedł na serwer — lista była za stara, a wpis miał już id | Kolejka sprawdzana też przed pytaniem serwera (c89267b) |
 | 21 | 2026-12-17 | 9.6 | Fałszywy backend e2e czytał `trip_client_id` z `data`, a aplikacja (i prawdziwy backend) trzyma go obok — wpisy lądowały pod złą wyprawą | Czytany z operacji (a71bec1) |
 | 22 | 2026-12-17 | 9.1 | Leaflet 1.9 nie reagował na Enter na pinezce (role=button) | Własna obsługa Enter i spacji (a71bec1) |
+| 23 | 2026-12-17 | 11.1 | Plan zakładał DOMParser w Web Workerze, a Worker nie ma DOMParser | Parser na stronie, ładowany dopiero z pierwszym plikiem; plik 5 MB to ułamek sekundy, limit 20 MB |
 | 19 | 2026-12-17 | 8.3b | CI WebKit: wiersz komunikatu walidacji pojawia się bez wzrostu (przejście `grid-template-rows` nie widoczne); lokalnie WebKit nie startuje (#5) | Komunikat działa, tylko bez animacji; test wzrostu pominięty w WebKit — do sprawdzenia na prawdziwym Safari |

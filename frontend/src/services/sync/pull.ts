@@ -4,6 +4,7 @@ import {
   deleteEntryLocally,
   deleteTripLocally,
   type LocalEntry,
+  type LocalTrack,
   type LocalTrip,
   type TripDb,
 } from '@/services/db';
@@ -19,6 +20,12 @@ interface ServerEntry extends Omit<LocalEntry, 'id' | 'trip_client_id'> {
   id: string;
   trip_id: string;
   created_at: string;
+}
+
+/** GET /trips/{id}/tracks item (TrackOut). */
+interface ServerTrack extends Omit<LocalTrack, 'id' | 'trip_client_id'> {
+  id: string;
+  trip_id: string;
 }
 
 interface Page<T> {
@@ -120,4 +127,39 @@ export async function pullEntries(
       await deleteEntryLocally(db, entry.client_id);
     }
   }
+}
+
+/**
+ * One trip's GPX tracks from the server, like its entries. The elevations the server
+ * looked up for a file without them are taken even when this copy is as new: they are the
+ * server's addition, not an edit.
+ */
+export async function pullTracks(
+  db: IDBPDatabase<TripDb>,
+  api: Api,
+  trip: { client_id: string; id?: string },
+) {
+  if (!trip.id) return;
+  const { answer: server, waiting } = await ask(db, () =>
+    allPages<ServerTrack>(api, `/trips/${trip.id}/tracks`),
+  );
+  const listed = new Set(server.map((track) => track.client_id));
+  const tx = db.transaction('tracks', 'readwrite');
+  const here = new Map(
+    (await tx.store.index('by-trip').getAll(trip.client_id)).map((t) => [t.client_id, t]),
+  );
+  for (const { trip_id: _t, ...track } of server) {
+    if (waiting.has(track.client_id)) continue;
+    const mine = here.get(track.client_id);
+    const record = { ...track, trip_client_id: trip.client_id };
+    if (!mine || toMs(track.updated_at) > toMs(mine.updated_at)) await tx.store.put(record);
+    else if (track.elevation_filled && !mine.elevation_filled) await tx.store.put(record);
+    else if (mine.id !== track.id) await tx.store.put({ ...mine, id: track.id });
+  }
+  for (const track of here.values()) {
+    if (track.id && !listed.has(track.client_id) && !waiting.has(track.client_id)) {
+      await tx.store.delete(track.client_id);
+    }
+  }
+  await tx.done;
 }

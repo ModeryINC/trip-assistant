@@ -172,6 +172,29 @@ describe('sync queue', () => {
       200, 200, 50,
     ]);
   });
+
+  it('keeps a request to about a megabyte: big GPX tracks go a few at a time', async () => {
+    const db = await openTripDb('u');
+    const points = Array.from(
+      { length: 2000 },
+      (_, i) =>
+        [49 + i / 1e5, 22.123456, 1234.5, 1751360400 + i] as [number, number, number, number],
+    );
+    for (let i = 0; i < 20; i++) {
+      await enqueue(db, {
+        op: 'upsert_track',
+        client_id: `k${i}`,
+        trip_client_id: 't1',
+        updated_at: '2026-07-01T09:00:00Z',
+        data: { name: 'D', points, distance_m: 1, elevation_gain_m: 0, elevation_loss_m: 0 },
+      });
+    }
+    const api = fakeApi();
+    expect(await createSyncEngine({ db, api }).flush()).toMatchObject({ sent: 20, pending: 0 });
+    const sizes = api.post.mock.calls.map(([, b]) => JSON.stringify(b).length);
+    expect(sizes.length).toBeGreaterThan(1);
+    expect(Math.max(...sizes)).toBeLessThan(1_100_000);
+  });
 });
 
 const photo = (id: string, entry_client_id: string, extra: object = {}) => ({

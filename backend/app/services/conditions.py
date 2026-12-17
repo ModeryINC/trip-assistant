@@ -7,7 +7,7 @@ so answers are cached by place (about 1 km) and hour.
 
 import logging
 from collections import OrderedDict
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Sequence
 from datetime import UTC, datetime, timedelta
 from typing import Any, Protocol
 
@@ -25,6 +25,7 @@ ELEVATION = "https://api.open-meteo.com/v1/elevation"
 HOURLY = "temperature_2m,weather_code,wind_speed_10m,precipitation"
 RECENT = timedelta(days=60)
 CACHE_SIZE = 1024
+ELEVATION_BATCH = 100
 
 Conditions = dict[str, Any]
 
@@ -82,6 +83,23 @@ class OpenMeteo:
             "wind_kmh": hourly["wind_speed_10m"][i],
             "precipitation_mm": hourly["precipitation"][i],
         }
+
+    def elevations(self, places: Sequence[tuple[float, float]]) -> list[float]:
+        """Terrain elevation of many places (a GPX track): up to 100 per call, the API's limit."""
+        found: list[float] = []
+        for start in range(0, len(places), ELEVATION_BATCH):
+            batch = places[start : start + ELEVATION_BATCH]
+            params = {
+                "latitude": ",".join(f"{lat:.5f}" for lat, _ in batch),
+                "longitude": ",".join(f"{lng:.5f}" for _, lng in batch),
+            }
+            response = self.client.get(ELEVATION, params=params)
+            response.raise_for_status()
+            values = response.json()["elevation"]
+            if len(values) != len(batch):
+                raise ValueError("Open-Meteo answered for other places")
+            found.extend(float(value) for value in values)
+        return found
 
     def _elevation(self, lat: float, lng: float) -> Conditions:
         response = self.client.get(ELEVATION, params={"latitude": lat, "longitude": lng})

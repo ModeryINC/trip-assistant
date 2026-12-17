@@ -95,6 +95,38 @@
         "title": "DeleteEntry",
         "type": "object"
       },
+      "DeleteTrack": {
+        "properties": {
+          "client_id": {
+            "format": "uuid",
+            "title": "Client Id",
+            "type": "string"
+          },
+          "op": {
+            "const": "delete_track",
+            "title": "Op",
+            "type": "string"
+          },
+          "trip_client_id": {
+            "format": "uuid",
+            "title": "Trip Client Id",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "client_id",
+          "updated_at",
+          "op",
+          "trip_client_id"
+        ],
+        "title": "DeleteTrack",
+        "type": "object"
+      },
       "DeleteTrip": {
         "properties": {
           "client_id": {
@@ -690,6 +722,27 @@
         "title": "Page[EntryOut]",
         "type": "object"
       },
+      "Page_TrackOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TrackOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "Page[TrackOut]",
+        "type": "object"
+      },
       "Page_TripOut_": {
         "properties": {
           "items": {
@@ -805,8 +858,10 @@
               "discriminator": {
                 "mapping": {
                   "delete_entry": "#/components/schemas/DeleteEntry",
+                  "delete_track": "#/components/schemas/DeleteTrack",
                   "delete_trip": "#/components/schemas/DeleteTrip",
                   "upsert_entry": "#/components/schemas/UpsertEntry",
+                  "upsert_track": "#/components/schemas/UpsertTrack",
                   "upsert_trip": "#/components/schemas/UpsertTrip"
                 },
                 "propertyName": "op"
@@ -823,6 +878,12 @@
                 },
                 {
                   "$ref": "#/components/schemas/DeleteEntry"
+                },
+                {
+                  "$ref": "#/components/schemas/UpsertTrack"
+                },
+                {
+                  "$ref": "#/components/schemas/DeleteTrack"
                 }
               ]
             },
@@ -986,6 +1047,219 @@
           "user"
         ],
         "title": "TokenOut",
+        "type": "object"
+      },
+      "TrackData": {
+        "description": "A track inside a sync operation: simplified on the device, measured on the full file.",
+        "properties": {
+          "distance_m": {
+            "minimum": 0.0,
+            "title": "Distance M",
+            "type": "number"
+          },
+          "elevation_gain_m": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Elevation Gain M"
+          },
+          "elevation_loss_m": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Elevation Loss M"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "points": {
+            "items": {
+              "maxItems": 4,
+              "minItems": 4,
+              "prefixItems": [
+                {
+                  "maximum": 90.0,
+                  "minimum": -90.0,
+                  "type": "number"
+                },
+                {
+                  "maximum": 180.0,
+                  "minimum": -180.0,
+                  "type": "number"
+                },
+                {
+                  "anyOf": [
+                    {
+                      "maximum": 9000.0,
+                      "minimum": -500.0,
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                {
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              ],
+              "type": "array"
+            },
+            "maxItems": 2500,
+            "minItems": 2,
+            "title": "Points",
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "points",
+          "distance_m"
+        ],
+        "title": "TrackData",
+        "type": "object"
+      },
+      "TrackOut": {
+        "properties": {
+          "client_id": {
+            "format": "uuid",
+            "title": "Client Id",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "distance_m": {
+            "title": "Distance M",
+            "type": "number"
+          },
+          "elevation_filled": {
+            "title": "Elevation Filled",
+            "type": "boolean"
+          },
+          "elevation_gain_m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Elevation Gain M"
+          },
+          "elevation_loss_m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Elevation Loss M"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "points": {
+            "items": {
+              "maxItems": 4,
+              "minItems": 4,
+              "prefixItems": [
+                {
+                  "maximum": 90.0,
+                  "minimum": -90.0,
+                  "type": "number"
+                },
+                {
+                  "maximum": 180.0,
+                  "minimum": -180.0,
+                  "type": "number"
+                },
+                {
+                  "anyOf": [
+                    {
+                      "maximum": 9000.0,
+                      "minimum": -500.0,
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                {
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              ],
+              "type": "array"
+            },
+            "title": "Points",
+            "type": "array"
+          },
+          "trip_id": {
+            "format": "uuid",
+            "title": "Trip Id",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "trip_id",
+          "client_id",
+          "name",
+          "points",
+          "distance_m",
+          "elevation_gain_m",
+          "elevation_loss_m",
+          "elevation_filled",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "TrackOut",
         "type": "object"
       },
       "TripCreate": {
@@ -1272,6 +1546,42 @@
           "data"
         ],
         "title": "UpsertEntry",
+        "type": "object"
+      },
+      "UpsertTrack": {
+        "properties": {
+          "client_id": {
+            "format": "uuid",
+            "title": "Client Id",
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/TrackData"
+          },
+          "op": {
+            "const": "upsert_track",
+            "title": "Op",
+            "type": "string"
+          },
+          "trip_client_id": {
+            "format": "uuid",
+            "title": "Trip Client Id",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "client_id",
+          "updated_at",
+          "op",
+          "trip_client_id",
+          "data"
+        ],
+        "title": "UpsertTrack",
         "type": "object"
       },
       "UpsertTrip": {
@@ -2292,6 +2602,77 @@
           }
         ],
         "summary": "Create Entry",
+        "tags": [
+          "trips"
+        ]
+      }
+    },
+    "/api/trips/{trip_id}/tracks": {
+      "get": {
+        "operationId": "list_tracks_api_trips__trip_id__tracks_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "trip_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Trip Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_TrackOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Tracks",
         "tags": [
           "trips"
         ]

@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { Pencil, Plus } from '@lucide/vue';
+import { Download, Pencil, Plus } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import EmptyState from '@/components/EmptyState.vue';
+import GpxImport from '@/components/gpx/GpxImport.vue';
+import TripTracks from '@/components/gpx/TripTracks.vue';
 import PlacesMap from '@/components/map/PlacesMap.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import BaseSkeleton from '@/components/ui/BaseSkeleton.vue';
@@ -11,6 +13,7 @@ import { useTripFormat } from '@/composables/useTripFormat';
 import { useEntries, type EntryView } from '@/stores/entries';
 import { useEntrySheet } from '@/stores/entrySheet';
 import type { Place } from '@/stores/places';
+import { useTracks } from '@/stores/tracks';
 import { localDate, tripDays, useTrips } from '@/stores/trips';
 
 /**
@@ -22,6 +25,7 @@ const { id } = defineProps<{ id: string }>();
 const { t } = useI18n();
 const trips = useTrips();
 const entries = useEntries();
+const tracks = useTracks();
 const sheet = useEntrySheet();
 const { tripDates, dayName, time, weather } = useTripFormat();
 
@@ -30,7 +34,7 @@ const missing = computed(() => trips.loaded && !trip.value);
 
 watch(
   () => id,
-  (tripId) => void entries.open(tripId),
+  (tripId) => void Promise.all([entries.open(tripId), tracks.open(tripId)]),
   { immediate: true },
 );
 
@@ -68,6 +72,25 @@ const places = computed<Place[]>(() =>
 );
 const selected = ref<string | null>(null);
 
+/** GPX routes for the map, and the elevation profile's place on one. */
+const routes = computed(() =>
+  tracks.tracks.map((track) => ({ id: track.client_id, points: track.points })),
+);
+const cursor = ref<{ lat: number; lng: number } | null>(null);
+const side = computed(() => places.value.length > 0 || routes.value.length > 0);
+
+/** The trip as a GPX file: its tracks and placed entries (built here, works offline). */
+async function exportGpx() {
+  const { writeGpx } = await import('@/services/gpx/write');
+  const name = trip.value?.title ?? 'trip';
+  const text = writeGpx({ name, tracks: tracks.tracks, waypoints: entries.entries });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([text], { type: 'application/gpx+xml' }));
+  link.download = `${name.replace(/[\\/:*?"<>|]+/g, '-').trim() || 'trip'}.gpx`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 0);
+}
+
 const add = () => sheet.start({ tripId: id });
 const thumbs = (entry: EntryView) => entry.photos.slice(0, 3);
 </script>
@@ -99,6 +122,10 @@ const thumbs = (entry: EntryView) => entry.photos.slice(0, 3);
         <BaseButton :to="`/trips/${trip.client_id}/edit`" variant="ghost" :icon="Pencil">
           {{ t('timeline.editTrip') }}
         </BaseButton>
+        <GpxImport :trip-id="trip.client_id" />
+        <BaseButton v-if="side" variant="ghost" :icon="Download" @click="exportGpx">
+          {{ t('gpx.export') }}
+        </BaseButton>
       </div>
     </header>
 
@@ -107,7 +134,10 @@ const thumbs = (entry: EntryView) => entry.photos.slice(0, 3);
       <BaseSkeleton shape="block" />
     </div>
 
-    <EmptyState v-else-if="!entries.entries.length" :title="t('timeline.emptyTitle')">
+    <EmptyState
+      v-else-if="!entries.entries.length && !tracks.tracks.length"
+      :title="t('timeline.emptyTitle')"
+    >
       {{ t('timeline.emptyText') }}
       <template #actions>
         <BaseButton variant="secondary" :icon="Plus" @click="add">{{
@@ -116,16 +146,19 @@ const thumbs = (entry: EntryView) => entry.photos.slice(0, 3);
       </template>
     </EmptyState>
 
-    <div v-else class="trip__body" :class="{ 'trip__body--map': places.length }">
+    <div v-else class="trip__body" :class="{ 'trip__body--map': side }">
       <PlacesMap
-        v-if="places.length"
+        v-if="side"
         v-model:selected="selected"
         class="trip__map"
         :places="places"
+        :routes="routes"
+        :cursor="cursor"
         :label="t('map.tripLabel')"
         compact
       />
       <div class="trip__timeline">
+        <TripTracks v-model:cursor="cursor" />
         <section
           v-for="day in days"
           :key="day.date"
