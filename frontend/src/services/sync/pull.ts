@@ -42,6 +42,18 @@ async function waitingIds(db: IDBPDatabase<TripDb>) {
   return new Set((await db.getAll('queue')).map((item) => item.operation.client_id));
 }
 
+/**
+ * Asks the server while keeping track of the queue: what waited when the question went out
+ * may have been sent meanwhile, so the answer is too old to list it, yet it is no deletion.
+ */
+async function ask<T>(db: IDBPDatabase<TripDb>, question: () => Promise<T>) {
+  const before = await waitingIds(db);
+  const answer = await question();
+  const waiting = await waitingIds(db);
+  for (const id of before) waiting.add(id);
+  return { answer, waiting };
+}
+
 const PAGE = 100; // backend limit
 
 /** Times from SQLite come without a zone; every stored time is UTC. */
@@ -54,8 +66,7 @@ const toMs = (iso: string) => Date.parse(/[Zz]|[+-]\d\d:\d\d$/.test(iso) ? iso :
  * (it has an id here) and no longer lists was deleted elsewhere, so it goes here too.
  */
 export async function pullTrips(db: IDBPDatabase<TripDb>, api: Api) {
-  const server = await allPages<ServerTrip>(api, '/trips');
-  const waiting = await waitingIds(db);
+  const { answer: server, waiting } = await ask(db, () => allPages<ServerTrip>(api, '/trips'));
   const listed = new Set(server.map((trip) => trip.client_id));
   const tx = db.transaction('trips', 'readwrite');
   const here = new Map((await tx.store.getAll()).map((trip) => [trip.client_id, trip]));
@@ -85,8 +96,9 @@ export async function pullEntries(
   trip: { client_id: string; id?: string },
 ) {
   if (!trip.id) return; // not on the server yet: nothing to fetch
-  const server = await allPages<ServerEntry>(api, `/trips/${trip.id}/entries`);
-  const waiting = await waitingIds(db);
+  const { answer: server, waiting } = await ask(db, () =>
+    allPages<ServerEntry>(api, `/trips/${trip.id}/entries`),
+  );
   const listed = new Set(server.map((entry) => entry.client_id));
   const tx = db.transaction('entries', 'readwrite');
   const here = new Map(
