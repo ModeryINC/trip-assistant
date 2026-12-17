@@ -5,6 +5,8 @@ export interface MapPoint {
   lng: number;
   /** Read out for the pin and shown in the list (the entry title). */
   label: string;
+  /** A place with a photo shows a camera on its pin, one without a note. */
+  photo?: unknown;
 }
 
 export interface Cluster {

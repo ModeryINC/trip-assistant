@@ -60,7 +60,7 @@ const { dateTime } = useTripFormat();
 .point__photo {
   inline-size: 100%;
   block-size: auto;
-  max-block-size: var(--map-height-compact);
+  max-block-size: var(--map-photo-height);
   object-fit: cover;
   border-radius: var(--point-radius);
 }

@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { X } from '@lucide/vue';
+import { Maximize, Minimize, X } from '@lucide/vue';
 import {
   computed,
   nextTick,
+  onBeforeUnmount,
   onMounted,
   ref,
   shallowRef,
@@ -72,18 +73,51 @@ async function close() {
   await nextTick();
   if (id) map.value?.focusPlace(id);
 }
-// Escape anywhere in the panel closes it, like a dialog
+// Escape anywhere in the panel closes it, like a dialog (and only it, not the full screen)
 watch(panel, (el, _, onCleanup) => {
   if (!el) return;
-  const esc = (event: KeyboardEvent) => event.key === 'Escape' && void close();
+  const esc = (event: KeyboardEvent) => {
+    if (event.key !== 'Escape') return;
+    event.preventDefault();
+    void close();
+  };
   el.addEventListener('keydown', esc);
   onCleanup(() => el.removeEventListener('keydown', esc));
 });
+/**
+ * Full screen: the map covers the page (CSS, works everywhere, iPhone too) and, where the
+ * browser allows it, the screen (Fullscreen API, no browser bars). Escape or the button
+ * leaves it; so does the browser leaving its full screen.
+ */
+const root = useTemplateRef<HTMLElement>('root');
+const full = ref(false);
+async function toggleFull() {
+  full.value = !full.value;
+  if (full.value) await root.value?.requestFullscreen?.().catch(() => {});
+  else if (document.fullscreenElement) await document.exitFullscreen().catch(() => {});
+}
+const left = () => !document.fullscreenElement && (full.value = false);
+function onKeydown(event: KeyboardEvent) {
+  const inDialog = (event.target as Element).closest('dialog');
+  if (event.key === 'Escape' && full.value && !event.defaultPrevented && !inDialog) {
+    void toggleFull();
+  }
+}
+onMounted(() => document.addEventListener('fullscreenchange', left));
+onBeforeUnmount(() => document.removeEventListener('fullscreenchange', left));
+
 defineExpose({ show });
 </script>
 
 <template>
-  <div class="places-map" :class="{ 'places-map--compact': compact }">
+  <!-- Escape leaves the full screen; the button does the same for pointer and keyboard -->
+  <!-- eslint-disable-next-line vuejs-accessibility/no-static-element-interactions -->
+  <div
+    ref="root"
+    class="places-map"
+    :class="{ 'places-map--compact': compact, 'places-map--full': full }"
+    @keydown="onKeydown"
+  >
     <div v-if="failed" class="places-map__state" role="alert">
       <p>{{ t('map.failed') }}</p>
       <BaseButton variant="secondary" @click="load">{{ t('map.retry') }}</BaseButton>
@@ -100,6 +134,15 @@ defineExpose({ show });
       :points="places"
       :label="label"
       @update:selected="show"
+    />
+
+    <IconButton
+      v-if="TripMap"
+      class="places-map__full"
+      variant="neutral"
+      :label="full ? t('map.exitFullscreen') : t('map.fullscreen')"
+      :icon="full ? Minimize : Maximize"
+      @click="toggleFull"
     />
 
     <section
@@ -135,6 +178,31 @@ defineExpose({ show });
   }
 }
 
+/* Over the whole page; Leaflet hears the new size through its ResizeObserver. */
+.places-map--full {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-map-full);
+  background: var(--color-surface-2);
+
+  :deep(.map) {
+    border-radius: 0;
+  }
+
+  :deep(.map__canvas) {
+    block-size: 100dvh;
+  }
+}
+
+/* Bottom left: the attribution keeps the right, the zoom buttons the top. */
+.places-map__full {
+  position: absolute;
+  inset-block-end: var(--space-3);
+  inset-inline-start: var(--space-3);
+  z-index: 1;
+  box-shadow: var(--shadow-paper);
+}
+
 .places-map__state {
   display: grid;
   gap: var(--space-2);
@@ -163,9 +231,7 @@ defineExpose({ show });
   display: grid;
   gap: var(--space-2);
   inline-size: min(var(--panel-width), calc(100% - var(--space-6)));
-  max-block-size: calc(100% - var(--space-6));
   padding: var(--panel-pad);
-  overflow-y: auto;
   background: var(--color-surface);
   border-radius: calc(var(--radius-md) + var(--panel-pad));
   box-shadow: var(--shadow-paper);

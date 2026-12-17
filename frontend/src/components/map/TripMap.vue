@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import 'leaflet/dist/leaflet.css';
 
+import { Camera, NotebookPen } from '@lucide/vue';
 import L from 'leaflet';
-import { onBeforeUnmount, onMounted, useTemplateRef, watch } from 'vue';
+import { h, onBeforeUnmount, onMounted, render, useTemplateRef, watch, type Component } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { cluster, type Cluster, type MapPoint } from '@/services/map/cluster';
@@ -43,15 +44,24 @@ const seen = new Set<string>();
 const HOME: L.LatLngTuple = [52.1, 19.4];
 const MAX_ZOOM = 18;
 
+/** Lucide's SVG as markup, for Leaflet's HTML pins (drawn once). */
+function svg(icon: Component) {
+  const box = document.createElement('div');
+  render(h(icon, { size: 16, strokeWidth: 2.5, 'aria-hidden': 'true' }), box);
+  return box.innerHTML;
+}
+const GLYPHS = { photo: svg(Camera), note: svg(NotebookPen) };
+
 function icon(group: Cluster) {
   const many = group.points.length > 1;
+  const kind = group.points[0]!.photo ? 'photo' : 'note';
   const fresh = seen.has(group.key) ? '' : ' data-new';
   seen.add(group.key);
   return L.divIcon({
     className: 'map-pin-anchor',
     html: many
       ? `<span class="map-cluster"${fresh}>${group.points.length}</span>`
-      : `<span class="map-pin"${fresh}></span>`,
+      : `<span class="map-pin" data-kind="${kind}"${fresh}>${GLYPHS[kind]}</span>`,
     iconSize: many ? [48, 48] : [32, 40],
     iconAnchor: many ? [24, 24] : [16, 40],
   });
@@ -125,8 +135,6 @@ onMounted(() => {
   map = L.map(container.value!, { maxZoom: MAX_ZOOM, worldCopyJump: true });
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19,
-    // CORS, so the service worker can keep the tiles seen (opaque copies cost far more quota)
-    crossOrigin: true,
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
   }).addTo(map);
   map.attributionControl.setPrefix(false);
@@ -263,9 +271,12 @@ defineExpose({ focusPlace });
   border: 0;
 }
 
-/* A copper drop with a light outline, its point on the place. */
+/* A copper drop with a light outline, its point on the place; inside, upright, a camera
+   (a place with a photo) or a note. */
 .map-pin {
-  display: block;
+  display: grid;
+  place-items: center;
+  color: var(--color-on-accent);
   inline-size: var(--space-8);
   block-size: var(--space-8);
   background: var(--color-accent);
@@ -278,6 +289,10 @@ defineExpose({ focusPlace });
   [data-selected] > & {
     background: var(--color-secondary);
     scale: 1.25;
+  }
+
+  & svg {
+    rotate: 45deg;
   }
 }
 
