@@ -40,20 +40,25 @@ export const useAnalytics = defineStore('analytics', () => {
     }
   }
 
-  /** Entries and tracks of each trip on the server not fetched yet this session. */
+  /**
+   * Entries and tracks of each trip on the server not fetched yet this session; a trip
+   * that fails is tried again on the next change of the queue or the server.
+   */
   async function pullAll() {
     const db = sync.db;
     if (!api || !db || !opened || sync.server !== 'up') return;
     const todo = trips.trips.filter((trip) => trip.id && !pulled.has(trip.id));
     if (!todo.length) return;
     for (const trip of todo) pulled.add(trip.id!);
-    try {
-      for (const trip of todo) {
+    for (const trip of todo) {
+      try {
         await pullEntries(db, api, trip);
         await pullTracks(db, api, trip);
+      } catch (error) {
+        if (db !== sync.db) return; // signed out meanwhile
+        pulled.delete(trip.id!);
+        console.warn('analytics: could not fetch a trip', trip.id, error);
       }
-    } catch {
-      for (const trip of todo) pulled.delete(trip.id!); // again when the server is next up
     }
     await load();
   }
@@ -62,12 +67,12 @@ export const useAnalytics = defineStore('analytics', () => {
     () => sync.db,
     () => {
       pulled = new Set();
-      if (opened) void load();
+      if (opened) void load().then(pullAll);
     },
   );
   watch(
     () => sync.pending,
-    () => opened && void load(),
+    () => opened && void load().then(pullAll),
   );
   watch(
     () => `${sync.server} ${trips.trips.map((trip) => trip.id).join()}`,

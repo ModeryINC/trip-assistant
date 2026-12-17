@@ -54,6 +54,10 @@ const GPX = `<?xml version="1.0"?><gpx version="1.1" creator="e2e" xmlns="http:/
 test('the trips in numbers, by month and by trip, with tables and in other units', async ({
   page,
 }) => {
+  const warnings: string[] = [];
+  page.on('console', (message) => {
+    if (['warning', 'error'].includes(message.type())) warnings.push(message.text());
+  });
   await page.goto('/trips');
   await page.getByRole('link', { name: 'Bieszczady' }).first().click();
   await page.getByLabel('Importuj GPX').setInputFiles({
@@ -73,7 +77,7 @@ test('the trips in numbers, by month and by trip, with tables and in other units
   await expect(page.getByRole('heading', { level: 1, name: 'Analityka' })).toBeVisible();
   const tile = (name: string) => page.locator('dt', { hasText: name }).locator('+ dd');
   await expect(tile('Wyprawy')).toHaveText('2');
-  await expect(tile('Wpisy')).toHaveText('3');
+  await expect(tile('Wpisy'), warnings.join('\n')).toHaveText('3');
   await expect(tile('Dystans')).toHaveText('21,1 km');
   await expect(tile('Podejścia')).toHaveText('380 m');
 

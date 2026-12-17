@@ -23,8 +23,8 @@ function backend() {
       if (path.includes('/tracks')) {
         const trip = path.split('/')[2]!;
         const track = {
-          id: 't1',
-          client_id: 't1',
+          id: `t-${trip}`,
+          client_id: `t-${trip}`,
           trip_id: trip,
           name: 'Dzień 1',
           points: [],
@@ -73,5 +73,38 @@ describe('analytics', () => {
     await vi.waitFor(() => expect(analytics.summary?.totals.distance_m).toBe(12_000));
     expect(analytics.summary?.totals).toMatchObject({ trips: 1, days: 3, climb_m: 700 });
     expect(api.get).toHaveBeenCalledWith(expect.stringMatching(/^\/trips\/srv-.+\/tracks/));
+  });
+
+  it('fetches a trip that failed again once the queue moves', async () => {
+    const api = backend();
+    const sync = useSync();
+    sync.use({ api, events: new EventTarget(), isOnline: () => true });
+    const trips = useTrips();
+    trips.use(api);
+    const analytics = useAnalytics();
+    analytics.use(api);
+    await sync.start('u1');
+    const plan = {
+      description: null,
+      start_date: '2026-07-01',
+      end_date: '2026-07-03',
+      visibility: 'private' as const,
+    };
+    await trips.create({ ...plan, title: 'Bieszczady' });
+    await sync.settled();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const get = api.get.getMockImplementation()!;
+    api.get.mockImplementationOnce(async () => {
+      throw new Error('offline for a moment');
+    });
+
+    await analytics.open();
+    await vi.waitFor(() => expect(warn).toHaveBeenCalled());
+    expect(analytics.summary?.totals.distance_m).toBe(0);
+
+    api.get.mockImplementation(get);
+    await trips.create({ ...plan, title: 'Mazury' });
+    await vi.waitFor(() => expect(analytics.summary?.totals.distance_m).toBe(24_000));
+    warn.mockRestore();
   });
 });
