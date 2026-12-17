@@ -208,7 +208,10 @@ onBeforeUnmount(() => {
 .sheet__panel {
   display: grid;
   grid-template-rows: auto auto minmax(0, 1fr) auto;
-  max-block-size: calc(100svh - var(--space-12));
+
+  /* nearly the whole phone, so a full form fits; a strip of the page (and the status bar)
+     stays above it, showing it is a sheet over the page */
+  max-block-size: calc(100svh - var(--space-4) - env(safe-area-inset-top));
   padding: var(--space-2) var(--sheet-pad) var(--sheet-pad);
   margin: 0 var(--space-2) calc(var(--space-2) + env(safe-area-inset-bottom));
   background: var(--color-surface);

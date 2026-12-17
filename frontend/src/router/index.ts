@@ -18,6 +18,7 @@ declare module 'vue-router' {
 const comingSoon = () => import('@/views/ComingSoonView.vue');
 const views: Record<string, RouteRecordRaw['component']> = {
   trips: () => import('@/views/TripsView.vue'),
+  map: () => import('@/views/MapView.vue'),
   settings: () => import('@/views/SettingsView.vue'),
   privacy: () => import('@/views/PrivacyView.vue'),
 };

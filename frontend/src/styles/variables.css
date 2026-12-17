@@ -37,7 +37,14 @@
 
   /* sizes */
   --touch-target: 48px;
+  --map-height: 384px;
+  --map-height-compact: 256px;
+  --panel-width: 320px;
+  --map-aside-width: 448px;
   --touch-target-min: 44px;
+
+  /* OSM tiles in the dark theme: dimmer, so they do not glare (TripMap) */
+  --map-tiles-dark: brightness(0.75) saturate(0.85);
   --bottom-bar-height: 64px;
   --header-height: 56px;
   --sidebar-width: 256px;
@@ -67,6 +74,7 @@
 
   /* z-index layers */
   --z-map: 0;
+  --z-map-crosshair: 1000; /* inside a map: over Leaflet's own panes (up to 800) */
   --z-sticky: 10;
   --z-nav: 20;
   --z-toast: 30;

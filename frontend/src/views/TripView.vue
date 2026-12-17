@@ -1,19 +1,21 @@
 <script setup lang="ts">
 import { Pencil, Plus } from '@lucide/vue';
-import { computed, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import EmptyState from '@/components/EmptyState.vue';
+import PlacesMap from '@/components/map/PlacesMap.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import BaseSkeleton from '@/components/ui/BaseSkeleton.vue';
 import { useTripFormat } from '@/composables/useTripFormat';
 import { useEntries, type EntryView } from '@/stores/entries';
 import { useEntrySheet } from '@/stores/entrySheet';
+import type { Place } from '@/stores/places';
 import { localDate, tripDays, useTrips } from '@/stores/trips';
 
 /**
- * One trip: its header and the timeline of entries grouped by day (oldest first, the way
- * the trip went). “Add entry” is the view's main action: copper here on wide screens, and
+ * One trip: its header, the timeline of entries grouped by day (oldest first, the way the
+ * trip went) and its map: beside the timeline on wide screens, above it (lower) on phones. “Add entry” is the view's main action: copper here on wide screens, and
  * the bar's “+” takes the accent on phones (meta.entryAccent).
  */
 const { id } = defineProps<{ id: string }>();
@@ -46,6 +48,25 @@ const days = computed(() => {
     return { date, label: dayName(new Date(y!, m! - 1, d)), n, entries: list };
   });
 });
+
+/** The placed entries, for the map. */
+const places = computed<Place[]>(() =>
+  entries.entries
+    .filter((entry) => entry.lat !== null && entry.lng !== null)
+    .map((entry) => ({
+      id: entry.client_id,
+      tripId: id,
+      tripTitle: trip.value?.title ?? '',
+      lat: entry.lat!,
+      lng: entry.lng!,
+      label: entry.title,
+      takenAt: entry.taken_at,
+      accuracy: entry.accuracy,
+      altitude: entry.altitude,
+      photo: entry.photos[0] ?? null,
+    })),
+);
+const selected = ref<string | null>(null);
 
 const add = () => sheet.start({ tripId: id });
 const thumbs = (entry: EntryView) => entry.photos.slice(0, 3);
@@ -95,52 +116,64 @@ const thumbs = (entry: EntryView) => entry.photos.slice(0, 3);
       </template>
     </EmptyState>
 
-    <template v-else>
-      <section
-        v-for="day in days"
-        :key="day.date"
-        class="trip__day"
-        :aria-labelledby="`day-${day.date}`"
-      >
-        <h2 :id="`day-${day.date}`" class="trip__day-title">
-          <template v-if="day.n">{{ t('trips.day', { n: day.n }) }} · </template>{{ day.label }}
-        </h2>
-        <ol class="trip__entries">
-          <li v-for="entry in day.entries" :key="entry.client_id">
-            <article class="trip__entry">
-              <time :datetime="entry.taken_at" class="trip__time">{{ time(entry.taken_at) }}</time>
-              <div class="trip__entry-body">
-                <h3 class="trip__entry-title">
-                  <RouterLink
-                    :to="`/trips/${trip.client_id}/entries/${entry.client_id}`"
-                    class="card-link"
-                  >
-                    {{ entry.title }}
-                  </RouterLink>
-                </h3>
-                <p v-if="entry.body" class="trip__excerpt">{{ entry.body }}</p>
-                <ul v-if="entry.photos.length" class="trip__thumbs">
-                  <li v-for="photo in thumbs(entry)" :key="photo.id">
-                    <img
-                      :src="photo.url"
-                      alt=""
-                      :width="photo.width"
-                      :height="photo.height"
-                      loading="lazy"
-                      decoding="async"
-                    />
-                  </li>
-                  <li v-if="entry.photos.length > 3" class="trip__more-photos">
-                    {{ t('timeline.morePhotos', { n: entry.photos.length - 3 }) }}
-                  </li>
-                </ul>
-                <p v-if="entry.weather" class="trip__weather">{{ weather(entry.weather) }}</p>
-              </div>
-            </article>
-          </li>
-        </ol>
-      </section>
-    </template>
+    <div v-else class="trip__body" :class="{ 'trip__body--map': places.length }">
+      <PlacesMap
+        v-if="places.length"
+        v-model:selected="selected"
+        class="trip__map"
+        :places="places"
+        :label="t('map.tripLabel')"
+        compact
+      />
+      <div class="trip__timeline">
+        <section
+          v-for="day in days"
+          :key="day.date"
+          class="trip__day"
+          :aria-labelledby="`day-${day.date}`"
+        >
+          <h2 :id="`day-${day.date}`" class="trip__day-title">
+            <template v-if="day.n">{{ t('trips.day', { n: day.n }) }} · </template>{{ day.label }}
+          </h2>
+          <ol class="trip__entries">
+            <li v-for="entry in day.entries" :key="entry.client_id">
+              <article class="trip__entry">
+                <time :datetime="entry.taken_at" class="trip__time">{{
+                  time(entry.taken_at)
+                }}</time>
+                <div class="trip__entry-body">
+                  <h3 class="trip__entry-title">
+                    <RouterLink
+                      :to="`/trips/${trip.client_id}/entries/${entry.client_id}`"
+                      class="card-link"
+                    >
+                      {{ entry.title }}
+                    </RouterLink>
+                  </h3>
+                  <p v-if="entry.body" class="trip__excerpt">{{ entry.body }}</p>
+                  <ul v-if="entry.photos.length" class="trip__thumbs">
+                    <li v-for="photo in thumbs(entry)" :key="photo.id">
+                      <img
+                        :src="photo.url"
+                        alt=""
+                        :width="photo.width"
+                        :height="photo.height"
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    </li>
+                    <li v-if="entry.photos.length > 3" class="trip__more-photos">
+                      {{ t('timeline.morePhotos', { n: entry.photos.length - 3 }) }}
+                    </li>
+                  </ul>
+                  <p v-if="entry.weather" class="trip__weather">{{ weather(entry.weather) }}</p>
+                </div>
+              </article>
+            </li>
+          </ol>
+        </section>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -183,6 +216,26 @@ const thumbs = (entry: EntryView) => entry.photos.slice(0, 3);
 
 .trip__loading {
   display: grid;
+}
+
+.trip__body,
+.trip__timeline {
+  display: grid;
+  gap: var(--space-8);
+}
+
+/* Wide screens: the timeline reads on the left, the map stays in view on the right. */
+@media (width >= 64rem) {
+  .trip__body--map {
+    grid-template-columns: minmax(0, 1fr) minmax(0, var(--map-aside-width));
+    align-items: start;
+  }
+
+  .trip__map {
+    position: sticky;
+    inset-block-start: var(--space-8);
+    order: 1;
+  }
 }
 
 .trip__day {

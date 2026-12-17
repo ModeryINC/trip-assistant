@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Camera, ImagePlus, LocateFixed, X } from '@lucide/vue';
+import { Camera, ImagePlus, LocateFixed, MapPinned, X } from '@lucide/vue';
 import { computed, ref, useId, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
@@ -11,6 +11,7 @@ import { useEntrySheet } from '@/stores/entrySheet';
 import { useToasts } from '@/stores/toasts';
 import { useTrips } from '@/stores/trips';
 import BottomSheet from './BottomSheet.vue';
+import PositionPicker from './map/PositionPicker.vue';
 import RadioGroup from './RadioGroup.vue';
 import BaseButton from './ui/BaseButton.vue';
 import BaseIcon from './ui/BaseIcon.vue';
@@ -40,7 +41,9 @@ const title = ref('');
 const body = ref('');
 const tags = ref('');
 const takenAt = ref('');
-const fix = ref<Fix | null>(null);
+/** Where the entry is: a GPS fix, or a position set by hand (no accuracy then). */
+const fix = ref<(Omit<Fix, 'accuracy'> & { accuracy: number | null }) | null>(null);
+const picking = ref(false);
 const locating = ref(false);
 const locateFailure = ref<LocateReason | null>(null);
 const added = ref<NewPhoto[]>([]);
@@ -103,7 +106,7 @@ async function prepare() {
       fix.value = {
         lat: entry.lat,
         lng: entry.lng,
-        accuracy: entry.accuracy ?? 0,
+        accuracy: entry.accuracy,
         altitude: entry.altitude,
       };
     }
@@ -120,7 +123,7 @@ async function prepare() {
       fix.value = {
         lat: draft.fields.lat,
         lng: draft.fields.lng,
-        accuracy: draft.fields.accuracy ?? 0,
+        accuracy: draft.fields.accuracy,
         altitude: draft.fields.altitude,
       };
     }
@@ -244,8 +247,15 @@ const where = computed(() => {
   const f = fix.value;
   if (!f) return '';
   const place = `${f.lat.toFixed(5)}, ${f.lng.toFixed(5)}`;
-  return t('entry.position', { place, accuracy: f.accuracy });
+  if (f.accuracy === null) return `${place} · ${t('pick.manual')}`;
+  return t('entry.position', { place, accuracy: Math.round(f.accuracy) });
 });
+
+/** A position set by hand: no GPS accuracy, and the altitude was the old place's. */
+function placeByHand(point: { lat: number; lng: number }) {
+  locateFailure.value = null;
+  fix.value = { ...point, accuracy: null, altitude: null };
+}
 </script>
 
 <template>
@@ -292,10 +302,20 @@ const where = computed(() => {
             <span v-else-if="locateFailure">{{ t(`entry.locate.${locateFailure}`) }}</span>
             <span v-else>{{ t('entry.noPosition') }}</span>
           </p>
-          <BaseButton v-if="!locating" size="sm" :icon="LocateFixed" @click="findMe">
-            {{ t(fix ? 'entry.locateAgain' : 'entry.locateNow') }}
-          </BaseButton>
+          <div v-if="!locating" class="entry-sheet__position-actions">
+            <BaseButton size="sm" :icon="LocateFixed" @click="findMe">
+              {{ t(fix ? 'entry.locateAgain' : 'entry.locateNow') }}
+            </BaseButton>
+            <BaseButton size="sm" variant="ghost" :icon="MapPinned" @click="picking = true">
+              {{ t('pick.open') }}
+            </BaseButton>
+          </div>
         </div>
+        <PositionPicker
+          v-model:open="picking"
+          :start="fix && { lat: fix.lat, lng: fix.lng }"
+          @pick="placeByHand"
+        />
       </section>
 
       <section class="entry-sheet__group" :aria-labelledby="`${formId}-photos`">
@@ -404,6 +424,12 @@ const where = computed(() => {
   align-items: center;
   justify-content: space-between;
   inline-size: 100%;
+}
+
+.entry-sheet__position-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
 }
 
 .entry-sheet__where {
