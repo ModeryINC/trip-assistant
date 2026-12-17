@@ -6,7 +6,15 @@ export default mergeConfig(
   viteConfig,
   defineConfig({
     // Tests may define small host components with template strings: use the full build.
-    resolve: { alias: { vue: 'vue/dist/vue.esm-bundler.js' } },
+    // The PWA plugin's virtual module does not load under Vitest: a stub stands in.
+    resolve: {
+      alias: {
+        vue: 'vue/dist/vue.esm-bundler.js',
+        'virtual:pwa-register/vue': fileURLToPath(
+          new URL('./src/test/pwaRegister.ts', import.meta.url),
+        ),
+      },
+    },
     test: {
       environment: 'jsdom',
       exclude: [...configDefaults.exclude, 'e2e/**'],

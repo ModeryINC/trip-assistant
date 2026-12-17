@@ -3,6 +3,7 @@ import { CircleAlert, CircleCheck, Info, X } from '@lucide/vue';
 import { onBeforeUnmount, onMounted, useTemplateRef, watch } from 'vue';
 
 import type { Toast } from '@/stores/toasts';
+import BaseButton from './BaseButton.vue';
 import BaseIcon from './BaseIcon.vue';
 import IconButton from './IconButton.vue';
 
@@ -56,6 +57,14 @@ onBeforeUnmount(pause);
   <div ref="item" class="toast" :data-tone="toast.tone">
     <BaseIcon class="toast__icon" :icon="ICONS[toast.tone]" :size="20" />
     <p class="toast__message">{{ toast.message }}</p>
+    <BaseButton
+      v-if="toast.action"
+      size="sm"
+      variant="secondary"
+      @click="(toast.action.run(), emit('dismiss'))"
+    >
+      {{ toast.action.label }}
+    </BaseButton>
     <IconButton :label="$t('toasts.close')" size="sm" @click="emit('dismiss')">
       <BaseIcon :icon="X" :size="20" />
     </IconButton>
