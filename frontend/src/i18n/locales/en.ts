@@ -138,6 +138,8 @@ export default {
     draftRestored: 'Your unfinished entry is back',
   },
   map: {
+    fullscreen: 'Full screen',
+    exitFullscreen: 'Exit full screen',
     label: 'Map of entries',
     tripLabel: 'Map of the trip',
     intro:

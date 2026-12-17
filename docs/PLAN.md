@@ -153,6 +153,7 @@ Każde zadanie: pętla komponentu (testy najpierw, axe, reduced motion, check:gr
   - [x] ~~9.1a Kafelki obejrzane online zostają na drogę bez zasięgu~~ wycofane: polityka kafelków OSM zabrania użycia offline tile.openstreetmap.org (zostaje cache HTTP przeglądarki); mapa offline z innym dostawcą: 9.6 (powód: decyzja użytkownika 2026-12-17)
 - [ ] 9.6 Mapa offline: dostawca kafelków dopuszczający użycie offline (klucz, limit, atrybucja) — wybór z użytkownikiem
   - [x] 9.1b Ciemny motyw przygasza kafelki OSM (a71bec1)
+  - [x] 9.1c Mapa większa (≥ 448px, 70% ekranu; w wyprawie na telefonie 320px), przycisk pełnego ekranu (CSS + Fullscreen API, Escape), szczegóły miejsca bez przewijania, ikona na pinezce: aparat (wpis ze zdjęciem) albo notes (powód: prośba użytkownika 2026-12-17)
 - [x] 9.2 Pinezki wpisów (copper z obwódką), klastrowanie przy wielu punktach (własne proste: siatka w pikselach, decyzja użytkownika), animacja „siadania” ease-spring (a71bec1)
 - [x] 9.3 PointSheet: szczegóły punktu w BottomSheet (mobile) / panelu (desktop) (a71bec1)
 - [x] 9.4 Widok wyprawy na desktopie: oś czasu + mapa obok; mapa globalna `/map` ze wszystkimi wyprawami (z filtrem wyprawy w adresie) (a71bec1)

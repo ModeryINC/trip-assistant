@@ -37,8 +37,9 @@
 
   /* sizes */
   --touch-target: 48px;
-  --map-height: 384px;
-  --map-height-compact: 256px;
+  --map-height: max(448px, 70svh); /* most of the screen, never a strip */
+  --map-height-compact: 320px;
+  --map-photo-height: 144px; /* a place's photo in its details: they fit without scrolling */
   --panel-width: 320px;
   --map-aside-width: 448px;
   --touch-target-min: 44px;
@@ -77,6 +78,7 @@
   --z-map-crosshair: 1000; /* inside a map: over Leaflet's own panes (up to 800) */
   --z-sticky: 10;
   --z-nav: 20;
+  --z-map-full: 25; /* a full-screen map: over the navigation, under toasts */
   --z-toast: 30;
 }
 

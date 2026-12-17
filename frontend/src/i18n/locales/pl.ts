@@ -137,6 +137,8 @@ export default {
     draftRestored: 'Przywrócono niedokończony wpis',
   },
   map: {
+    fullscreen: 'Pełny ekran',
+    exitFullscreen: 'Zamknij pełny ekran',
     label: 'Mapa wpisów',
     tripLabel: 'Mapa wyprawy',
     intro: 'Każdy wpis z pozycją GPS to pinezka. Bliskie wpisy łączą się w kółko z liczbą.',

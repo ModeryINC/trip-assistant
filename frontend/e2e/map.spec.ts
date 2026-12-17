@@ -67,7 +67,7 @@ test('a trip shows its own places beside the timeline', async ({ page }) => {
   const day = page.getByRole('heading', { name: /Dzień 1/ });
   expect((await map.boundingBox())!.x).toBeGreaterThan((await day.boundingBox())!.x + 200);
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect.poll(async () => (await map.boundingBox())!.height).toBe(256);
+  await expect.poll(async () => (await map.boundingBox())!.height).toBe(320);
   expect((await map.boundingBox())!.y).toBeLessThan((await day.boundingBox())!.y);
 });
 
@@ -143,4 +143,43 @@ test('pins settle without motion when reduced motion is asked for', async ({ pag
   const pin = page.locator('.map-pin').first();
   await expect(pin).toBeVisible();
   expect(await pin.evaluate((el) => el.getAnimations().length)).toBe(0);
+});
+
+test('the map is tall, and a button opens it full screen; Escape leaves it', async ({ page }) => {
+  await page.goto('/map');
+  const map = page.getByRole('region', { name: 'Mapa wpisów' });
+  const viewport = page.viewportSize()!;
+  expect((await map.boundingBox())!.height).toBeGreaterThanOrEqual(viewport.height * 0.6);
+
+  await page.getByRole('button', { name: 'Pełny ekran' }).click();
+  await expect(page.getByRole('button', { name: 'Zamknij pełny ekran' })).toBeVisible();
+  // the window, or the whole screen where the browser goes full screen for real
+  const covers = () =>
+    page.evaluate(() => {
+      const box = document.querySelector('.map')!.getBoundingClientRect();
+      return box.width === innerWidth && box.height === innerHeight;
+    });
+  await expect.poll(covers).toBe(true);
+  // the details open inside the full-screen map
+  await map.getByRole('button', { name: 'Rysy' }).click();
+  const details = page.getByRole('region', { name: 'Rysy' });
+  await expect(details).toBeVisible();
+  await details.getByRole('button', { name: 'Zamknij szczegóły' }).click();
+  await expect(details).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Zamknij pełny ekran' })).toBeVisible();
+  // Escape: the app, or the browser leaving its full screen; either way the map is back
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: 'Pełny ekran' })).toBeVisible();
+  await expect.poll(async () => (await map.boundingBox())!.width).toBeLessThan(viewport.width);
+});
+
+test('pins show a note icon, and the details fit without scrolling', async ({ page }) => {
+  await page.goto('/map');
+  const map = page.getByRole('region', { name: 'Mapa wpisów' });
+  const pin = map.getByRole('button', { name: 'Rysy' });
+  await expect(pin.locator('.map-pin[data-kind="note"] svg')).toBeAttached();
+  await pin.click();
+  const details = page.getByRole('region', { name: 'Rysy' });
+  await expect(details).toBeVisible();
+  expect(await details.evaluate((el) => el.scrollHeight <= el.clientHeight)).toBe(true);
 });
