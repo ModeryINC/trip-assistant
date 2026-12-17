@@ -41,7 +41,7 @@ Z wywiadu (2026-12-16). Źródło: **U** = odpowiedź użytkownika, **U✓** = z
 
 ## 2. Wizja
 
-Trip Assistant wygląda jak dobrze używany notes podróżnika położony na mchu: spokojne, szałwiowe tło, a na nim jasne kartki papieru, na których leżą to, co ważne — zdjęcia, notatki, mapa. Pierwsze, co widać, to treść użytkownika, nie interfejs: duże zdjęcia, szeryfowy tytuł wyprawy, cienka linia trasy w leśnej zieleni i miedziana pinezka. Ciemna zieleń lasu otacza całość jak okładka (nawigacja, panel boczny), a miedź pojawia się oszczędnie — tylko tam, gdzie jest jedna najważniejsza czynność. Ruch jest cichy: kartka wsuwa się z lekkim sprężystym dociśnięciem, pinezka miękko „siada” na mapie. Unikamy: skeuomorficznych taśm, stempli i rozdartych krawędzi, gradientów, cieni „na pokaz”, zatłoczonych dashboardów i więcej niż jednego miedzianego elementu na ekranie.
+Trip Assistant wygląda jak dobrze używany notes podróżnika położony na mchu: spokojne, ciepłe papierowe tło (szałwia zostaje w zaznaczeniach i podświetleniach), a na nim jaśniejsze kartki, na których leżą to, co ważne — zdjęcia, notatki, mapa. Pierwsze, co widać, to treść użytkownika, nie interfejs: duże zdjęcia, szeryfowy tytuł wyprawy, cienka linia trasy w leśnej zieleni i miedziana pinezka. Ciemna zieleń lasu otacza całość jak okładka (nawigacja, panel boczny), a miedź pojawia się oszczędnie — tylko tam, gdzie jest jedna najważniejsza czynność. Ruch jest cichy: kartka wsuwa się z lekkim sprężystym dociśnięciem, pinezka miękko „siada” na mapie. Unikamy: skeuomorficznych taśm, stempli i rozdartych krawędzi, gradientów, cieni „na pokaz”, zatłoczonych dashboardów i więcej niż jednego miedzianego elementu na ekranie.
 
 ## 3. Tokeny
 
@@ -54,9 +54,9 @@ Wszystkie kolory w CSS przez `light-dark()`; surowe wartości trzymane osobno (`
 
 | Token | Jasny | Ciemny | Użycie | Kontrast (jasny / ciemny) |
 |---|---|---|---|---|
-| `--color-bg` | `#c2c5a0` sage | `#0f2410` | tło strony | – |
+| `--color-bg` | `#ebe3cf` paper-2 | `#0f2410` | tło strony (zamienione z sage na prośbę użytkownika, 2026-12-17) | – |
 | `--color-surface` | `#f5f0e3` paper | `#17331a` | karty, arkusze, formularze | – |
-| `--color-surface-2` | `#ebe3cf` | `#1f4022` | hover kart, skeletony, pola tylko-do-odczytu | – |
+| `--color-surface-2` | `#c2c5a0` sage | `#1f4022` | hover kart, zaznaczone opcje, skeletony, pola tylko-do-odczytu | – |
 | `--color-text` | `#4a1a0a` bark | `#e9e2cf` | tekst | 12.79 na surface · 8.17 na bg / 10.65 na surface |
 | `--color-text-muted` | `#6b4636` | `#c7bea6` | metadane, podpisy | 7.22 na surface · 4.61 na bg / 7.44 |
 | `--color-border` | `#8a7a5c` | `#6b8a66` | obramowania pól i elementów funkcjonalnych | 3.68 na surface / ≥3 |

@@ -238,6 +238,11 @@ onBeforeUnmount(() => document.removeEventListener('focusin', onFocusin));
 
   &[data-danger] {
     color: var(--color-danger);
+
+    /* red on sage is under 4.5:1: a red-tinted paper keeps it readable */
+    &:focus {
+      background: color-mix(in oklch, var(--color-danger) 10%, var(--color-surface));
+    }
   }
 }
 
