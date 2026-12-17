@@ -66,6 +66,8 @@ describe('trip database', () => {
       id: 'p1',
       entry_client_id: 'e1',
       blob,
+      width: 1600,
+      height: 1200,
       created_at: '2026-07-02T10:00:00Z',
       uploaded: false,
     });

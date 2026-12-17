@@ -179,6 +179,7 @@ export function createApiClient({
 
   return {
     get: <T>(path: string) => request<T>(path),
+    delete: <T>(path: string) => request<T>(path, { method: 'DELETE' }),
     post: <T>(path: string, body?: unknown) =>
       request<T>(path, {
         method: 'POST',

@@ -1,6 +1,7 @@
 import type { IDBPDatabase } from 'idb';
 
-import type { QueueItem, SyncOperation, TripDb } from '@/services/db';
+import { ApiError } from '@/api/client';
+import type { LocalPhoto, QueueItem, SyncOperation, TripDb } from '@/services/db';
 
 /**
  * Offline changes waiting for POST /sync (DESIGN.md: offline-first, last write wins).
@@ -14,6 +15,7 @@ import type { QueueItem, SyncOperation, TripDb } from '@/services/db';
 /** The part of ApiClient the queue needs (ApiClient fits; tests pass a fake). */
 export interface SyncApi {
   post: (path: string, body?: unknown) => Promise<unknown>;
+  delete: (path: string) => Promise<unknown>;
 }
 
 interface SyncResult {
@@ -49,7 +51,17 @@ export async function enqueue(db: Db, operation: SyncOperation): Promise<void> {
   await tx.done;
 }
 
-export const pendingCount = (db: Db) => db.count('queue');
+/** A photo still has to reach the server (or leave it). */
+const photoWaits = (photo: LocalPhoto) => photo.deleted || (!photo.uploaded && !photo.rejected);
+
+/** Changes and photos not on the server yet. */
+export async function pendingCount(db: Db) {
+  const photos = (await db.getAll('photos')).filter(photoWaits).length;
+  return (await db.count('queue')) + photos;
+}
+
+const PHOTO_RETRY_MS = 30_000;
+const EXTENSION: Record<string, string> = { 'image/webp': 'webp', 'image/jpeg': 'jpg' };
 
 const same = (a: SyncOperation, b: SyncOperation) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -111,6 +123,53 @@ export function createSyncEngine({
     return { done, again };
   }
 
+  /**
+   * Photos go one by one after the queue (an entry needs its server id first): uploads,
+   * then removals. Returns how many went and whether something failed and should be retried.
+   */
+  async function sendPhotos() {
+    let sent = 0;
+    for (const photo of await db.getAll('photos')) {
+      if (!photoWaits(photo)) continue;
+      try {
+        if (photo.deleted) {
+          if (photo.server_id) await api.delete(`/photos/${photo.server_id}`).catch(gone);
+          await db.delete('photos', photo.id);
+          sent++;
+          continue;
+        }
+        const entry = await db.get('entries', photo.entry_client_id);
+        if (!entry?.id) continue; // the entry has not reached the server yet
+        const form = new FormData();
+        const type = photo.blob.type;
+        form.append('file', photo.blob, `${photo.id}.${EXTENSION[type] ?? 'webp'}`);
+        form.append('width', String(photo.width));
+        form.append('height', String(photo.height));
+        const out = (await api.post(`/entries/${entry.id}/photos`, form)) as { id: string };
+        await settlePhoto(photo.id, { uploaded: true, server_id: out.id });
+        sent++;
+      } catch (error) {
+        const status = error instanceof ApiError ? error.status : 0;
+        if (status === 404) {
+          await db.delete('photos', photo.id); // its entry was deleted on the server
+        } else if (status === 413 || status === 415 || status === 422) {
+          await settlePhoto(photo.id, { rejected: true });
+        } else {
+          return { sent, failed: true }; // offline, asleep, storage down: later
+        }
+      }
+    }
+    return { sent, failed: false };
+  }
+
+  /** Records an upload unless the photo was removed meanwhile (then the removal goes next). */
+  async function settlePhoto(id: string, changes: Partial<LocalPhoto>) {
+    const tx = db.transaction('photos', 'readwrite');
+    const current = await tx.store.get(id);
+    if (current) await tx.store.put({ ...current, ...changes });
+    await tx.done;
+  }
+
   async function run(force: boolean) {
     let sent = 0;
     for (;;) {
@@ -131,9 +190,13 @@ export function createSyncEngine({
       await retryLater(again);
       if (due.length <= BATCH) break;
     }
+    const photos = await sendPhotos();
+    sent += photos.sent;
     const waiting = await db.getAll('queue');
-    const retryAt = waiting.length ? Math.min(...waiting.map((item) => item.next_at)) : null;
-    return { sent, pending: waiting.length, retryAt };
+    const times = waiting.map((item) => item.next_at);
+    if (photos.failed) times.push(now() + PHOTO_RETRY_MS);
+    const retryAt = times.length ? Math.min(...times) : null;
+    return { sent, pending: await pendingCount(db), retryAt };
   }
 
   /**
@@ -146,4 +209,9 @@ export function createSyncEngine({
   }
 
   return { flush };
+}
+
+/** A photo already gone from the server is deleted as far as we care. */
+function gone(error: unknown) {
+  if (!(error instanceof ApiError && error.status === 404)) throw error;
 }

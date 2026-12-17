@@ -30,7 +30,11 @@ const healthy = async (_path: string): Promise<unknown> => ({ status: 'ok' });
 
 function setup({ online = true } = {}) {
   const events = new EventTarget();
-  const api = { post: vi.fn<typeof applied>(applied), get: vi.fn<typeof healthy>(healthy) };
+  const api = {
+    post: vi.fn<typeof applied>(applied),
+    get: vi.fn<typeof healthy>(healthy),
+    delete: vi.fn<(path: string) => Promise<unknown>>(async () => undefined),
+  };
   const sync = useSync();
   sync.use({ api, events, isOnline: () => online });
   return { sync, api, events };

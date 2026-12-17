@@ -41,14 +41,34 @@ export interface LocalEntry {
   tags: string[];
   taken_at: string;
   updated_at: string;
+  /** Filled by the server after a sync (Open-Meteo): never sent from here. */
+  weather?: Weather | null;
 }
 
-interface LocalPhoto {
+/** Weather at the entry's hour and place, plus the terrain elevation (backend conditions.py). */
+export interface Weather {
+  temperature_c?: number;
+  weather_code?: number;
+  wind_kmh?: number;
+  precipitation_mm?: number;
+  elevation_m?: number;
+  source?: string;
+}
+
+export interface LocalPhoto {
   id: string;
   entry_client_id: string;
   blob: Blob;
+  width: number;
+  height: number;
   created_at: string;
   uploaded: boolean;
+  /** The server's photo id, once uploaded. */
+  server_id?: string;
+  /** Removed here; the server copy still has to be deleted. */
+  deleted?: boolean;
+  /** The server refused it for good (too large, not an image): kept here, never resent. */
+  rejected?: boolean;
 }
 
 /** Autosaved form state (Zeigarnik: unfinished work is kept and can be resumed). */
@@ -75,7 +95,10 @@ type TripData = Pick<
   LocalTrip,
   'title' | 'description' | 'start_date' | 'end_date' | 'status' | 'visibility'
 >;
-type EntryData = Omit<LocalEntry, 'client_id' | 'trip_client_id' | 'id' | 'updated_at'>;
+export type EntryData = Omit<
+  LocalEntry,
+  'client_id' | 'trip_client_id' | 'id' | 'updated_at' | 'weather'
+>;
 
 export interface QueueItem {
   seq?: number;
@@ -149,5 +172,15 @@ export async function deleteTripLocally(db: IDBPDatabase<TripDb>, clientId: stri
     cursor = await cursor.continue();
   }
   await tx.objectStore('trips').delete(clientId);
+  await tx.done;
+}
+
+/** Removes an entry and its photos from this device (the server deletes its own copies). */
+export async function deleteEntryLocally(db: IDBPDatabase<TripDb>, clientId: string) {
+  const tx = db.transaction(['entries', 'photos'], 'readwrite');
+  for (const photo of await tx.objectStore('photos').index('by-entry').getAllKeys(clientId)) {
+    await tx.objectStore('photos').delete(photo);
+  }
+  await tx.objectStore('entries').delete(clientId);
   await tx.done;
 }

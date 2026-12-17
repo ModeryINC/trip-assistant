@@ -1,6 +1,12 @@
 import type { IDBPDatabase } from 'idb';
 
-import { deleteTripLocally, type LocalTrip, type TripDb } from '@/services/db';
+import {
+  deleteEntryLocally,
+  deleteTripLocally,
+  type LocalEntry,
+  type LocalTrip,
+  type TripDb,
+} from '@/services/db';
 
 /** GET /trips item (TripOut). */
 interface ServerTrip extends Omit<LocalTrip, 'id'> {
@@ -8,9 +14,32 @@ interface ServerTrip extends Omit<LocalTrip, 'id'> {
   created_at: string;
 }
 
-interface Page {
-  items: ServerTrip[];
+/** GET /trips/{id}/entries item (EntryOut). */
+interface ServerEntry extends Omit<LocalEntry, 'id' | 'trip_client_id'> {
+  id: string;
+  trip_id: string;
+  created_at: string;
+}
+
+interface Page<T> {
+  items: T[];
   total: number;
+}
+
+type Api = { get: (path: string) => Promise<unknown> };
+
+async function allPages<T>(api: Api, path: string) {
+  const all: T[] = [];
+  for (let offset = 0; ; offset += PAGE) {
+    const page = (await api.get(`${path}?limit=${PAGE}&offset=${offset}`)) as Page<T>;
+    all.push(...page.items);
+    if (page.items.length === 0 || all.length >= page.total) return all;
+  }
+}
+
+/** Client ids with a change still waiting in the queue: the server must not overwrite them. */
+async function waitingIds(db: IDBPDatabase<TripDb>) {
+  return new Set((await db.getAll('queue')).map((item) => item.operation.client_id));
 }
 
 const PAGE = 100; // backend limit
@@ -24,18 +53,9 @@ const toMs = (iso: string) => Date.parse(/[Zz]|[+-]\d\d:\d\d$/.test(iso) ? iso :
  * never overwritten: it goes out first and the server decides. A trip the server knew
  * (it has an id here) and no longer lists was deleted elsewhere, so it goes here too.
  */
-export async function pullTrips(
-  db: IDBPDatabase<TripDb>,
-  api: { get: (path: string) => Promise<unknown> },
-) {
-  const server: ServerTrip[] = [];
-  for (let offset = 0; ; offset += PAGE) {
-    const page = (await api.get(`/trips?limit=${PAGE}&offset=${offset}`)) as Page;
-    server.push(...page.items);
-    if (page.items.length === 0 || server.length >= page.total) break;
-  }
-
-  const waiting = new Set((await db.getAll('queue')).map((item) => item.operation.client_id));
+export async function pullTrips(db: IDBPDatabase<TripDb>, api: Api) {
+  const server = await allPages<ServerTrip>(api, '/trips');
+  const waiting = await waitingIds(db);
   const listed = new Set(server.map((trip) => trip.client_id));
   const tx = db.transaction('trips', 'readwrite');
   const here = new Map((await tx.store.getAll()).map((trip) => [trip.client_id, trip]));
@@ -50,6 +70,42 @@ export async function pullTrips(
   for (const trip of here.values()) {
     if (trip.id && !listed.has(trip.client_id) && !waiting.has(trip.client_id)) {
       await deleteTripLocally(db, trip.client_id);
+    }
+  }
+}
+
+/**
+ * One trip's entries from the server (the trip view, when online). Same rules as trips;
+ * besides, the weather the server added after a sync is taken even when this device's copy
+ * is as new: it is the server's addition, not an edit (it does not move updated_at).
+ */
+export async function pullEntries(
+  db: IDBPDatabase<TripDb>,
+  api: Api,
+  trip: { client_id: string; id?: string },
+) {
+  if (!trip.id) return; // not on the server yet: nothing to fetch
+  const server = await allPages<ServerEntry>(api, `/trips/${trip.id}/entries`);
+  const waiting = await waitingIds(db);
+  const listed = new Set(server.map((entry) => entry.client_id));
+  const tx = db.transaction('entries', 'readwrite');
+  const here = new Map(
+    (await tx.store.index('by-trip').getAll(trip.client_id)).map((e) => [e.client_id, e]),
+  );
+  for (const { created_at: _c, trip_id: _t, ...entry } of server) {
+    if (waiting.has(entry.client_id)) continue;
+    const mine = here.get(entry.client_id);
+    const record = { ...entry, trip_client_id: trip.client_id };
+    if (!mine || toMs(entry.updated_at) > toMs(mine.updated_at)) await tx.store.put(record);
+    else if (mine.id !== entry.id || (entry.weather && !mine.weather)) {
+      const altitude = mine.altitude ?? entry.altitude;
+      await tx.store.put({ ...mine, id: entry.id, weather: entry.weather, altitude });
+    }
+  }
+  await tx.done;
+  for (const entry of here.values()) {
+    if (entry.id && !listed.has(entry.client_id) && !waiting.has(entry.client_id)) {
+      await deleteEntryLocally(db, entry.client_id);
     }
   }
 }

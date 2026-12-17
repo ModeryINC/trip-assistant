@@ -45,7 +45,8 @@ type Body = { operations: { client_id: string; op: string }[] };
 
 function fakeApi(respond?: (body: Body) => unknown) {
   return {
-    post: vi.fn<SyncApi['post']>(async (_path, body) => {
+    post: vi.fn<SyncApi['post']>(async (path, body) => {
+      if (path.endsWith('/photos')) return { id: `srv-photo-${path.split('/')[2]}` };
       const ops = (body as Body).operations;
       return (respond?.(body as Body) ?? {
         results: ops.map((o) => ({
@@ -55,6 +56,7 @@ function fakeApi(respond?: (body: Body) => unknown) {
         })),
       }) as never;
     }),
+    delete: vi.fn<SyncApi['delete']>(async () => undefined),
   };
 }
 
@@ -169,5 +171,89 @@ describe('sync queue', () => {
     expect(api.post.mock.calls.map(([, b]) => (b as Body).operations.length)).toEqual([
       200, 200, 50,
     ]);
+  });
+});
+
+const photo = (id: string, entry_client_id: string, extra: object = {}) => ({
+  id,
+  entry_client_id,
+  blob: new Blob(['webp'], { type: 'image/webp' }),
+  width: 1600,
+  height: 1200,
+  created_at: '2026-07-01T09:00:00Z',
+  uploaded: false,
+  ...extra,
+});
+
+describe('photos', () => {
+  it('go after their entry has a server id, as multipart with their size', async () => {
+    const db = await openTripDb('u');
+    await db.put('entries', {
+      ...entryOp('e1', 't1').data,
+      client_id: 'e1',
+      trip_client_id: 't1',
+      tags: [],
+      updated_at: '',
+    });
+    await db.put('photos', photo('p1', 'e1'));
+    await enqueue(db, tripOp('t1', 'Bieszczady'));
+    await enqueue(db, entryOp('e1', 't1'));
+    expect(await pendingCount(db)).toBe(3);
+
+    const api = fakeApi();
+    const outcome = await createSyncEngine({ db, api }).flush();
+    const [path, form] = api.post.mock.calls[1]!;
+    expect(path).toBe('/entries/srv-e1/photos');
+    expect((form as FormData).get('width')).toBe('1600');
+    expect(((form as FormData).get('file') as File).name).toBe('p1.webp');
+    expect(await db.get('photos', 'p1')).toMatchObject({
+      uploaded: true,
+      server_id: 'srv-photo-srv-e1',
+    });
+    expect(outcome).toMatchObject({ sent: 3, pending: 0 });
+  });
+
+  it('wait while their entry is not on the server', async () => {
+    const db = await openTripDb('u');
+    await db.put('photos', photo('p1', 'e1'));
+    const api = fakeApi();
+    const outcome = await createSyncEngine({ db, api }).flush();
+    expect(api.post).not.toHaveBeenCalled();
+    expect(outcome.pending).toBe(1);
+  });
+
+  it('retry later when the upload fails, and are never resent once refused', async () => {
+    const db = await openTripDb('u');
+    await db.put('entries', {
+      ...entryOp('e1', 't1').data,
+      client_id: 'e1',
+      trip_client_id: 't1',
+      id: 'srv-e1',
+      tags: [],
+      updated_at: '',
+    });
+    await db.put('photos', photo('p1', 'e1'));
+    const api = fakeApi();
+    api.post.mockRejectedValueOnce(new ApiError(0, 'network'));
+    const failed = await createSyncEngine({ db, api, now: () => 0 }).flush();
+    expect(failed).toMatchObject({ pending: 1, retryAt: 30_000 });
+
+    api.post.mockRejectedValueOnce(new ApiError(413, 'file_too_large'));
+    const refused = await createSyncEngine({ db, api }).flush();
+    expect(await db.get('photos', 'p1')).toMatchObject({ rejected: true, uploaded: false });
+    expect(refused.pending).toBe(0);
+  });
+
+  it('removed here are deleted on the server too', async () => {
+    const db = await openTripDb('u');
+    await db.put(
+      'photos',
+      photo('p1', 'e1', { uploaded: true, server_id: 'srv-p1', deleted: true }),
+    );
+    await db.put('photos', photo('p2', 'e1', { deleted: true })); // never uploaded
+    const api = fakeApi();
+    await createSyncEngine({ db, api }).flush();
+    expect(api.delete).toHaveBeenCalledExactlyOnceWith('/photos/srv-p1');
+    expect(await db.count('photos')).toBe(0);
   });
 });

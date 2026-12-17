@@ -27,6 +27,7 @@ function backend(serverTrips: unknown[] = []) {
       if (path.startsWith('/trips')) return { items: serverTrips, total: serverTrips.length };
       return { status: 'ok' };
     }),
+    delete: vi.fn<(path: string) => Promise<unknown>>(async () => undefined),
   };
   return { api, sent };
 }
@@ -171,5 +172,49 @@ describe('days in the field', () => {
     expect(tripDays({ start_date: '2026-07-01', end_date: null, status: 'finished' }, today)).toBe(
       1,
     );
+  });
+});
+
+describe('trip covers', () => {
+  it('are the first photo of the earliest entry that has one', async () => {
+    const { trips, sync } = await setup({ online: false });
+    const trip = await trips.create(bieszczady);
+    const db = sync.db!;
+    const entry = (client_id: string, taken_at: string) => ({
+      client_id,
+      trip_client_id: trip.client_id,
+      title: client_id,
+      body: null,
+      lat: null,
+      lng: null,
+      accuracy: null,
+      altitude: null,
+      tags: [],
+      taken_at,
+      updated_at: taken_at,
+    });
+    const photo = (id: string, entry_client_id: string, extra = {}) => ({
+      id,
+      entry_client_id,
+      blob: new Blob([id], { type: 'image/webp' }),
+      width: 1600,
+      height: 1200,
+      created_at: `2026-07-0${id.at(-1)}T00:00:00Z`,
+      uploaded: false,
+      ...extra,
+    });
+    await db.put('entries', entry('late', '2026-07-03T10:00:00Z'));
+    await db.put('entries', entry('early', '2026-07-01T10:00:00Z'));
+    await db.put('entries', entry('none', '2026-06-30T10:00:00Z')); // no photo
+    await db.put('photos', photo('p1', 'late'));
+    await db.put('photos', photo('p3', 'early'));
+    await db.put('photos', photo('p2', 'early'));
+    await db.put('photos', photo('p4', 'early', { deleted: true }));
+    await trips.update(trip.client_id, { title: 'Bieszczady 2026' }); // reloads
+
+    const cover = trips.covers[trip.client_id]!;
+    expect(cover).toMatchObject({ width: 1600, height: 1200 });
+    expect(await (await fetch(cover.url)).text()).toBe('p2');
+    expect(trips.stats.photos).toBe(3); // the removed one does not count
   });
 });
