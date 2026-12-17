@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Pencil, Plus } from '@lucide/vue';
+import { Download, Pencil, Plus } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
@@ -79,6 +79,18 @@ const routes = computed(() =>
 const cursor = ref<{ lat: number; lng: number } | null>(null);
 const side = computed(() => places.value.length > 0 || routes.value.length > 0);
 
+/** The trip as a GPX file: its tracks and placed entries (built here, works offline). */
+async function exportGpx() {
+  const { writeGpx } = await import('@/services/gpx/write');
+  const name = trip.value?.title ?? 'trip';
+  const text = writeGpx({ name, tracks: tracks.tracks, waypoints: entries.entries });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([text], { type: 'application/gpx+xml' }));
+  link.download = `${name.replace(/[\\/:*?"<>|]+/g, '-').trim() || 'trip'}.gpx`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 0);
+}
+
 const add = () => sheet.start({ tripId: id });
 const thumbs = (entry: EntryView) => entry.photos.slice(0, 3);
 </script>
@@ -111,6 +123,9 @@ const thumbs = (entry: EntryView) => entry.photos.slice(0, 3);
           {{ t('timeline.editTrip') }}
         </BaseButton>
         <GpxImport :trip-id="trip.client_id" />
+        <BaseButton v-if="side" variant="ghost" :icon="Download" @click="exportGpx">
+          {{ t('gpx.export') }}
+        </BaseButton>
       </div>
     </header>
 

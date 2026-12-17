@@ -139,6 +139,7 @@ export default {
   },
   gpx: {
     import: 'Import GPX',
+    export: 'Export GPX',
     imported: 'Added tracks: {tracks}, entries: {entries}.',
     invalid: 'This is not a valid GPX file.',
     empty: 'The file has no track and no points.',

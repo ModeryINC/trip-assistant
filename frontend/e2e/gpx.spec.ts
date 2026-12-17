@@ -71,3 +71,20 @@ test('a track can be deleted after confirming', async ({ page }) => {
   const map = page.getByRole('region', { name: 'Mapa wyprawy' });
   await expect(map.locator('path.map-route')).toHaveCount(0);
 });
+
+test('the trip exports as GPX: its tracks and entries as waypoints', async ({ page }) => {
+  await page.goto('/trips/bieszczady');
+  await page.getByLabel('Importuj GPX').setInputFiles(file(GPX));
+  await expect(page.getByRole('heading', { name: 'Schronisko' })).toBeVisible();
+
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Eksportuj GPX' }).click(),
+  ]);
+  expect(download.suggestedFilename()).toBe('Bieszczady.gpx');
+  const text = await (await download.createReadStream()).toArray();
+  const gpx = Buffer.concat(text).toString('utf8');
+  expect(gpx).toContain('<name>Dzień 1</name>');
+  expect(gpx.match(/<trkpt /g)).toHaveLength(40);
+  expect(gpx).toContain('<name>Schronisko</name><desc>Herbata z sokiem</desc>');
+});
