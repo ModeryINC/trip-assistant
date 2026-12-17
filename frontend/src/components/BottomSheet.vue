@@ -10,9 +10,11 @@ import IconButton from './ui/IconButton.vue';
  * stops, an empty spacer (closed) and the sheet (open). The browser handles the swipe; an
  * IntersectionObserver closes the dialog once the sheet has left the screen, whichever way
  * it got there (swipe, close button, Esc, tap outside, v-model).
+ * `center`: on wide screens the sheet rises to the middle of the screen instead (forms the
+ * eye should not travel to the edge for, such as a new entry).
  */
 const open = defineModel<boolean>('open', { default: false });
-const { title } = defineProps<{ title: string }>();
+const { title, center = false } = defineProps<{ title: string; center?: boolean }>();
 defineSlots<{ default?(): unknown; footer?(): unknown }>();
 
 const dialog = useTemplateRef<HTMLDialogElement>('dialog');
@@ -20,6 +22,7 @@ const scroller = useTemplateRef<HTMLElement>('scroller');
 const sheet = useTemplateRef<HTMLElement>('sheet');
 const titleId = useId();
 let observer: IntersectionObserver | undefined;
+let resizes: ResizeObserver | undefined;
 let shown = false; // the sheet has been on screen since the dialog opened
 let opening = 0; // bumped by every slide-out and unmount, so a slide-in in flight gives up
 
@@ -37,11 +40,16 @@ async function slideIn() {
   if (attempt !== opening || !s) return; // closed or unmounted meanwhile
   // The exact end of each axis: Firefox drops the whole scroll when one axis is asked to go
   // past its range (the axis that does not scroll has a range of 0). Smooth unless reduced motion.
-  s.scrollTo({
-    top: s.scrollHeight - s.clientHeight,
-    left: s.scrollWidth - s.clientWidth,
-    behavior: 'auto',
-  });
+  const toEnd = (behavior: ScrollBehavior) =>
+    s.scrollTo({
+      top: s.scrollHeight - s.clientHeight,
+      left: s.scrollWidth - s.clientWidth,
+      behavior,
+    });
+  toEnd('auto');
+  // The end is measured when the slide starts; content arriving meanwhile (a GPS fix) moves
+  // it, and the slide would stop short. Close the gap once it is over.
+  s.addEventListener('scrollend', () => attempt === opening && toEnd('instant'), { once: true });
 }
 
 /** Slide out; the observer closes the dialog when the sheet is gone. */
@@ -84,11 +92,28 @@ onMounted(() => {
     { root, threshold: [threshold, 1] },
   );
   observer.observe(sheet.value!);
+  // Content that arrives while the sheet is open (a GPS fix, a photo, an error) makes it
+  // taller, but the scroller keeps its offset, which would push the bottom (the actions)
+  // off screen. A sheet that was all the way in stays all the way in.
+  const s = scroller.value!;
+  let end = { top: 0, left: 0 };
+  resizes = new ResizeObserver(() => {
+    const max = { top: s.scrollHeight - s.clientHeight, left: s.scrollWidth - s.clientWidth };
+    const wasIn =
+      s.scrollTop >= end.top - 1 && s.scrollLeft >= end.left - 1 && end.top + end.left > 0;
+    if (root.open && wasIn) s.scrollTo({ ...max, behavior: 'instant' });
+    end = max;
+  });
+  resizes.observe(sheet.value!);
+  s.addEventListener('scrollend', () => {
+    end = { top: s.scrollHeight - s.clientHeight, left: s.scrollWidth - s.clientWidth };
+  });
   if (open.value) void slideIn();
 });
 onBeforeUnmount(() => {
   opening++;
   observer?.disconnect();
+  resizes?.disconnect();
 });
 </script>
 
@@ -96,6 +121,7 @@ onBeforeUnmount(() => {
   <dialog
     ref="dialog"
     class="sheet"
+    :data-center="center || undefined"
     :aria-labelledby="titleId"
     @cancel="onCancel"
     @close="open = false"
@@ -179,7 +205,7 @@ onBeforeUnmount(() => {
 .sheet__panel {
   display: grid;
   grid-template-rows: auto auto minmax(0, 1fr) auto;
-  max-block-size: calc(90svh - var(--space-2));
+  max-block-size: calc(100svh - var(--space-12));
   padding: var(--space-2) var(--sheet-pad) var(--sheet-pad);
   margin: 0 var(--space-2) calc(var(--space-2) + env(safe-area-inset-bottom));
   background: var(--color-surface);
@@ -213,10 +239,16 @@ onBeforeUnmount(() => {
   line-height: var(--text-2xl--line-height);
 }
 
+/* Overflow clips both axes, so the body reaches past the panel padding by the focus ring
+   (width + offset) and pads it back: rings of the fields inside stay whole. */
 .sheet__body {
-  padding-block: var(--space-2);
+  --ring-room: calc(var(--focus-ring-width) + var(--focus-ring-offset));
+
+  padding: var(--space-2) var(--ring-room);
+  margin-inline: calc(-1 * var(--ring-room));
   overflow-y: auto;
   overscroll-behavior-y: auto; /* at the top, a downward drag moves on to close the sheet */
+  scrollbar-width: none; /* a few px of overflow should not draw a bar; it still scrolls */
 }
 
 .sheet__footer {
@@ -243,6 +275,36 @@ onBeforeUnmount(() => {
 
     &::before {
       visibility: hidden; /* no drag handle with a mouse */
+    }
+  }
+}
+
+/* Wide, centred: the phone's vertical mechanism, with room below so the sheet snaps to the
+   middle of the screen. */
+@media (width >= 64rem) {
+  .sheet[data-center] {
+    .sheet__scroller {
+      grid-template-rows: 100% auto 50svh;
+      grid-template-columns: none;
+      justify-items: center;
+      overflow: hidden scroll;
+      scroll-snap-type: y mandatory;
+
+      &::after {
+        content: '';
+      }
+    }
+
+    .sheet__panel {
+      inline-size: min(var(--form-width), 100vw - var(--space-16));
+      max-block-size: calc(100svh - var(--space-12));
+      scroll-snap-align: center;
+    }
+  }
+
+  @supports (animation-timeline: scroll()) {
+    .sheet[data-center] .sheet__scroller {
+      scroll-timeline: --sheet-progress block;
     }
   }
 }

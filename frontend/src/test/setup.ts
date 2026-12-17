@@ -59,3 +59,12 @@ if (typeof Element !== 'undefined' && typeof globalThis.IntersectionObserver ===
   Element.prototype.scrollTo = function scrollTo() {};
   Element.prototype.scrollIntoView = function scrollIntoView() {};
 }
+
+// jsdom has no layout, so nothing ever resizes either.
+if (typeof Element !== 'undefined' && typeof globalThis.ResizeObserver === 'undefined') {
+  globalThis.ResizeObserver = class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  } as unknown as typeof ResizeObserver;
+}
