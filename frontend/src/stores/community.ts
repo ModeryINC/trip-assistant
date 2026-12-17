@@ -4,7 +4,7 @@ import { shallowRef } from 'vue';
 import type { ApiClient, User } from '@/api/client';
 
 /** What others see of a trip (backend: routers/community.py). Places rounded to ~1 km. */
-export interface Author {
+interface Author {
   id: string;
   display_name: string;
   avatar_url: string | null;
@@ -24,7 +24,7 @@ export interface TripCard {
   updated_at: string;
 }
 
-export interface SharedEntry {
+interface SharedEntry {
   id: string;
   title: string;
   body: string | null;

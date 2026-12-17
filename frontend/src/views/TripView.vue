@@ -33,6 +33,14 @@ const { tripDates, dayName, time, weather } = useTripFormat();
 const trip = computed(() => trips.byId(id));
 const missing = computed(() => trips.loaded && !trip.value);
 
+// A shared trip's link: asked for once the trip is on the server and the link is missing.
+watch(
+  () => [trip.value?.id, trip.value?.visibility, trip.value?.share_token] as const,
+  ([serverId, visibility, token]) =>
+    serverId && visibility !== 'private' && !token && void trips.fetchShareLink(id),
+  { immediate: true },
+);
+
 watch(
   () => id,
   (tripId) => void Promise.all([entries.open(tripId), tracks.open(tripId)]),

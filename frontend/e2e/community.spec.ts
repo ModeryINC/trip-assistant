@@ -35,6 +35,16 @@ async function sharedTrip(page: Page, visibility: 'Publiczna' | 'Każdy z linkie
     .click();
   await page.getByRole('button', { name: 'Dodaj wpis' }).first().click();
   const sheet = page.getByRole('dialog', { name: 'Nowy wpis' });
+  // typing while it still slides in would scroll the field into view and snap it shut
+  const scroller = page.locator('dialog[open] .sheet__scroller');
+  await expect
+    .poll(async () => {
+      const before = await scroller.evaluate((el) => el.scrollTop);
+      await page.waitForTimeout(100);
+      const after = await scroller.evaluate((el) => el.scrollTop);
+      return after > 0 && after === before;
+    })
+    .toBe(true);
   await expect(sheet.getByText('49.07521, 22.72617 (±8 m)')).toBeVisible();
   await sheet.getByLabel('Tytuł').fill('Tarnica');
   await sheet.getByRole('button', { name: 'Zapisz wpis' }).click();

@@ -210,6 +210,11 @@ function fakeBackend(signedIn: boolean, seed: Seed | null) {
         photos.set(id, path.split('/')[2]!);
         return reply(201, { id });
       }
+      case `GET ${path.match(/^\/trips\/[^/]+$/)?.[0]}`: {
+        if (!current) return reply(401, { detail: 'invalid_token' });
+        const found = [...tripsOf(current).values()].find((trip) => trip.id === path.split('/')[2]);
+        return found ? reply(200, found) : reply(404, { detail: 'not_found' });
+      }
       case `GET ${path.match(/^\/trips\/[^/]+\/entries$/)?.[0]}`: {
         const trip = path.split('/')[2];
         const items = [...entries.values()].filter((entry) => entry.trip_id === trip);
