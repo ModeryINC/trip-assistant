@@ -26,6 +26,20 @@ from app.security import (
 COOKIE = "ta_refresh"
 COOKIE_PATH = "/api/auth"
 
+
+def _partition(response: Response, settings: Settings) -> None:
+    """Marks the cookie just set as Partitioned (CHIPS) in production. By hand: Python before
+    3.14 (Render and CI run 3.13) has no such cookie attribute, and Starlette refuses it there."""
+    if not settings.secure_cookies:
+        return
+    headers = response.raw_headers
+    for i in range(len(headers) - 1, -1, -1):
+        name, value = headers[i]
+        if name == b"set-cookie":
+            headers[i] = (name, value + b"; Partitioned")
+            return
+
+
 router = APIRouter(tags=["auth"])
 
 
@@ -55,8 +69,8 @@ def _issue(
         # partitioned cookie (CHIPS) survives where third-party cookies are blocked but
         # partitioned ones are not: the app is always the top-level site.
         samesite="none" if settings.secure_cookies else "lax",
-        partitioned=settings.secure_cookies,
     )
+    _partition(response, settings)
     return TokenOut(
         access_token=create_access_token(str(user.id), settings),
         expires_in=settings.access_token_minutes * 60,
@@ -168,8 +182,8 @@ def logout(
         httponly=True,
         secure=settings.secure_cookies,
         samesite="none" if settings.secure_cookies else "lax",
-        partitioned=settings.secure_cookies,  # must match, or the cookie stays
     )
+    _partition(response, settings)  # must match, or the cookie stays
 
 
 @router.get("/me")
