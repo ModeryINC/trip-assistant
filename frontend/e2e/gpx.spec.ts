@@ -27,7 +27,8 @@ test('a GPX file adds its track, the route on the map and its waypoints as entri
   await page.goto('/trips/bieszczady');
   await page.getByLabel('Importuj GPX').setInputFiles(file(GPX));
 
-  await expect(page.getByText('Dodano ślady: 1, wpisy: 1.')).toBeVisible();
+  const toasts = page.getByRole('region', { name: 'Powiadomienia' });
+  await expect(toasts.getByText('Dodano ślady: 1, wpisy: 1.')).toBeVisible();
   const tracks = page.getByRole('region', { name: 'Ślady GPX' });
   await expect(tracks.getByRole('heading', { name: 'Dzień 1' })).toBeVisible();
   await expect(tracks.getByText('4,3 km', { exact: true })).toBeVisible();
