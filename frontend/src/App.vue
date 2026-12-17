@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import AppNav from '@/components/AppNav.vue';
 import ToastRegion from '@/components/ui/ToastRegion.vue';
+import { useAppUpdate } from '@/services/pwa/update';
 import { useEntrySheet } from '@/stores/entrySheet';
 import { useSession } from '@/stores/session';
 import { computed, defineAsyncComponent, ref, watch } from 'vue';
@@ -8,6 +9,7 @@ import { useRoute } from 'vue-router';
 
 const session = useSession();
 const route = useRoute();
+useAppUpdate();
 // Guests on public pages (login, privacy) get no navigation: every destination needs a session.
 const withNav = computed(() => Boolean(session.user) || !route.meta.public);
 

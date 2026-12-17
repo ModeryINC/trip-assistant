@@ -3,6 +3,8 @@ export default {
   app: {
     name: 'Trip Assistant',
     skipToContent: 'Przejdź do treści',
+    updateReady: 'Dostępna nowa wersja aplikacji.',
+    updateReload: 'Odśwież',
   },
   nav: {
     label: 'Główna nawigacja',

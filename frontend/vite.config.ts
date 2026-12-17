@@ -26,7 +26,8 @@ const spaFallback = (): Plugin => {
 /**
  * Installable PWA (DESIGN.md §9: vite-plugin-pwa, generateSW). The app shell is precached and
  * every navigation falls back to it, so the app opens offline after the first visit.
- * - Updates wait until every tab of the app is closed (no reload under an unsaved entry).
+ * - A new version waits until the user picks "Odśwież" in a toast (no reload under an unsaved
+ *   entry) or closes every tab; registered from the app (src/services/pwa/update.ts).
  * - No service-worker cache for OSM tiles: the tile policy forbids offline use of
  *   tile.openstreetmap.org; tiles stay in the browser's HTTP cache per their headers.
  * - public/dev (placeholder photos for /dev/components) is not precached.
@@ -34,7 +35,7 @@ const spaFallback = (): Plugin => {
 const pwa = () =>
   VitePWA({
     registerType: 'prompt',
-    injectRegister: 'script-defer',
+    injectRegister: false,
     includeAssets: ['favicon.ico', 'icons/apple-touch-icon.png'],
     manifest: {
       name: 'Trip Assistant',
@@ -63,24 +64,6 @@ const pwa = () =>
       globIgnores: ['dev/**'],
       navigateFallback: 'index.html',
       navigateFallbackDenylist: [/\/api\//],
-      // Map tiles already seen stay for the field without signal (no bulk download: OSM's
-      // tile policy): a tile seen comes from the cache, new ones from the network; 500 tiles
-      // are kept for up to 30 days.
-      runtimeCaching: [
-        {
-          urlPattern: /^https:\/\/tile\.openstreetmap\.org\//,
-          handler: 'CacheFirst',
-          options: {
-            cacheName: 'osm-tiles',
-            expiration: {
-              maxEntries: 500,
-              maxAgeSeconds: 30 * 24 * 60 * 60,
-              purgeOnQuotaError: true,
-            },
-            cacheableResponse: { statuses: [200] },
-          },
-        },
-      ],
     },
   });
 

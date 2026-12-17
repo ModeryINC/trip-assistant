@@ -150,7 +150,8 @@ Każde zadanie: pętla komponentu (testy najpierw, axe, reduced motion, check:gr
 
 ## 9. Mapa · gałąź `feature/9-map`
 - [x] 9.1 MapView (Leaflet ładowany leniwie, kafelki OSM z atrybucją, style Leaflet nadpisane tokenami), kontrolki ≥ 44px, alternatywa listowa dla czytników ekranu (a71bec1)
-  - [x] 9.1a Kafelki obejrzane online zostają na drogę bez zasięgu (service worker, CacheFirst, 500 kafelków / 30 dni) (a71bec1; powód: decyzja użytkownika)
+  - [x] ~~9.1a Kafelki obejrzane online zostają na drogę bez zasięgu~~ wycofane: polityka kafelków OSM zabrania użycia offline tile.openstreetmap.org (zostaje cache HTTP przeglądarki); mapa offline z innym dostawcą: 9.6 (powód: decyzja użytkownika 2026-12-17)
+- [ ] 9.6 Mapa offline: dostawca kafelków dopuszczający użycie offline (klucz, limit, atrybucja) — wybór z użytkownikiem
   - [x] 9.1b Ciemny motyw przygasza kafelki OSM (a71bec1)
   - [x] 9.1c Mapa większa (≥ 448px, 70% ekranu; w wyprawie na telefonie 320px), przycisk pełnego ekranu (CSS + Fullscreen API, Escape), szczegóły miejsca bez przewijania, ikona na pinezce: aparat (wpis ze zdjęciem) albo notes (powód: prośba użytkownika 2026-12-17)
 - [x] 9.2 Pinezki wpisów (copper z obwódką), klastrowanie przy wielu punktach (własne proste: siatka w pikselach, decyzja użytkownika), animacja „siadania” ease-spring (a71bec1)
