@@ -51,6 +51,7 @@ describe('trip database', () => {
       'entries',
       'photos',
       'queue',
+      'tracks',
       'trips',
     ]);
     db.close();
@@ -98,7 +99,7 @@ describe('trip database', () => {
   });
 
   it('runs only the migrations a stored database has not seen, and keeps its data', async () => {
-    const v1 = await openTripDb('u1');
+    const v1 = await openTripDb('u1', { migrations: MIGRATIONS.slice(0, 1) });
     await v1.put('entries', entry('e1', 't1'));
     v1.close();
 
@@ -117,5 +118,16 @@ describe('trip database', () => {
     expect(await v2.getAllFromIndex('entries', 'by-taken' as never)).toHaveLength(1);
     v2.close();
     expect(MIGRATIONS).toHaveLength(DB_VERSION);
+  });
+
+  it('adds GPX tracks to a database from before them, entries kept', async () => {
+    const v1 = await openTripDb('u1', { migrations: MIGRATIONS.slice(0, 1) });
+    await v1.put('entries', entry('e1', 't1'));
+    v1.close();
+
+    const now = await openTripDb('u1');
+    expect(await now.count('entries')).toBe(1);
+    expect(await now.getAllFromIndex('tracks', 'by-trip', 't1')).toEqual([]);
+    now.close();
   });
 });

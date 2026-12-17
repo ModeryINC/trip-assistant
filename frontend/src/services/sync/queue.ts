@@ -40,6 +40,7 @@ interface FlushOutcome {
 }
 
 const BATCH = 200; // backend: SyncRequest.operations max_length
+const BATCH_BYTES = 1_000_000; // a track is up to ~100 kB: a few per request on a slow link
 const BASE_MS = 1_000;
 const MAX_MS = 5 * 60_000;
 
@@ -71,6 +72,25 @@ const EXTENSION: Record<string, string> = { 'image/webp': 'webp', 'image/jpeg': 
 
 const same = (a: SyncOperation, b: SyncOperation) => JSON.stringify(a) === JSON.stringify(b);
 
+/** Where a record's server id goes once its upsert is applied. */
+const STORES: Partial<Record<SyncOperation['op'], 'trips' | 'entries' | 'tracks'>> = {
+  upsert_trip: 'trips',
+  upsert_entry: 'entries',
+  upsert_track: 'tracks',
+};
+
+/** The next request: up to BATCH changes and about BATCH_BYTES, at least one change. */
+function take(due: QueueItem[]) {
+  let bytes = 0;
+  let count = 0;
+  for (const item of due.slice(0, BATCH)) {
+    bytes += JSON.stringify(item.operation).length;
+    if (count > 0 && bytes > BATCH_BYTES) break;
+    count++;
+  }
+  return due.slice(0, count);
+}
+
 export function createSyncEngine({
   db,
   api,
@@ -98,7 +118,7 @@ export function createSyncEngine({
     const byId = new Map(results.map((r) => [r.client_id, r]));
     const again: QueueItem[] = [];
     let done = 0;
-    const tx = db.transaction(['queue', 'trips', 'entries'], 'readwrite');
+    const tx = db.transaction(['queue', 'trips', 'entries', 'tracks'], 'readwrite');
     for (const item of items) {
       const { operation } = item;
       const result = byId.get(operation.client_id);
@@ -114,12 +134,7 @@ export function createSyncEngine({
         await tx.objectStore('queue').delete(item.seq!);
       done++;
       if (!result.id) continue;
-      const store =
-        operation.op === 'upsert_trip'
-          ? 'trips'
-          : operation.op === 'upsert_entry'
-            ? 'entries'
-            : null;
+      const store = STORES[operation.op];
       if (!store) continue;
       const record = await tx.objectStore(store).get(operation.client_id);
       if (record && record.id !== result.id)
@@ -181,7 +196,7 @@ export function createSyncEngine({
     for (;;) {
       const due = (await db.getAll('queue')).filter((item) => force || item.next_at <= now());
       if (due.length === 0) break;
-      const batch = due.slice(0, BATCH);
+      const batch = take(due);
       let results: SyncResult[];
       try {
         ({ results } = (await api.post('/sync', {
@@ -194,7 +209,7 @@ export function createSyncEngine({
       const { done, again } = await settle(batch, results);
       sent += done;
       await retryLater(again);
-      if (due.length <= BATCH) break;
+      if (batch.length === due.length) break;
     }
     const photos = await sendPhotos();
     sent += photos.sent;

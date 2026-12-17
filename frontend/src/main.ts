@@ -11,6 +11,7 @@ import router from './router';
 import { installNavigationEffects } from './router/effects';
 import { installAuthGuard } from './router/guard';
 import { useEntries } from './stores/entries';
+import { useTracks } from '@/stores/tracks';
 import { usePlaces } from './stores/places';
 import { useSession } from './stores/session';
 import { useSync } from './stores/sync';
@@ -32,6 +33,7 @@ const sync = useSync(pinia);
 sync.use({ api });
 useTrips(pinia).use(api); // pulls the server's trips whenever it is up
 useEntries(pinia).use(api); // and the open trip's entries
+useTracks(pinia).use(api); // and its GPX tracks
 usePlaces(pinia).use(api); // and, for the map, every trip's entries once
 watch(
   () => session.user?.id,

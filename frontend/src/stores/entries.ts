@@ -171,6 +171,19 @@ export const useEntries = defineStore('entries', () => {
       await load();
       return entry;
     },
+    /** Several entries at once (waypoints of a GPX file): one reload at the end. */
+    async createMany(tripClientId: string, many: EntryFields[]) {
+      const now = new Date().toISOString();
+      for (const fields of many) {
+        await save({
+          ...fields,
+          client_id: crypto.randomUUID(),
+          trip_client_id: tripClientId,
+          updated_at: now,
+        });
+      }
+      if (tripClientId === tripId.value) await load();
+    },
     /** Edits an entry: new photos added, removed ones deleted here and on the server. */
     async update(
       clientId: string,

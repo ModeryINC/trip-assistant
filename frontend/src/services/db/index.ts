@@ -6,6 +6,8 @@ import {
   type StoreNames,
 } from 'idb';
 
+import type { TrackData } from '@/services/gpx/measure';
+
 /**
  * The offline store (DESIGN.md: offline-first). One database per account on this device,
  * so two people sharing a phone never see each other's trips. Dates are ISO strings, ids
@@ -87,6 +89,17 @@ export interface LocalPhoto {
   rejected?: boolean;
 }
 
+/** A GPX track of a trip: simplified points and the stats of the whole file. */
+export interface LocalTrack extends TrackData {
+  client_id: string;
+  trip_client_id: string;
+  id?: string;
+  /** The server looked up the elevations the file lacked (Open-Meteo); never sent from here. */
+  elevation_filled?: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
 /** Autosaved form state (Zeigarnik: unfinished work is kept and can be resumed). */
 interface Draft {
   key: string;
@@ -105,7 +118,15 @@ export type SyncOperation =
       updated_at: string;
       data: EntryData;
     }
-  | { op: 'delete_entry'; client_id: string; trip_client_id: string; updated_at: string };
+  | { op: 'delete_entry'; client_id: string; trip_client_id: string; updated_at: string }
+  | {
+      op: 'upsert_track';
+      client_id: string;
+      trip_client_id: string;
+      updated_at: string;
+      data: TrackData;
+    }
+  | { op: 'delete_track'; client_id: string; trip_client_id: string; updated_at: string };
 
 type TripData = Pick<
   LocalTrip,
@@ -128,6 +149,7 @@ export interface TripDb extends DBSchema {
   trips: { key: string; value: LocalTrip };
   entries: { key: string; value: LocalEntry; indexes: { 'by-trip': string } };
   photos: { key: string; value: LocalPhoto; indexes: { 'by-entry': string } };
+  tracks: { key: string; value: LocalTrack; indexes: { 'by-trip': string } };
   drafts: { key: string; value: Draft };
   queue: { key: number; value: QueueItem; indexes: { 'by-record': string } };
 }
@@ -153,6 +175,13 @@ export const MIGRATIONS: Migration[] = [
       'operation.client_id',
     );
   },
+  // 2: GPX tracks (section 11)
+  (db) => {
+    db.createObjectStore('tracks', { keyPath: 'client_id' }).createIndex(
+      'by-trip',
+      'trip_client_id',
+    );
+  },
 ];
 
 export const DB_VERSION = MIGRATIONS.length;
@@ -166,12 +195,16 @@ export function openTripDb(userId: string, { migrations = MIGRATIONS } = {}) {
 }
 
 /**
- * Removes a trip from this device with everything under it: its entries, their photos and
- * the changes to them still waiting in the queue (the server drops those with the trip).
+ * Removes a trip from this device with everything under it: its entries, their photos, its
+ * tracks and the changes to them still waiting in the queue (the server drops those with
+ * the trip).
  * The trip's own queue item is left to the caller (a delete_trip may need to be sent).
  */
 export async function deleteTripLocally(db: IDBPDatabase<TripDb>, clientId: string) {
-  const tx = db.transaction(['trips', 'entries', 'photos', 'queue'], 'readwrite');
+  const tx = db.transaction(['trips', 'entries', 'photos', 'tracks', 'queue'], 'readwrite');
+  for (const track of await tx.objectStore('tracks').index('by-trip').getAllKeys(clientId)) {
+    await tx.objectStore('tracks').delete(track);
+  }
   const entries = await tx.objectStore('entries').index('by-trip').getAllKeys(clientId);
   for (const entry of entries) {
     for (const photo of await tx.objectStore('photos').index('by-entry').getAllKeys(entry)) {
