@@ -27,4 +27,16 @@ describe('BottomSheet', () => {
     expect(screen.getByRole('button', { name: 'Pokaż' })).toBeVisible();
     await expectNoAxeViolations(container);
   });
+
+  // A button that hides itself when pressed (“Ustal pozycję” while locating) is gone from the
+  // page by the time the click reaches the dialog: it was still a tap inside the sheet.
+  it('stays open when a control inside removes itself on click', async () => {
+    render(BottomSheet, {
+      props: { title: 'Nowy wpis', open: true },
+      slots: { default: '<button onclick="this.remove()">Ustal pozycję</button>' },
+    });
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    screen.getByRole('button', { name: 'Ustal pozycję' }).click();
+    expect(screen.getByRole('dialog', { name: 'Nowy wpis' })).toBeInTheDocument();
+  });
 });

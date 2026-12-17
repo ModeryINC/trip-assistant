@@ -266,3 +266,74 @@ test('the position can be corrected on the map or typed', async ({ page }) => {
   await expect(picker).toBeHidden();
   await expect(sheet.getByText('49.10000, 22.65000 · Ustawione ręcznie')).toBeVisible();
 });
+
+test('asking for the position again keeps the form open', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await newTrip(page);
+  await page.getByRole('button', { name: 'Nowy wpis' }).click();
+  const sheet = await sheetOpen(page);
+  await expect(sheet.getByText('49.07520, 22.72620 (±8 m)')).toBeVisible();
+
+  // the button hides while locating: the tap must still count as one inside the sheet
+  await sheet.getByRole('button', { name: 'Ustal ponownie' }).click();
+  await expect(sheet.getByRole('button', { name: 'Ustal ponownie' })).toBeVisible();
+  await expect(sheet).toBeVisible();
+  await expect(sheet.getByLabel('Tytuł')).toBeVisible();
+});
+
+test('a photo the server does not take is reported once; the bar stays as it is', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route('**/api/entries/*/photos', (route) => route.fulfill({ status: 503 }));
+  await newTrip(page);
+  const nav = page.getByRole('navigation', { name: 'Główna nawigacja' });
+  await nav.getByRole('button', { name: 'Nowy wpis' }).click();
+  const sheet = await sheetOpen(page);
+  await sheet.getByLabel('Tytuł').fill('Tarnica');
+  await sheet.getByLabel('Dodaj z galerii').setInputFiles(await png(page));
+  await expect(sheet.getByRole('button', { name: 'Usuń zdjęcie' })).toBeVisible();
+  await sheet.getByRole('button', { name: 'Zapisz wpis' }).click();
+
+  const toasts = page.getByRole('region', { name: 'Powiadomienia' });
+  await expect(toasts.getByText(/Nie udało się przesłać zdjęcia/)).toBeVisible();
+  await expect(nav.getByRole('button', { name: 'Więcej', exact: true })).toHaveText('Więcej');
+});
+
+test('a photo removed while editing is gone from the entry, here and on the server', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await newTrip(page);
+  const nav = page.getByRole('navigation', { name: 'Główna nawigacja' });
+  await nav.getByRole('button', { name: 'Nowy wpis' }).click();
+  let sheet = await sheetOpen(page);
+  await sheet.getByLabel('Tytuł').fill('Tarnica');
+  await sheet.getByLabel('Dodaj z galerii').setInputFiles(await png(page));
+  await expect(sheet.getByRole('button', { name: 'Usuń zdjęcie' })).toBeVisible();
+  const upload = page.waitForResponse((r) => /\/api\/entries\/srv-[^/]+\/photos$/.test(r.url()));
+  await sheet.getByRole('button', { name: 'Zapisz wpis' }).click();
+  await upload;
+
+  await page
+    .getByRole('region', { name: 'Trwa teraz' })
+    .getByRole('link', { name: 'Bieszczady' })
+    .click();
+  await page.getByRole('link', { name: 'Tarnica' }).click();
+  await expect(page.getByRole('button', { name: 'Zdjęcie 1: Tarnica' })).toBeVisible();
+  await page.getByRole('button', { name: 'Edytuj wpis' }).click();
+  sheet = page.getByRole('dialog', { name: 'Edytuj wpis' });
+  await expect(sheet.getByRole('button', { name: 'Usuń zdjęcie' })).toBeVisible();
+
+  // the button leaves with its photo: the tap must not count as one outside the sheet
+  const removal = page.waitForRequest(
+    (r) => r.method() === 'DELETE' && /\/api\/photos\//.test(r.url()),
+  );
+  await sheet.getByRole('button', { name: 'Usuń zdjęcie' }).click();
+  await expect(sheet.getByRole('button', { name: 'Usuń zdjęcie' })).toBeHidden();
+  await expect(sheet).toBeVisible();
+  await sheet.getByRole('button', { name: 'Zapisz zmiany' }).click();
+  await expect(sheet).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Zdjęcie 1: Tarnica' })).toBeHidden();
+  await removal;
+});
