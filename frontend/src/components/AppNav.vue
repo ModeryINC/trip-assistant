@@ -7,7 +7,6 @@ import { useRoute } from 'vue-router';
 import { DESTINATIONS } from '@/navigation';
 import { useEntrySheet } from '@/stores/entrySheet';
 import { useSession } from '@/stores/session';
-import { useSync } from '@/stores/sync';
 import { useToasts } from '@/stores/toasts';
 import { useTrips } from '@/stores/trips';
 import BottomSheet from './BottomSheet.vue';
@@ -26,7 +25,6 @@ const { t } = useI18n();
 const route = useRoute();
 const toasts = useToasts();
 const session = useSession();
-const sync = useSync();
 const trips = useTrips();
 const entrySheet = useEntrySheet();
 // The auth guard takes the user to the login page once the session is gone.
@@ -37,10 +35,6 @@ const lower = DESTINATIONS.filter((d) => d.sidebar === 'bottom');
 const more = DESTINATIONS.filter((d) => d.more);
 
 const moreOpen = ref(false);
-// The visible label first (label in name), then what waits for upload, if anything.
-const moreLabel = computed(() =>
-  sync.pending ? t('nav.more') + t('sync.waiting', { count: sync.pending }) : undefined,
-);
 watch(
   () => route.fullPath,
   () => (moreOpen.value = false),
@@ -83,15 +77,10 @@ const entryAccent = computed(() => route.meta.entryAccent === true);
           class="app-nav__item"
           aria-haspopup="dialog"
           :aria-expanded="moreOpen"
-          :aria-label="moreLabel"
           @click="moreOpen = !moreOpen"
         >
           <span class="app-nav__icon">
             <MenuMorphIcon :open="moreOpen" />
-            <!-- what waits for upload: the status itself is in the sheet -->
-            <span v-if="sync.pending" class="app-nav__count" aria-hidden="true">
-              {{ sync.pending }}
-            </span>
           </span>
           <span class="app-nav__label">{{ t('nav.more') }}</span>
         </button>
@@ -252,20 +241,6 @@ const entryAccent = computed(() => route.meta.entryAccent === true);
   .app-nav__entry[data-accent] .app-nav__icon {
     color: var(--color-on-accent);
     background: var(--color-accent);
-  }
-
-  .app-nav__count {
-    position: absolute;
-    inset: calc(-1 * var(--space-1)) var(--space-2) auto auto;
-    min-inline-size: var(--space-5);
-    padding-inline: var(--space-1);
-    font-size: var(--text-xs);
-    font-weight: 700;
-    line-height: var(--space-5);
-    color: var(--color-surface);
-    text-align: center;
-    background: var(--color-warning);
-    border-radius: var(--radius-full);
   }
 }
 

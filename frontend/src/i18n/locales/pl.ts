@@ -125,6 +125,7 @@ export default {
     removePhoto: 'Usuń zdjęcie',
     preparing: 'Przygotowuję zdjęcia ({n})…',
     photoFailed: 'Nie udało się dodać zdjęcia {name}.',
+    photoType: 'Tego formatu nie dodasz: {name}. Wybierz zdjęcie JPEG, PNG, WebP, HEIC lub AVIF.',
     waitForPhotos: 'Chwila, zdjęcia jeszcze się przygotowują.',
     tags: 'Tagi (opcjonalnie)',
     tagsLabel: 'Tagi',
@@ -353,7 +354,7 @@ export default {
     done: 'Wysłano wszystkie zmiany',
     failed: 'Nie udało się wysłać zmian. Spróbujemy ponownie sami.',
     offlineHint: 'Zmiany są zapisane na tym urządzeniu. Wyślemy je, gdy wróci sieć.',
-    waiting: ', niewysłane zmiany: {count}',
+    photoFailed: 'Nie udało się przesłać zdjęcia na serwer. Zostaje na tym urządzeniu.',
   },
   tag: {
     remove: 'Usuń tag {name}',

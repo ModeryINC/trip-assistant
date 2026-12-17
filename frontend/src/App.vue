@@ -4,12 +4,24 @@ import ToastRegion from '@/components/ui/ToastRegion.vue';
 import { useAppUpdate } from '@/services/pwa/update';
 import { useEntrySheet } from '@/stores/entrySheet';
 import { useSession } from '@/stores/session';
+import { useSync } from '@/stores/sync';
+import { useToasts } from '@/stores/toasts';
 import { computed, defineAsyncComponent, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
 
 const session = useSession();
 const route = useRoute();
 useAppUpdate();
+
+// A photo that did not reach the server: said once, not again on every retry.
+const sync = useSync();
+const toasts = useToasts();
+const { t } = useI18n();
+watch(
+  () => sync.photoFailed,
+  (failed) => failed && toasts.show(t('sync.photoFailed'), { tone: 'error' }),
+);
 // Guests on public pages (login, privacy) get no navigation: every destination needs a session.
 const withNav = computed(() => Boolean(session.user) || !route.meta.public);
 
