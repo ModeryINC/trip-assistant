@@ -49,14 +49,25 @@ async function sharedTrip(page: Page, visibility: 'Publiczna' | 'Każdy z linkie
   await sheet.getByLabel('Tytuł').fill('Tarnica');
   await sheet.getByRole('button', { name: 'Zapisz wpis' }).click();
   await expect(sheet).toBeHidden();
+  await synced(page); // on the server before another page asks for it
 }
+
+/** Everything sent (the sidebar's status): what other pages read is on the server. */
+async function synced(page: Page) {
+  const nav = page.getByRole('navigation', { name: 'Główna nawigacja' });
+  await expect(nav.getByText('Zsynchronizowano')).toBeVisible();
+}
+
+/** Toasts only: WebKit has no ariaNotify, so its live region repeats each message. */
+const toast = (page: Page, text: string) =>
+  page.getByRole('region', { name: 'Powiadomienia' }).getByText(text);
 
 test('a shared trip: the link is copied and opens read-only, places rounded', async ({ page }) => {
   await clipboard(page);
   await sharedTrip(page, 'Każdy z linkiem');
 
   await page.getByRole('button', { name: 'Udostępnij' }).click();
-  await expect(page.getByText('Skopiowano link do wyprawy.')).toBeVisible();
+  await expect(toast(page, 'Skopiowano link do wyprawy.')).toBeVisible();
   const link = await page.evaluate(() => (window as unknown as { copied: string[] }).copied[0]!);
   expect(link).toMatch(/\/t\/tok-[\w-]+$/);
 
@@ -124,10 +135,11 @@ test('the profile: name and about me, seen on the public profile with public tri
 }) => {
   await sharedTrip(page, 'Publiczna');
   await page.goto('/profile');
+  await synced(page); // signed in again with the server after the reload
   await page.getByLabel('Imię lub pseudonim').fill('Ala z Ustrzyk');
   await page.getByLabel('O mnie (opcjonalnie)').fill('Chodzę po Bieszczadach.');
   await page.getByRole('button', { name: 'Zapisz profil' }).click();
-  await expect(page.getByText('Zapisano profil.')).toBeVisible();
+  await expect(toast(page, 'Zapisano profil.')).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 
   await page.getByRole('link', { name: 'Zobacz profil publiczny' }).click();
