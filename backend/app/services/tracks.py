@@ -75,7 +75,8 @@ def fill_elevation(
             gain, loss = climb(point[2] for point in points)
             db.execute(
                 update(GpxTrack)
-                .where(GpxTrack.id == track.id)
+                # only if no sync replaced the points while Open-Meteo answered
+                .where(GpxTrack.id == track.id, GpxTrack.updated_at == track.updated_at)
                 .values(
                     points=points,
                     elevation_gain_m=gain,

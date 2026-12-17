@@ -117,7 +117,10 @@ def shared_trip(token: str, db: DbSession, storage: MaybeStorage, user: MaybeUse
                 body=e.body,
                 lat=_round(e.lat),
                 lng=_round(e.lng),
-                weather=e.weather,
+                # the terrain height of the exact spot would undo the rounding above
+                weather={k: v for k, v in e.weather.items() if k != "elevation_m"}
+                if e.weather
+                else None,
                 tags=e.tags,
                 taken_at=e.taken_at,
                 photos=[
@@ -186,10 +189,10 @@ def update_me(
 
 
 @router.put("/me/avatar")
-async def set_avatar(
+def set_avatar(  # sync: storage and the database block, so a worker thread
     file: Annotated[UploadFile, File()], user: CurrentUser, db: DbSession, storage: Storage
 ) -> UserOut:
-    data = await file.read(MAX_BYTES + 1)
+    data = file.file.read(MAX_BYTES + 1)
     if len(data) > MAX_BYTES:
         raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE, "file_too_large")
     content_type = file.content_type or ""

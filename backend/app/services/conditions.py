@@ -43,22 +43,32 @@ class OpenMeteo:
     ) -> None:
         self.client = httpx2.Client(timeout=10, transport=transport)
         self.now = now
+        # weather is the same across a ~1 km cell within the hour; terrain height is not
         self.cache: OrderedDict[tuple[float, float, str], Conditions] = OrderedDict()
+        self.heights: OrderedDict[tuple[float, float], Conditions] = OrderedDict()
 
     def lookup(self, lat: float, lng: float, at: datetime) -> Conditions | None:
         hour = at.astimezone(UTC).strftime("%Y-%m-%dT%H:00")
         key = (round(lat, 2), round(lng, 2), hour)
         if key in self.cache:
             self.cache.move_to_end(key)
-            return self.cache[key]
-        conditions = {**self._weather(lat, lng, at, hour), **self._elevation(lat, lng)}
+            weather = self.cache[key]
+        else:
+            weather = self._weather(lat, lng, at, hour)
+            self.cache[key] = weather
+            if len(self.cache) > CACHE_SIZE:
+                self.cache.popitem(last=False)
+        spot = (round(lat, 5), round(lng, 5))  # about a metre
+        if spot in self.heights:
+            self.heights.move_to_end(spot)
+        else:
+            self.heights[spot] = self._elevation(lat, lng)
+            if len(self.heights) > CACHE_SIZE:
+                self.heights.popitem(last=False)
+        conditions = {**weather, **self.heights[spot]}
         if not conditions:
             return None
-        conditions["source"] = "open-meteo"
-        self.cache[key] = conditions
-        if len(self.cache) > CACHE_SIZE:
-            self.cache.popitem(last=False)
-        return conditions
+        return {**conditions, "source": "open-meteo"}
 
     def _weather(self, lat: float, lng: float, at: datetime, hour: str) -> Conditions:
         day = hour[:10]
@@ -136,7 +146,8 @@ def enrich(
                 altitude = conditions.get("elevation_m")
             db.execute(
                 update(Entry)
-                .where(Entry.id == entry.id)
+                # only if nobody changed the entry while Open-Meteo answered
+                .where(Entry.id == entry.id, Entry.updated_at == entry.updated_at)
                 .values(weather=conditions, altitude=altitude, updated_at=Entry.updated_at)
             )
         db.commit()

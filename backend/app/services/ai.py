@@ -12,6 +12,8 @@ from datetime import datetime, timedelta
 from typing import Any, Protocol
 
 import httpx2
+from sqlalchemy import ColumnElement, CursorResult, update
+from sqlalchemy.orm import Session
 
 from app.models import Entry, GpxTrack, Trip, User
 from app.schemas.reports import QuotaOut, Story
@@ -49,9 +51,25 @@ def _level(user: User, now: datetime) -> float:
     return min(AI_CAPACITY, user.ai_tokens + refilled)
 
 
-def _set(user: User, tokens: float, now: datetime) -> None:
-    user.ai_tokens = tokens
-    user.ai_tokens_at = now
+def _swap(db: Session, user: User, tokens: float, now: datetime) -> bool:
+    """Writes the new level only if nobody changed the bucket since it was read (two tabs
+    asking at once): the loser reads again and decides on the fresh level."""
+
+    def unchanged(column: Any, value: object) -> ColumnElement[bool]:
+        return column.is_(None) if value is None else column == value
+
+    result: CursorResult[Any] = db.execute(  # type: ignore[assignment]
+        update(User)
+        .where(
+            User.id == user.id,
+            unchanged(User.ai_tokens, user.ai_tokens),
+            unchanged(User.ai_tokens_at, user.ai_tokens_at),
+        )
+        .values(ai_tokens=tokens, ai_tokens_at=now)
+        .execution_options(synchronize_session=False)
+    )
+    db.refresh(user)
+    return result.rowcount == 1
 
 
 def quota(user: User, now: datetime) -> QuotaOut:
@@ -64,17 +82,20 @@ def quota(user: User, now: datetime) -> QuotaOut:
     )
 
 
-def take_token(user: User, now: datetime) -> int:
-    """Takes one report from the bucket. Returns 0, or the seconds to wait when it is empty."""
-    level = _level(user, now)
-    if level < 1:
-        return int((1 - level) * AI_REFILL.total_seconds()) + 1
-    _set(user, level - 1, now)
-    return 0
+def take_token(db: Session, user: User, now: datetime) -> int:
+    """Takes one report from the bucket. Returns 0, or the seconds to wait when it is empty.
+    The caller commits."""
+    while True:
+        level = _level(user, now)
+        if level < 1:
+            return int((1 - level) * AI_REFILL.total_seconds()) + 1
+        if _swap(db, user, level - 1, now):
+            return 0
 
 
-def give_back(user: User, now: datetime) -> None:
-    _set(user, min(AI_CAPACITY, _level(user, now) + 1), now)
+def give_back(db: Session, user: User, now: datetime) -> None:
+    while not _swap(db, user, min(AI_CAPACITY, _level(user, now) + 1), now):
+        pass
 
 
 # --- prompt -----------------------------------------------------------------------------

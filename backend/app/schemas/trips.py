@@ -2,7 +2,7 @@ import uuid
 from datetime import date, datetime
 from typing import Annotated, Any
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
 from app.models import TripStatus, TripVisibility
 
@@ -13,6 +13,13 @@ Tag = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_
 class Page[T](BaseModel):
     items: list[T]
     total: int
+
+
+def _not_null[T](value: T | None) -> T:
+    """A PATCH may leave a required field out, but not clear it."""
+    if value is None:
+        raise ValueError("must not be null")
+    return value
 
 
 class TripFields(BaseModel):
@@ -33,6 +40,8 @@ class TripUpdate(BaseModel):
     end_date: date | None = None
     status: TripStatus | None = None
     visibility: TripVisibility | None = None
+
+    _required = field_validator("title", "status", "visibility")(_not_null)
 
 
 class TripOut(BaseModel):
@@ -76,6 +85,8 @@ class EntryData(EntryFields):
 class EntryUpdate(EntryFields):
     title: Title | None = None
     tags: list[Tag] | None = Field(default=None, max_length=20)  # type: ignore[assignment]
+
+    _required = field_validator("title", "tags", "taken_at")(_not_null)
 
 
 class EntryOut(BaseModel):

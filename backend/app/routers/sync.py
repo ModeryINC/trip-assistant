@@ -37,7 +37,8 @@ def _apply(
     placed: list[Entry],
     unmeasured: list[GpxTrack],
 ) -> SyncResult:
-    """Last write wins on the client's updated_at; replaying an operation changes nothing."""
+    """Last write wins on the client's updated_at, deletes included; replaying an operation
+    changes nothing."""
     match op:
         case UpsertTrip():
             trip = trip_by_client_id(db, user, op.client_id)
@@ -59,6 +60,8 @@ def _apply(
             trip = trip_by_client_id(db, user, op.client_id)
             if trip is None:
                 return SyncResult(client_id=op.client_id, status="not_found")
+            if as_utc(trip.updated_at) > op.updated_at:  # edited after this device deleted it
+                return SyncResult(client_id=op.client_id, status="skipped", id=trip.id)
             orphans.extend(entry_photo_paths(db, trip.entries))
             db.delete(trip)
             db.flush()
@@ -68,6 +71,8 @@ def _apply(
             entry = entry_by_client_id(db, trip, op.client_id) if trip else None
             if entry is None:
                 return SyncResult(client_id=op.client_id, status="not_found")
+            if as_utc(entry.updated_at) > op.updated_at:
+                return SyncResult(client_id=op.client_id, status="skipped", id=entry.id)
             orphans.extend(entry_photo_paths(db, [entry]))
             db.delete(entry)
             db.flush()
@@ -83,10 +88,19 @@ def _apply(
                 entry = Entry(trip_id=trip.id, client_id=op.client_id, title=op.data.title)
                 db.add(entry)
             where = (entry.lat, entry.lng)
-            for name, value in op.data.model_dump(exclude_none=True).items():
+            # what the device sent, null included (a cleared note or place); but it never
+            # has the server's weather, and a missing altitude or time keeps the server's
+            kept = {
+                name
+                for name in ("weather", "altitude", "taken_at")
+                if getattr(op.data, name) is None
+            }
+            for name, value in op.data.model_dump(exclude_unset=True, exclude=kept).items():
                 setattr(entry, name, value)
             if (entry.lat, entry.lng) != where:
                 entry.weather = None  # weather of the old place: look it up again
+                if entry.lat is None and op.data.altitude is None:
+                    entry.altitude = None  # no place, no height of it
             entry.updated_at = op.updated_at
             db.flush()
             if entry.weather is None and entry.lat is not None:
@@ -120,6 +134,8 @@ def _apply(
             track = track_by_client_id(db, trip, op.client_id) if trip else None
             if track is None:
                 return SyncResult(client_id=op.client_id, status="not_found")
+            if as_utc(track.updated_at) > op.updated_at:
+                return SyncResult(client_id=op.client_id, status="skipped", id=track.id)
             db.delete(track)
             db.flush()
             return SyncResult(client_id=op.client_id, status="applied", id=track.id)

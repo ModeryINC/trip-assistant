@@ -1,4 +1,4 @@
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from datetime import UTC, datetime
 from typing import Any
 
@@ -17,11 +17,14 @@ NOW = datetime(2026, 7, 10, 12, tzinfo=UTC)
 HOURS = [f"2026-07-01T{h:02}:00" for h in range(24)]
 
 
-def open_meteo(seen: list[httpx2.Request]) -> OpenMeteo:
+def open_meteo(
+    seen: list[httpx2.Request], elevation: Callable[[float], float] = lambda lat: 1346.4
+) -> OpenMeteo:
     def handler(request: httpx2.Request) -> httpx2.Response:
         seen.append(request)
         if request.url.path == "/v1/elevation":
-            return httpx2.Response(200, json={"elevation": [1346.4]})
+            lat = float(request.url.params["latitude"])
+            return httpx2.Response(200, json={"elevation": [elevation(lat)]})
         return httpx2.Response(
             200,
             json={
@@ -68,8 +71,18 @@ def test_the_same_place_and_hour_is_asked_once() -> None:
     source = open_meteo(seen)
     at = datetime(2026, 7, 1, 10, 5, tzinfo=UTC)
     source.lookup(49.1, 22.6, at)
-    source.lookup(49.1001, 22.6002, at.replace(minute=40))  # a few metres away, same hour
-    assert len(seen) == 2  # weather + elevation, once
+    source.lookup(49.1, 22.6, at.replace(minute=40))  # the same spot, same hour
+    source.lookup(49.1001, 22.6002, at.replace(minute=50))  # a few metres away
+    assert [r.url.path for r in seen] == ["/v1/forecast", "/v1/elevation", "/v1/elevation"]
+
+
+def test_a_nearby_place_gets_its_own_terrain_height() -> None:
+    source = open_meteo([], elevation=lambda lat: 1600.0 if lat > 49.1 else 900.0)
+    at = datetime(2026, 7, 1, 10, 5, tzinfo=UTC)
+    valley = source.lookup(49.1, 22.6, at)
+    ridge = source.lookup(49.1049, 22.6, at)  # ~500 m away: the same weather cell
+    assert valley and ridge
+    assert (valley["elevation_m"], ridge["elevation_m"]) == (900, 1600)
 
 
 class FakeConditions:
@@ -148,3 +161,20 @@ def test_moving_the_pin_looks_the_weather_up_again(
 def test_a_failing_weather_service_never_fails_the_sync(client: TestClient, ala: Headers) -> None:
     sync(client, ala, upsert_trip(T, "Bieszczady"), upsert_entry(E, T, "Tarnica"))
     assert entries(client, ala)[0]["weather"] is None
+
+
+def test_moving_an_entry_through_the_api_looks_the_weather_up_again(
+    client: TestClient, ala: Headers, conditions: FakeConditions
+) -> None:
+    sync(client, ala, upsert_trip(T, "Bieszczady"), upsert_entry(E, T, "Tarnica"))
+    (entry,) = entries(client, ala)
+
+    moved = client.patch(
+        f"/api/entries/{entry['id']}", json={"lat": 49.2, "lng": 20.0}, headers=ala
+    )
+
+    assert moved.status_code == 200, moved.text
+    assert conditions.calls[-1] == (49.2, 20.0)
+    assert entries(client, ala)[0]["weather"]["temperature_c"] == 14.0
+    client.patch(f"/api/entries/{entry['id']}", json={"body": "Mgła"}, headers=ala)
+    assert len(conditions.calls) == 2  # same place: kept
