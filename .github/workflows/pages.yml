@@ -1,0 +1,87 @@
+name: Deploy frontend
+
+# Plan 10.3: main goes to GitHub Pages once CI passed on it.
+on:
+  workflow_run:
+    workflows: [CI]
+    branches: [main]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    env:
+      # https://<owner>.github.io/<repo>/
+      VITE_BASE: /${{ github.event.repository.name }}/
+      # The Render API; a repository variable API_URL overrides the default service address.
+      VITE_API_URL: ${{ vars.API_URL || 'https://trip-assistant-api.onrender.com/api' }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      # Pages has no rewrites: unknown paths (a reloaded /trips/…) get 404.html, the app itself
+      - run: cp dist/index.html dist/404.html
+      - uses: actions/configure-pages@v6.0.0
+      - uses: actions/upload-pages-artifact@v5.0.1
+        with:
+          path: frontend/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5.0.1
+
+  # Plan 10.5: production answers after a deploy. Runs once the repository variable API_URL
+  # names the live API (set after the first Render deploy); the free API may take a minute
+  # to wake up, hence the retries.
+  smoke:
+    needs: deploy
+    if: vars.API_URL != ''
+    runs-on: ubuntu-latest
+    steps:
+      - name: API health
+        run: curl -fsS --retry 12 --retry-delay 10 --retry-all-errors "$API_URL/health"
+        env:
+          API_URL: ${{ vars.API_URL }}
+      - name: The API lets the frontend in (CORS)
+        run: |
+          ORIGIN="https://${OWNER,,}.github.io" # hosts are lowercase in an Origin
+          headers=$(curl -fsS -o /dev/null -D - -X OPTIONS "$API_URL/auth/refresh" \
+            -H "Origin: $ORIGIN" -H 'Access-Control-Request-Method: POST' \
+            -H 'Access-Control-Request-Headers: x-requested-with')
+          echo "$headers" | grep -i "access-control-allow-origin: $ORIGIN"
+          echo "$headers" | grep -i 'access-control-allow-credentials: true'
+        env:
+          API_URL: ${{ vars.API_URL }}
+          OWNER: ${{ github.repository_owner }}
+      - name: Frontend
+        run: curl -fsS --retry 3 "https://${OWNER,,}.github.io/${REPO}/" | grep -q '<div id="app"'
+        env:
+          OWNER: ${{ github.repository_owner }}
+          REPO: ${{ github.event.repository.name }}

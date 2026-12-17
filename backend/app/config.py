@@ -1,7 +1,7 @@
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field, SecretStr, ValidationError
+from pydantic import Field, SecretStr, ValidationError, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -31,6 +31,16 @@ class Settings(BaseSettings):
     open_meteo_enabled: bool = True
     gemini_api_key: SecretStr | None = None
     gemini_model: str | None = None
+
+    @field_validator("database_url")
+    @classmethod
+    def _psycopg(cls, url: str) -> str:
+        """Supabase and Render hand out postgresql:// (or postgres://) URLs, which SQLAlchemy
+        reads as psycopg2; this app ships psycopg 3, so the pasted URL works as it is."""
+        for prefix in ("postgresql://", "postgres://"):
+            if url.startswith(prefix):
+                return "postgresql+psycopg://" + url.removeprefix(prefix)
+        return url
 
     @property
     def secure_cookies(self) -> bool:

@@ -31,3 +31,15 @@ def test_migrations_upgrade_match_models_and_downgrade(tmp_path: Path) -> None:
     command.downgrade(config, "base")
     assert set(inspect(engine).get_table_names()) <= {"alembic_version"}
     engine.dispose()
+
+
+def test_every_table_is_closed_to_supabase_rest_api() -> None:
+    """The RLS migration lists every table: a new table must be added there too."""
+    import importlib.util
+
+    path = next((BACKEND / "migrations" / "versions").glob("*_row_level_security.py"))
+    spec = importlib.util.spec_from_file_location("rls", path)
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    assert set(Base.metadata.tables) | {"alembic_version"} <= set(module.TABLES)

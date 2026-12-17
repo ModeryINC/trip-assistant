@@ -1,0 +1,41 @@
+# Render Blueprint: the FastAPI backend (plan 10.2). Secrets are not here: Render asks for
+# every `sync: false` value when the Blueprint is created, and they live only in its dashboard.
+services:
+  - type: web
+    name: trip-assistant-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install uv && uv sync --frozen --no-dev
+    # Migrations run before each start (free plans have no pre-deploy step); they are
+    # idempotent, and a failing one stops the deploy with the old version still serving.
+    startCommand: >-
+      uv run --no-sync python -m alembic upgrade head &&
+      COMMIT_SHA=$RENDER_GIT_COMMIT uv run --no-sync python -m uvicorn app.main:create_app
+      --factory --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips '*'
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.1
+      - key: ENVIRONMENT
+        value: production
+      # Supabase → Connect → Session pooler (IPv4; Render has no IPv6). Pasted as it is.
+      - key: DATABASE_URL
+        sync: false
+      # Random, made by Render once; changing it signs everyone out.
+      - key: JWT_SECRET
+        generateValue: true
+      # The exact frontend origin (GitHub Pages), as JSON.
+      - key: CORS_ORIGINS
+        value: '["https://moderyinc.github.io"]'
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_KEY
+        sync: false
+      - key: SUPABASE_BUCKET
+        value: photos
+      - key: OPEN_METEO_ENABLED
+        value: 'true'
+      - key: GEMINI_API_KEY
+        sync: false
