@@ -9,6 +9,8 @@ import BaseIcon from './BaseIcon.vue';
  * The slot receives `id`, `aria-describedby` and `aria-invalid` to bind on the control:
  *   <FormField label="E-mail" v-slot="field"><BaseInput v-bind="field" v-model="email" /></FormField>
  * The error is linked only while the control is invalid; `error` (e.g. from the server) shows at once.
+ * It slides in: its row grows from 0fr to 1fr, so whatever holds the form (a sheet, a dialog,
+ * the page) grows with it instead of jumping.
  */
 const { label, hint, error, errorMessage } = defineProps<{
   label: string;
@@ -67,10 +69,16 @@ const control = computed(() => ({
     <label class="field__label" :for="id">{{ label }}</label>
     <p v-if="hint" :id="hintId" class="field__hint">{{ hint }}</p>
     <slot v-bind="control" />
-    <p v-if="invalid" :id="errorId" class="field__error">
-      <BaseIcon :icon="CircleAlert" :size="16" />
-      <span>{{ message }}</span>
-    </p>
+    <Transition name="field-error">
+      <div v-if="invalid" class="field__error-row">
+        <div class="field__error-clip">
+          <p :id="errorId" class="field__error">
+            <BaseIcon :icon="CircleAlert" :size="16" />
+            <span>{{ message }}</span>
+          </p>
+        </div>
+      </div>
+    </Transition>
   </div>
 </template>
 
@@ -90,8 +98,49 @@ const control = computed(() => ({
   color: var(--color-muted);
 }
 
+/* The grid gap would appear at once: the row takes it back and the message carries it inside
+   the clipped part, so the whole height animates. */
+.field__error-row {
+  display: grid;
+  grid-template-rows: 1fr;
+  margin-block-start: calc(-1 * var(--space-2));
+}
+
+.field__error-clip {
+  min-block-size: 0;
+  overflow: hidden;
+}
+
+/* In: a spring (the message settles into place). Out: a quick accelerating fold. */
+.field-error-enter-active {
+  transition:
+    grid-template-rows var(--duration-spring-subtle) var(--ease-spring-subtle),
+    opacity var(--duration-fade) var(--ease-constant);
+
+  .field__error {
+    transition: translate var(--duration-spring-subtle) var(--ease-spring-subtle);
+  }
+}
+
+.field-error-leave-active {
+  transition:
+    grid-template-rows var(--duration-exit) var(--ease-exit),
+    opacity var(--duration-exit) var(--ease-exit);
+}
+
+.field-error-enter-from,
+.field-error-leave-to {
+  grid-template-rows: 0fr;
+  opacity: 0;
+
+  .field__error {
+    translate: 0 calc(-1 * var(--space-2));
+  }
+}
+
 .field__error {
   display: flex;
+  padding-block-start: var(--space-2);
   gap: var(--space-2);
   align-items: center;
   font-size: var(--text-sm);
