@@ -1,7 +1,13 @@
 import { defineStore } from 'pinia';
 import { computed, ref, shallowRef, watch } from 'vue';
 
-import { deleteTripLocally, type LocalEntry, type LocalPhoto, type LocalTrip } from '@/services/db';
+import {
+  deleteTripLocally,
+  imageBlob,
+  type LocalEntry,
+  type LocalPhoto,
+  type LocalTrip,
+} from '@/services/db';
 import { pullTrips } from '@/services/sync/pull';
 import { useSync } from './sync';
 
@@ -98,9 +104,9 @@ export const useTrips = defineStore('trips', () => {
     counts.value = { entries: entries.length, photos: photos.length };
     for (const cover of Object.values(covers.value)) URL.revokeObjectURL(cover.url);
     covers.value = Object.fromEntries(
-      [...pickCovers(entries, photos)].map(([trip, { blob, width, height }]) => [
+      [...pickCovers(entries, photos)].map(([trip, { image, width, height }]) => [
         trip,
-        { url: URL.createObjectURL(blob), width, height },
+        { url: URL.createObjectURL(imageBlob(image)), width, height },
       ]),
     );
     loaded.value = true;

@@ -1,7 +1,13 @@
 import type { IDBPDatabase } from 'idb';
 
 import { ApiError } from '@/api/client';
-import type { LocalPhoto, QueueItem, SyncOperation, TripDb } from '@/services/db';
+import {
+  imageBlob,
+  type LocalPhoto,
+  type QueueItem,
+  type SyncOperation,
+  type TripDb,
+} from '@/services/db';
 
 /**
  * Offline changes waiting for POST /sync (DESIGN.md: offline-first, last write wins).
@@ -141,8 +147,8 @@ export function createSyncEngine({
         const entry = await db.get('entries', photo.entry_client_id);
         if (!entry?.id) continue; // the entry has not reached the server yet
         const form = new FormData();
-        const type = photo.blob.type;
-        form.append('file', photo.blob, `${photo.id}.${EXTENSION[type] ?? 'webp'}`);
+        const blob = imageBlob(photo.image);
+        form.append('file', blob, `${photo.id}.${EXTENSION[blob.type] ?? 'webp'}`);
         form.append('width', String(photo.width));
         form.append('height', String(photo.height));
         const out = (await api.post(`/entries/${entry.id}/photos`, form)) as { id: string };

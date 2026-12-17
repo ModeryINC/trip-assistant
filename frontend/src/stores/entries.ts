@@ -3,9 +3,12 @@ import { ref, shallowRef, watch } from 'vue';
 
 import {
   deleteEntryLocally,
+  imageBlob,
+  storeImage,
   type EntryData,
   type LocalEntry,
   type LocalPhoto,
+  type StoredImage,
 } from '@/services/db';
 import type { CompressedPhoto } from '@/services/photos/compress';
 import { pullEntries } from '@/services/sync/pull';
@@ -23,6 +26,12 @@ interface PhotoView {
 
 export interface EntryView extends LocalEntry {
   photos: PhotoView[];
+}
+
+/** How a draft is stored: its photos as bytes. */
+interface StoredDraft {
+  fields: EntryFields;
+  photos: { id: string; width: number; height: number; image: StoredImage }[];
 }
 
 /** A form left half-way (Zeigarnik): its fields and the photos already compressed. */
@@ -76,8 +85,8 @@ export const useEntries = defineStore('entries', () => {
       ...entry,
       photos: photos[i]!.filter((photo) => !photo.deleted)
         .sort((a, b) => a.created_at.localeCompare(b.created_at))
-        .map(({ id, blob, width, height }) => {
-          const url = URL.createObjectURL(blob);
+        .map(({ id, image, width, height }) => {
+          const url = URL.createObjectURL(imageBlob(image));
           made.push(url);
           return { id, url, width, height };
         }),
@@ -111,9 +120,10 @@ export const useEntries = defineStore('entries', () => {
 
   async function addPhotos(entryId: string, photos: CompressedPhoto[]) {
     const db = database();
-    for (const photo of photos) {
+    for (const { blob, ...photo } of photos) {
       await db.put('photos', {
         ...photo,
+        image: await storeImage(blob),
         id: crypto.randomUUID(),
         entry_client_id: entryId,
         created_at: new Date().toISOString(),
@@ -197,10 +207,25 @@ export const useEntries = defineStore('entries', () => {
       });
       await load();
     },
-    readDraft: async (key: string) =>
-      (await sync.db?.get('drafts', key))?.data as EntryDraft | undefined,
-    saveDraft: (key: string, data: EntryDraft) =>
-      database().put('drafts', { key, data, updated_at: new Date().toISOString() }),
+    // Drafts keep their photos as bytes too (see StoredImage); the form works with Blobs.
+    async readDraft(key: string): Promise<EntryDraft | undefined> {
+      const stored = (await sync.db?.get('drafts', key))?.data as StoredDraft | undefined;
+      if (!stored) return undefined;
+      const photos = stored.photos.map(({ image, ...photo }) => ({
+        ...photo,
+        blob: imageBlob(image),
+      }));
+      return { ...stored, photos };
+    },
+    async saveDraft(key: string, { fields, photos }: EntryDraft) {
+      const data: StoredDraft = {
+        fields,
+        photos: await Promise.all(
+          photos.map(async ({ blob, ...photo }) => ({ ...photo, image: await storeImage(blob) })),
+        ),
+      };
+      return database().put('drafts', { key, data, updated_at: new Date().toISOString() });
+    },
     dropDraft: (key: string) => database().delete('drafts', key),
   };
 });

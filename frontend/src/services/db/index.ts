@@ -55,10 +55,26 @@ export interface Weather {
   source?: string;
 }
 
+/**
+ * Image bytes as IndexedDB keeps them in every browser: Safari refuses to store a Blob in
+ * private browsing (and Playwright's WebKit is private), plain ArrayBuffers always work.
+ */
+export interface StoredImage {
+  bytes: ArrayBuffer;
+  type: string;
+}
+
+export const storeImage = async (blob: Blob): Promise<StoredImage> => ({
+  bytes: await blob.arrayBuffer(),
+  type: blob.type,
+});
+
+export const imageBlob = ({ bytes, type }: StoredImage) => new Blob([bytes], { type });
+
 export interface LocalPhoto {
   id: string;
   entry_client_id: string;
-  blob: Blob;
+  image: StoredImage;
   width: number;
   height: number;
   created_at: string;

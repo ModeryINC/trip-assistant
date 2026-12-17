@@ -177,7 +177,7 @@ describe('sync queue', () => {
 const photo = (id: string, entry_client_id: string, extra: object = {}) => ({
   id,
   entry_client_id,
-  blob: new Blob(['webp'], { type: 'image/webp' }),
+  image: { bytes: new TextEncoder().encode('webp').buffer as ArrayBuffer, type: 'image/webp' },
   width: 1600,
   height: 1200,
   created_at: '2026-07-01T09:00:00Z',

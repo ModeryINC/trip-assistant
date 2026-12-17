@@ -177,7 +177,7 @@ describe('pulling entries', () => {
     await db.put('photos', {
       id: 'p',
       entry_client_id: 'gone',
-      blob: new Blob(['x']),
+      image: { bytes: new TextEncoder().encode('x').buffer as ArrayBuffer, type: 'image/webp' },
       width: 1600,
       height: 1200,
       created_at: '',

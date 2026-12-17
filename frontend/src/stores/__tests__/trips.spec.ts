@@ -196,7 +196,7 @@ describe('trip covers', () => {
     const photo = (id: string, entry_client_id: string, extra = {}) => ({
       id,
       entry_client_id,
-      blob: new Blob([id], { type: 'image/webp' }),
+      image: { bytes: new TextEncoder().encode(id).buffer as ArrayBuffer, type: 'image/webp' },
       width: 1600,
       height: 1200,
       created_at: `2026-07-0${id.at(-1)}T00:00:00Z`,
