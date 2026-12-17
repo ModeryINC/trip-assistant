@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 
 import GuestBar from '@/components/community/GuestBar.vue';
 import LikeButton from '@/components/community/LikeButton.vue';
+import SharedStory from '@/components/community/SharedStory.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import ErrorState from '@/components/ErrorState.vue';
 import PlacesMap from '@/components/map/PlacesMap.vue';
@@ -124,6 +125,8 @@ const gallery = (entry: SharedTrip['entries'][number]) =>
         <p v-if="trip.description" class="shared__description">{{ trip.description }}</p>
         <LikeButton :token="token" :likes="trip.likes" :liked="trip.liked" />
       </header>
+
+      <SharedStory v-if="trip.report" :story="trip.report" />
 
       <div class="shared__body" :class="{ 'shared__body--map': places.length }">
         <div v-if="places.length" class="shared__map">

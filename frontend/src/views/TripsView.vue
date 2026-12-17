@@ -67,8 +67,13 @@ async function act(trip: LocalTrip, action: string) {
     return;
   }
   try {
-    if (action === 'finish') await trips.finish(trip.client_id);
-    else await trips.reopen(trip.client_id);
+    if (action === 'finish') {
+      await trips.finish(trip.client_id);
+      // peak-end: the trip's close gets its own moment, and the way to its story
+      await router.push(`/trips/${trip.client_id}/finished`);
+      return;
+    }
+    await trips.reopen(trip.client_id);
     toasts.show(t(`trips.${action}ed`, { title: trip.title }), { tone: 'success' });
   } catch {
     toasts.show(t('trips.actionFailed'), { tone: 'error' });

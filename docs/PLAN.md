@@ -192,11 +192,11 @@ Każde zadanie: pętla komponentu (testy najpierw, axe, reduced motion, check:gr
 - [x] 12.6 Testy integracyjne uprawnień: prywatne nigdy w feedzie, na profilu, po starym linku ani po id
 
 ## 13. Asystent AI i eksport · gałąź `feature/13-ai-report`
-- [ ] 13.1 Ekran „Wyprawa zakończona” (peak-end): statystyki, trasa rysowana ease-spring, CTA „Generuj relację”
-- [ ] 13.2 Backend: abstrakcja dostawcy AI + Gemini (`GEMINI_MODEL` w konfiguracji; SDK zweryfikować `pip index`/dokumentacja), prompt z wpisów i statystyk, język PL/EN, limit wywołań na użytkownika, streaming postępu
+- [x] 13.1 Ekran „Wyprawa zakończona” (peak-end): statystyki, trasa rysowana ease-spring, CTA „Generuj relację”
+- [x] 13.2 Backend: abstrakcja dostawcy AI + Gemini (`GEMINI_MODEL` w konfiguracji; SDK zweryfikować `pip index`/dokumentacja), prompt z wpisów i statystyk, język PL/EN, limit wywołań na użytkownika (kubełek 12, +1 co 2 h), streaming postępu → zamiast strumienia stan „Piszę relację…” (odpowiedź Gemini przychodzi w całości, JSON)
   - Testy: dostawca mockowany, limit, błąd dostawcy → czytelny komunikat
-- [ ] 13.3 Widok relacji: postęp generowania, edytor szkicu (autozapis, wznowienie — Zeigarnik), regeneracja sekcji
-- [ ] 13.4 Eksport jednego pliku HTML: zdjęcia base64 (zmniejszone), trasa jako statyczny SVG, style inline, bez zewnętrznych zasobów; pobranie przez `download`
+- [x] 13.3 Widok relacji: postęp generowania, edytor szkicu (autozapis, wznowienie — Zeigarnik), regeneracja sekcji
+- [x] 13.4 Eksport jednego pliku HTML: zdjęcia base64 (zmniejszone), trasa jako statyczny SVG, style inline, bez zewnętrznych zasobów; pobranie przez `download`
   - Testy: plik otwiera się offline, waliduje się, rozmiar w rozsądnym limicie
 
 ## 14. Analityka i diagnostyka · gałąź `feature/14-analytics`
@@ -246,3 +246,4 @@ Każde zadanie: pętla komponentu (testy najpierw, axe, reduced motion, check:gr
 | 23 | 2026-12-17 | 11.1 | Plan zakładał DOMParser w Web Workerze, a Worker nie ma DOMParser | Parser na stronie, ładowany dopiero z pierwszym plikiem; plik 5 MB to ułamek sekundy, limit 20 MB |
 | 24 | 2026-12-18 | 12 | Testy e2e wpisywały tekst, zanim okienko wpisu skończyło się wysuwać na szerokim ekranie: Playwright przewijał pole do widoku, a przyciąganie przewijania zamykało okienko | Testy czekają na koniec wysuwania (jak `sheetOpen` w entries.spec) |
 | 19 | 2026-12-17 | 8.3b | CI WebKit: wiersz komunikatu walidacji pojawia się bez wzrostu (przejście `grid-template-rows` nie widoczne); lokalnie WebKit nie startuje (#5) | Komunikat działa, tylko bez animacji; test wzrostu pominięty w WebKit — do sprawdzenia na prawdziwym Safari |
+| 25 | 2026-12-17 | 13.4 | Chromium zapisuje pobierany plik z „ł”, „ż” itp. w atrybucie `download` jako „download” (dotyczyło też eksportu GPX) | Nazwy plików w ASCII (`services/download`: „Połoniny” → „Poloniny”), wspólne dla GPX i HTML; test e2e sprawdza nazwę |

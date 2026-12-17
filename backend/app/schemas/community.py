@@ -5,6 +5,7 @@ from typing import Annotated, Any
 from pydantic import BaseModel, Field, StringConstraints
 
 from app.models import TripStatus
+from app.schemas.reports import Story
 
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
 
@@ -58,6 +59,7 @@ class TripCardOut(BaseModel):
 class SharedTripOut(TripCardOut):
     liked: bool
     entries: list[SharedEntryOut]
+    report: Story | None = Field(description="The AI report, once the owner marked it final.")
 
 
 class ProfileOut(AuthorOut):

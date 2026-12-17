@@ -65,6 +65,10 @@ test('finishing and deleting a trip from its menu', async ({ page }) => {
 
   await card.getByRole('button', { name: 'Więcej akcji: Mazury kajakiem' }).click();
   await page.getByRole('menuitem', { name: 'Zakończ wyprawę' }).click();
+  // the trip's close gets its own screen (peak-end), then back to the list
+  await expect(page.getByText('Wyprawa zakończona', { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Mazury kajakiem' })).toBeVisible();
+  await page.goBack();
   await expect(card.getByText('Zakończona')).toBeVisible();
   await expect(page.getByRole('region', { name: 'Trwa teraz' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Zakończone' }).click();

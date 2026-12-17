@@ -52,6 +52,7 @@ async function setup(list: LocalTrip[], loaded = true) {
       { path: '/trips', component: TripsView },
       { path: '/trips/:id', component: { template: '<p/>' } },
       { path: '/trips/:id/edit', component: { template: '<p/>' } },
+      { path: '/trips/:id/finished', component: { template: '<p/>' } },
       { path: '/trips/new', component: { template: '<p/>' } },
     ],
   });
@@ -121,12 +122,13 @@ describe('TripsView', () => {
     expect(within(list()).getByRole('heading', { name: 'Mazury kajakiem' })).toBeInTheDocument();
   });
 
-  it('finishes a trip from its menu', async () => {
-    const { user, finish } = await setup([bieszczady]);
+  it('finishes a trip from its menu and opens its close', async () => {
+    const { user, finish, router } = await setup([bieszczady]);
     const card = within(screen.getByRole('list', { name: 'Twoje wyprawy' })).getByRole('article');
     openMenu(card, 'Więcej akcji: Bieszczady');
     await user.click(screen.getByRole('menuitem', { name: 'Zakończ wyprawę' }));
     expect(finish).toHaveBeenCalledWith('b');
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/trips/b/finished'));
   });
 
   it('asks before deleting, with Cancel focused, and deletes only on yes', async () => {

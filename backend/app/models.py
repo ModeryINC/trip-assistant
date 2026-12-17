@@ -59,6 +59,9 @@ class User(Timestamped, Base):
     display_name: Mapped[str] = mapped_column(String(80))
     bio: Mapped[str | None] = mapped_column(Text)
     avatar_path: Mapped[str | None] = mapped_column(String(255))
+    # AI reports: a bucket of AI_CAPACITY tokens, one back every AI_REFILL (app/services/ai.py)
+    ai_tokens: Mapped[float | None] = mapped_column(Float)
+    ai_tokens_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class RefreshToken(Base):

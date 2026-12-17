@@ -5,7 +5,8 @@ import { DEMO, expect, test } from './fixtures';
  * its status in the navigation. Changes are put in the queue directly: the screens that
  * make them arrive with the field journal (section 7).
  */
-const seed = (userId: string) =>
+/** `later`: the change was tried and waits minutes for its next try, so only the button sends it. */
+const seed = ({ userId, later = false }: { userId: string; later?: boolean }) =>
   new Promise<void>((resolve, reject) => {
     const open = indexedDB.open(`trip-assistant-${userId}`);
     open.onerror = () => reject(open.error);
@@ -26,8 +27,8 @@ const seed = (userId: string) =>
             visibility: 'private',
           },
         },
-        attempts: 0,
-        next_at: 0,
+        attempts: later ? 5 : 0,
+        next_at: later ? Date.now() + 10 * 60_000 : 0,
       });
       tx.oncomplete = () => (db.close(), resolve());
       tx.onerror = () => reject(tx.error);
@@ -41,7 +42,8 @@ test('changes left on the device are counted and sent with the button', async ({
   const nav = page.getByRole('navigation', { name: 'Główna nawigacja' });
   await expect(nav.getByText('Zsynchronizowano')).toBeVisible();
 
-  await page.evaluate(seed, `id-${DEMO.email}`);
+  // not due for minutes: a retry of its own cannot send it before the button does
+  await page.evaluate(seed, { userId: `id-${DEMO.email}`, later: true });
   await page.reload();
   await expect(nav.getByText('Czeka na wysłanie (1)')).toBeVisible();
 
@@ -61,7 +63,7 @@ test('offline, the phone shows the count on “More” and the state in its shee
   await page.route('**/api/sync', (route) => route.fulfill({ status: 503 }));
   await page.goto('/trips');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-  await page.evaluate(seed, `id-${DEMO.email}`);
+  await page.evaluate(seed, { userId: `id-${DEMO.email}` });
   await page.reload();
 
   const more = page.getByRole('button', { name: 'Więcej', exact: true });

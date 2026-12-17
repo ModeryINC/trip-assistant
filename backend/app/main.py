@@ -8,7 +8,8 @@ from app.config import Settings, get_settings
 from app.db import make_engine
 from app.logs import configure_logging
 from app.ratelimit import LoginRateLimiter
-from app.routers import auth, community, health, photos, sync, trips
+from app.routers import auth, community, health, photos, reports, sync, trips
+from app.services.ai import StoryWriter, writer_from_settings
 from app.services.conditions import ConditionsSource, OpenMeteo
 from app.storage import PhotoStorage, storage_from_settings
 
@@ -19,6 +20,7 @@ def create_app(
     engine: Engine | None = None,
     storage: PhotoStorage | None = None,
     conditions: ConditionsSource | None = None,
+    writer: StoryWriter | None = None,
 ) -> FastAPI:
     settings = settings or get_settings()
     if settings.environment != "test":
@@ -34,6 +36,11 @@ def create_app(
     # Weather and terrain for entries; never called from tests unless a source is given.
     online = settings.open_meteo_enabled and settings.environment != "test"
     app.state.conditions = conditions or (OpenMeteo() if online else None)
+    # AI reports: Gemini when its key and model are set; tests pass a fake writer
+    key = settings.gemini_api_key.get_secret_value() if settings.gemini_api_key else None
+    app.state.writer = writer or (
+        writer_from_settings(key, settings.gemini_model) if settings.environment != "test" else None
+    )
 
     middleware.install(app)
     app.add_middleware(
@@ -44,6 +51,6 @@ def create_app(
         allow_headers=["*"],
         expose_headers=["Retry-After", "X-Request-ID"],
     )
-    for module in (health, auth, trips, photos, sync, community):
+    for module in (health, auth, trips, photos, sync, community, reports):
         app.include_router(module.router, prefix="/api")
     return app

@@ -14,6 +14,7 @@ import { useCommunity } from './stores/community';
 import { useEntries } from './stores/entries';
 import { useTracks } from '@/stores/tracks';
 import { usePlaces } from './stores/places';
+import { useReports } from './stores/reports';
 import { useSession } from './stores/session';
 import { useSync } from './stores/sync';
 import { useTrips } from './stores/trips';
@@ -37,6 +38,7 @@ useEntries(pinia).use(api); // and the open trip's entries
 useTracks(pinia).use(api); // and its GPX tracks
 usePlaces(pinia).use(api); // and, for the map, every trip's entries once
 useCommunity(pinia).use(api); // shared trips, Discover, profiles: online only
+useReports(pinia).use(api); // AI trip stories: written on the server, drafts kept here
 watch(
   () => session.user?.id,
   (id) => (id ? void sync.start(id) : sync.stop()),
