@@ -127,18 +127,23 @@ test.describe('navigating', () => {
 });
 
 test.describe('bottom bar feedback', () => {
-  test('an item rises and grows a little under the pointer', async ({ page }) => {
+  test('its icon rises and grows a little under the pointer; the target stays put', async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/trips');
     const map = page
       .getByRole('navigation', { name: 'Główna nawigacja' })
       .getByRole('link', { name: 'Mapa' });
+    const before = await map.boundingBox();
     await map.hover();
+    const icon = map.locator('.app-nav__icon');
     await expect
       .poll(() =>
-        map.evaluate((el) => [getComputedStyle(el).translate, getComputedStyle(el).scale]),
+        icon.evaluate((el) => [getComputedStyle(el).translate, getComputedStyle(el).scale]),
       )
       .toEqual(['0px -4px', '1.08']);
+    expect(await map.boundingBox()).toEqual(before);
   });
 
   test('without motion it only tints', async ({ page }) => {
@@ -149,6 +154,7 @@ test.describe('bottom bar feedback', () => {
       .getByRole('navigation', { name: 'Główna nawigacja' })
       .getByRole('link', { name: 'Mapa' });
     await map.hover();
-    expect(await map.evaluate((el) => getComputedStyle(el).translate)).toBe('none');
+    const icon = map.locator('.app-nav__icon');
+    expect(await icon.evaluate((el) => getComputedStyle(el).translate)).toBe('none');
   });
 });

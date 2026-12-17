@@ -229,12 +229,14 @@ async function submit() {
   }
 }
 
-/** Opening the tags goes straight to their field, which scrolls it into view. */
+/** Opened tags come into view where the sheet scrolls; focus stays on what was pressed. */
 function onTagsToggle(event: Event) {
   const details = event.target as HTMLDetailsElement;
-  // a frame later: until then the opening content is not rendered and cannot take focus
-  if (details.open && !tags.value) {
-    requestAnimationFrame(() => details.querySelector('input')?.focus());
+  // a frame later: until then the opening content has no layout
+  if (details.open) {
+    requestAnimationFrame(() =>
+      details.querySelector('input')?.scrollIntoView({ block: 'nearest' }),
+    );
   }
 }
 

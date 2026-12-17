@@ -196,21 +196,24 @@ const entryAccent = computed(() => route.meta.entryAccent === true);
     line-height: var(--text-xs--line-height);
   }
 
-  /* Hover (mouse) and press (touch, the only feedback a phone gets): the item rises and
-     grows a little, settling on a spring. Without motion: a light tint instead. */
+  /* Hover (mouse) and press (touch, the only feedback a phone gets): the icon and label rise
+     and grow a little, settling on a spring. The item itself stays put, so the target does not
+     move from under the pointer (no flicker at its edge). Without motion: a light tint. */
   @media (prefers-reduced-motion: no-preference) {
     .app-nav__item {
-      transition:
-        translate var(--duration-spring-subtle) var(--ease-spring-subtle),
-        scale var(--duration-spring-subtle) var(--ease-spring-subtle);
+      > * {
+        transition:
+          translate var(--duration-spring-subtle) var(--ease-spring-subtle),
+          scale var(--duration-spring-subtle) var(--ease-spring-subtle);
+      }
 
-      &:active {
+      &:active > * {
         translate: 0 calc(-1 * var(--space-1));
         scale: var(--nav-lift-scale);
       }
 
       @media (hover: hover) {
-        &:hover {
+        &:hover > * {
           translate: 0 calc(-1 * var(--space-1));
           scale: var(--nav-lift-scale);
         }

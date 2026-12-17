@@ -230,3 +230,4 @@ Każde zadanie: pętla komponentu (testy najpierw, axe, reduced motion, check:gr
 | 16 | 2026-12-17 | 8.3 | Arkusz ładowany przy pierwszym otwarciu (już otwarty) nie przygotowywał formularza: brak pozycji i daty | `watch` z `immediate` (6a6af2c) |
 | 17 | 2026-12-17 | 8.3 | Wynik GPS w trakcie wjazdu arkusza wydłużał go, a scroll kończył się na starym końcu — przycisk Zapisz 10–20 px pod ekranem | Dociągnięcie po `scrollend` + ResizeObserver (133dd2b) |
 | 18 | 2026-12-17 | 8.7 | Fałszywy backend e2e czytał każde body jako JSON — wysyłanie zdjęcia (multipart) przerywało obsługę | JSON tylko przy `content-type: json` (6a6af2c) |
+| 19 | 2026-12-17 | 8.3b | CI WebKit: wiersz komunikatu walidacji pojawia się bez wzrostu (przejście `grid-template-rows` nie widoczne); lokalnie WebKit nie startuje (#5) | Komunikat działa, tylko bez animacji; test wzrostu pominięty w WebKit — do sprawdzenia na prawdziwym Safari |

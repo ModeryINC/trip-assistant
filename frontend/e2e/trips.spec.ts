@@ -75,6 +75,10 @@ test('finishing and deleting a trip from its menu', async ({ page }) => {
   await page.getByRole('menuitem', { name: 'Usuń' }).click();
   const dialog = page.getByRole('dialog', { name: 'Usunąć wyprawę „Mazury kajakiem”?' });
   await expect(dialog.getByRole('button', { name: 'Anuluj' })).toBeFocused();
+  // axe on the settled dialog: mid-entrance its colours are still see-through
+  await dialog.evaluate((el) =>
+    Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)),
+  );
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await dialog.getByRole('button', { name: 'Usuń wyprawę' }).click();
   await expect(dialog).toBeHidden();

@@ -23,6 +23,7 @@ const sheet = useTemplateRef<HTMLElement>('sheet');
 const titleId = useId();
 let observer: IntersectionObserver | undefined;
 let resizes: ResizeObserver | undefined;
+let closing = false; // sliding out: growth or shrinkage must not pull it back in
 let shown = false; // the sheet has been on screen since the dialog opened
 let opening = 0; // bumped by every slide-out and unmount, so a slide-in in flight gives up
 
@@ -32,6 +33,7 @@ async function slideIn() {
   const el = dialog.value!;
   if (el.open) return;
   shown = false;
+  closing = false;
   const attempt = ++opening;
   el.showModal(); // the scroller starts at 0: spacer in view, sheet off screen
   await nextFrame();
@@ -55,6 +57,7 @@ async function slideIn() {
 /** Slide out; the observer closes the dialog when the sheet is gone. */
 function slideOut() {
   opening++;
+  closing = true;
   // Never on screen yet (closed while opening): there is nothing to slide, so close now.
   if (!shown) {
     dialog.value?.close();
@@ -101,7 +104,7 @@ onMounted(() => {
     const max = { top: s.scrollHeight - s.clientHeight, left: s.scrollWidth - s.clientWidth };
     const wasIn =
       s.scrollTop >= end.top - 1 && s.scrollLeft >= end.left - 1 && end.top + end.left > 0;
-    if (root.open && wasIn) s.scrollTo({ ...max, behavior: 'instant' });
+    if (root.open && !closing && wasIn) s.scrollTo({ ...max, behavior: 'instant' });
     end = max;
   });
   resizes.observe(sheet.value!);
