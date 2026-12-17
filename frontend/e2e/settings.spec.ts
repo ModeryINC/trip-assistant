@@ -56,9 +56,7 @@ test.describe('settings', () => {
       await page.goto('/settings');
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible(); // the lazy view has rendered
       // a toast fading in is measured at its passing opacity: wait for it to settle
-      await page.waitForFunction(() =>
-        document.getAnimations().every((animation) => animation.playState !== 'running'),
-      );
+      await expect(page.locator('.toast-enter-active')).toHaveCount(0);
       const results = await new AxeBuilder({ page }).analyze();
       expect(results.violations).toEqual([]);
     }
