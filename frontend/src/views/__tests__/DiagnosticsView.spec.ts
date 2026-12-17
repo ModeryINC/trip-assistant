@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { BUILD } from '@/services/diagnostics';
 import { useDiagnostics } from '@/stores/diagnostics';
 import { useSession } from '@/stores/session';
 import { useSync } from '@/stores/sync';
@@ -50,7 +51,9 @@ describe('DiagnosticsView', () => {
   it('names the versions, the server, the permissions and the space used', async () => {
     const { container } = render(DiagnosticsView);
     const versions = screen.getByRole('region', { name: 'Wersje' });
-    expect(row(versions, 'Aplikacja')).toMatch(/^0\.0\.0 \(dev\), zbudowana \d+ \S+ \d{4}$/);
+    expect(row(versions, 'Aplikacja')).toMatch(
+      new RegExp(`^0\\.0\\.0 \\(${BUILD.commit}\\), zbudowana \\d+ \\S+ \\d{4}$`),
+    );
     expect(await within(versions).findByText('0.1.0 (5f47694)')).toBeInTheDocument();
 
     const connection = screen.getByRole('region', { name: 'Połączenie' });
