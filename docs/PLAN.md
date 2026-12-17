@@ -160,13 +160,15 @@ Każde zadanie: pętla komponentu (testy najpierw, axe, reduced motion, check:gr
 - [x] 9.6 E2E: kliknięcie pinezki otwiera arkusz z właściwym wpisem; klawiatura dociera do punktów (a71bec1)
 
 ## 10. Pierwsze wdrożenie · gałąź `chore/deploy`
-- [ ] 10.1 Supabase: projekt, baza, bucket zdjęć, polityki; migracje Alembic na produkcji (sekrety tylko w panelach usług — wykonuje użytkownik)
-- [ ] 10.2 Render: Dockerfile/`render.yaml`, zmienne środowiskowe, health check
-  - [ ] 10.2a Ciasteczko refresh przy wdrożeniu (powód: review PR #5): GitHub Pages i Render to różne witryny, więc ciasteczko jest „third-party” i przeglądarki blokujące takie ciasteczka (Safari, tryby prywatne) zgubią sesję po przeładowaniu. Decyzja z użytkownikiem: wspólna domena dla frontendu i API (np. `app.` i `api.` jednej domeny — ciasteczko first-party) albo inny projekt sesji
-  - [ ] 10.2b `CORS_ORIGINS` backendu = dokładny origin frontendu na produkcji (opisane w `.env.example`); test dymny logowania po wdrożeniu
-- [ ] 10.3 GitHub Pages: workflow deploy z `main`, `base` Vite, fallback SPA, `VITE_API_URL`
+- [~] 10.1 Supabase: projekt, baza, bucket zdjęć, polityki; migracje Alembic na produkcji (sekrety tylko w panelach usług — wykonuje użytkownik; instrukcja w docs/DEPLOY.md)
+  - [x] 10.1a RLS bez polityk na wszystkich tabelach: REST API Supabase (klucz anon) nie widzi danych (powód: Supabase publikuje schemat public)
+  - [x] 10.1b Adres bazy wklejany z panelu (`postgresql://`) działa z psycopg 3
+- [x] 10.2 Render: `render.yaml` (natywny Python + uv, migracje przy starcie), zmienne środowiskowe, health check
+  - [x] 10.2a Decyzja użytkownika (2026-12-17): zostaje GitHub Pages; ciasteczko dostaje `Partitioned` (CHIPS); w Safari/trybie prywatnym możliwe ponowne logowanie po przeładowaniu. Ciasteczko refresh przy wdrożeniu (powód: review PR #5): GitHub Pages i Render to różne witryny, więc ciasteczko jest „third-party” i przeglądarki blokujące takie ciasteczka (Safari, tryby prywatne) zgubią sesję po przeładowaniu. Decyzja z użytkownikiem: wspólna domena dla frontendu i API (np. `app.` i `api.` jednej domeny — ciasteczko first-party) albo inny projekt sesji
+  - [x] 10.2b `CORS_ORIGINS` backendu = dokładny origin frontendu na produkcji (opisane w `.env.example`); test dymny logowania po wdrożeniu
+- [x] 10.3 GitHub Pages: workflow deploy z `main`, `base` Vite, fallback SPA, `VITE_API_URL`
 - [ ] 10.4 Cross-origin: CORS + cookie refresh `SameSite=None; Secure` działa między domenami (Safari iOS!) — jeśli nie, plan B (refresh token w pamięci + krótka sesja) z decyzją użytkownika
-- [ ] 10.5 CI: e2e w 3 silnikach na PR, deploy po merge; smoke test produkcji (health + logowanie)
+- [x] 10.5 CI: e2e w 3 silnikach na PR, deploy po merge; smoke test produkcji (health + CORS z ciasteczkami + strona; logowanie sprawdza użytkownik po wdrożeniu)
 - [ ] 10.6 Release v0.1 (MVP) — tag, notatki wydania; demo na telefonie
 
 ## 11. GPX i profil wysokości · gałąź `feature/11-gpx`

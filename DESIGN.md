@@ -27,7 +27,7 @@ Z wywiadu (2026-12-16). Źródło: **U** = odpowiedź użytkownika, **U✓** = z
 | GPX | Import i eksport pliku; trasa na mapie + profil wysokościowy; bez nagrywania na żywo | U✓ |
 | Relacja / eksport | Szkic AI (z widocznym postępem) → edycja → eksport jednego samodzielnego pliku HTML (zdjęcia base64, trasa jako statyczny SVG) | U |
 | Mapa | Leaflet + kafelki OpenStreetMap | U |
-| Hosting | Frontend: GitHub Pages; backend: Render (free tier usypia — „obudzić” przed demo) | U✓ |
+| Hosting | Frontend: GitHub Pages; backend: Render (free tier usypia — „obudzić” przed demo); baza i zdjęcia: Supabase (RLS bez polityk na tabelach). Różne witryny: ciasteczko refresh `SameSite=None; Secure; Partitioned`, w Safari/trybie prywatnym możliwe ponowne logowanie po przeładowaniu (decyzja 2026-12-17; wspólna domena do rozważenia). Kroki: docs/DEPLOY.md | U✓ |
 | Testy / CI | Vitest + Testing Library + axe, Playwright (chromium/firefox/webkit), pytest, GitHub Actions | U✓ |
 | Styl (konkretnie) | Subtelny papier (organic + editorial): sage jako tło, jasne „kartki” na treść, delikatne ziarno papieru tylko na dużych powierzchniach, cienkie linie jak w notesie, szeryfowe nagłówki | U✓ |
 | Nastrój / ruch | Ciepły, spokojny, naturalny / subtelny | U / U✓ |
