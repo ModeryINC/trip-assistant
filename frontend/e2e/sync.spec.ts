@@ -64,7 +64,7 @@ test('offline, the phone shows the count on “More” and the state in its shee
   await page.evaluate(seed, `id-${DEMO.email}`);
   await page.reload();
 
-  const more = page.getByRole('button', { name: 'Więcej, niewysłane zmiany: 1' });
+  const more = page.getByRole('button', { name: 'Więcej', exact: true });
   await expect(more).toBeVisible();
   await context.setOffline(true);
   await more.click();

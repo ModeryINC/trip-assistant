@@ -233,7 +233,7 @@ describe('photos', () => {
       uploaded: true,
       server_id: 'srv-photo-srv-e1',
     });
-    expect(outcome).toMatchObject({ sent: 3, pending: 0 });
+    expect(outcome).toMatchObject({ sent: 3, pending: 0, photoFailed: false });
   });
 
   it('wait while their entry is not on the server', async () => {
@@ -259,12 +259,12 @@ describe('photos', () => {
     const api = fakeApi();
     api.post.mockRejectedValueOnce(new ApiError(0, 'network'));
     const failed = await createSyncEngine({ db, api, now: () => 0 }).flush();
-    expect(failed).toMatchObject({ pending: 1, retryAt: 30_000 });
+    expect(failed).toMatchObject({ pending: 1, retryAt: 30_000, photoFailed: true });
 
     api.post.mockRejectedValueOnce(new ApiError(413, 'file_too_large'));
     const refused = await createSyncEngine({ db, api }).flush();
     expect(await db.get('photos', 'p1')).toMatchObject({ rejected: true, uploaded: false });
-    expect(refused.pending).toBe(0);
+    expect(refused).toMatchObject({ pending: 0, photoFailed: true }); // the person is told
   });
 
   it('removed here are deleted on the server too', async () => {

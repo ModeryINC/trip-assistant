@@ -72,9 +72,13 @@ function onCancel(event: Event) {
   slideOut();
 }
 
-/** Tap on the dimmed area. Keyboard users have Esc and the close button. */
+/**
+ * Tap on the dimmed area. Keyboard users have Esc and the close button. The path is fixed
+ * when the tap starts: a control that hid itself meanwhile (Vue re-renders between the
+ * listeners of a real tap) is no longer inside the sheet, but the tap was.
+ */
 function onClick(event: MouseEvent) {
-  if (!sheet.value?.contains(event.target as Node)) slideOut();
+  if (sheet.value && !event.composedPath().includes(sheet.value)) slideOut();
 }
 
 watch(open, (isOpen) => (isOpen ? void slideIn() : slideOut()), { flush: 'post' });

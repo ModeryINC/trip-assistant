@@ -32,11 +32,15 @@ interface SyncResult {
 
 type Db = IDBPDatabase<TripDb>;
 
-/** retryAt: when the earliest waiting change may be tried again (null: nothing waits). */
+/**
+ * retryAt: when the earliest waiting change may be tried again (null: nothing waits).
+ * photoFailed: a photo did not reach the server (it will be tried again, or it was refused).
+ */
 interface FlushOutcome {
   sent: number;
   pending: number;
   retryAt: number | null;
+  photoFailed: boolean;
 }
 
 const BATCH = 200; // backend: SyncRequest.operations max_length
@@ -150,6 +154,7 @@ export function createSyncEngine({
    */
   async function sendPhotos() {
     let sent = 0;
+    let refused = false;
     for (const photo of await db.getAll('photos')) {
       if (!photoWaits(photo)) continue;
       try {
@@ -175,12 +180,13 @@ export function createSyncEngine({
           await db.delete('photos', photo.id); // its entry was deleted on the server
         } else if (status === 413 || status === 415 || status === 422) {
           await settlePhoto(photo.id, { rejected: true });
+          refused = true;
         } else {
-          return { sent, failed: true }; // offline, asleep, storage down: later
+          return { sent, failed: true, refused }; // offline, asleep, storage down: later
         }
       }
     }
-    return { sent, failed: false };
+    return { sent, failed: false, refused };
   }
 
   /** Records an upload unless the photo was removed meanwhile (then the removal goes next). */
@@ -217,7 +223,12 @@ export function createSyncEngine({
     const times = waiting.map((item) => item.next_at);
     if (photos.failed) times.push(now() + PHOTO_RETRY_MS);
     const retryAt = times.length ? Math.min(...times) : null;
-    return { sent, pending: await pendingCount(db), retryAt };
+    return {
+      sent,
+      pending: await pendingCount(db),
+      retryAt,
+      photoFailed: photos.failed || photos.refused,
+    };
   }
 
   /**

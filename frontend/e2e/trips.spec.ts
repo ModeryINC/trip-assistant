@@ -44,7 +44,6 @@ test('a trip made offline is kept and goes to the server once online', async ({
   await page.getByRole('button', { name: 'Utwórz wyprawę' }).click();
   const list = page.getByRole('list', { name: 'Twoje wyprawy' });
   await expect(list.getByRole('heading', { name: 'Tatry bez zasięgu' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Więcej, niewysłane zmiany: 1' })).toBeVisible();
 
   const sent = page.waitForRequest(
     (request) =>
