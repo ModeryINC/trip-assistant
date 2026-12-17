@@ -133,6 +133,14 @@ function fakeBackend(signedIn: boolean, seed: Seed | null) {
 
   // Section 12: shared trips are found by their token across accounts; likes by trip.
   const likes = new Map<string, Set<string>>();
+  // AI stories by trip server id, and the demo account's quota (section 13)
+  const reports = new Map<string, Record<string, unknown>>();
+  let aiTokens = 12;
+  const quota = () => ({
+    tokens: aiTokens,
+    capacity: 12,
+    next_token_in: aiTokens < 12 ? 7200 : null,
+  });
   type Found = { owner: Account; trip: Record<string, unknown> };
   const everyTrip = (): Found[] =>
     [...accounts.values()].flatMap((owner) =>
@@ -269,6 +277,35 @@ function fakeBackend(signedIn: boolean, seed: Seed | null) {
         );
         const { id, display_name, bio } = user(owner);
         return reply(200, { id, display_name, bio, avatar_url: null, trips: mineOnly.map(card) });
+      }
+      case 'GET /ai/quota':
+        return reply(200, quota());
+      case `GET ${path.match(/^\/trips\/[^/]+\/report$/)?.[0]}`: {
+        const found = reports.get(path.split('/')[2]!);
+        return found ? reply(200, found) : reply(404, { detail: 'not_found' });
+      }
+      case `PUT ${path.match(/^\/trips\/[^/]+\/report$/)?.[0]}`: {
+        const saved = { model: 'fake', ...body, updated_at: new Date().toISOString() };
+        reports.set(path.split('/')[2]!, saved);
+        return reply(200, saved);
+      }
+      case `POST ${path.match(/^\/trips\/[^/]+\/report$/)?.[0]}`: {
+        if (!current) return reply(401, { detail: 'invalid_token' });
+        if (!aiTokens) return reply(429, { detail: 'ai_quota' });
+        aiTokens -= 1;
+        const trip = [...tripsOf(current).values()].find((t) => t.id === path.split('/')[2]);
+        const written = {
+          title: `${trip?.title as string}: mgła i słońce`,
+          sections: [
+            { heading: 'Początek', body: 'Wyszliśmy o świcie.\n\nNa grani wiało.' },
+            { heading: 'Szczyt', body: 'Tarnica w chmurach.' },
+          ],
+          status: 'draft',
+          model: 'fake',
+          updated_at: new Date().toISOString(),
+        };
+        reports.set(path.split('/')[2]!, written);
+        return reply(200, { report: written, quota: quota() });
       }
       case 'GET /me':
         return current ? reply(200, user(current)) : reply(401, { detail: 'invalid_token' });

@@ -38,6 +38,8 @@ interface SharedEntry {
 
 export interface SharedTrip extends TripCard {
   liked: boolean;
+  /** The AI story, once its author marked it ready (section 13). */
+  report?: { title: string; sections: { heading: string; body: string }[] } | null;
   entries: SharedEntry[];
 }
 

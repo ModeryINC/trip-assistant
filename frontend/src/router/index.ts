@@ -54,6 +54,20 @@ const routes: RouteRecordRaw[] = [
     meta: { entryAccent: true },
   },
   {
+    name: 'trip-finished',
+    path: '/trips/:id/finished',
+    component: () => import('@/views/TripFinishedView.vue'),
+    props: true,
+    meta: { titleKey: 'finished.title' },
+  },
+  {
+    name: 'trip-report',
+    path: '/trips/:id/report',
+    component: () => import('@/views/ReportView.vue'),
+    props: true,
+    meta: { titleKey: 'report.title' },
+  },
+  {
     name: 'entry',
     path: '/trips/:id/entries/:entryId',
     component: () => import('@/views/EntryView.vue'),

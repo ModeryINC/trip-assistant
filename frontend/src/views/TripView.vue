@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Download, Pencil, Plus } from '@lucide/vue';
+import { BookOpen, Download, Pencil, Plus } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
@@ -11,6 +11,7 @@ import PlacesMap from '@/components/map/PlacesMap.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import BaseSkeleton from '@/components/ui/BaseSkeleton.vue';
 import { useTripFormat } from '@/composables/useTripFormat';
+import { download } from '@/services/download';
 import { useEntries, type EntryView } from '@/stores/entries';
 import { useEntrySheet } from '@/stores/entrySheet';
 import type { Place } from '@/stores/places';
@@ -93,11 +94,7 @@ async function exportGpx() {
   const { writeGpx } = await import('@/services/gpx/write');
   const name = trip.value?.title ?? 'trip';
   const text = writeGpx({ name, tracks: tracks.tracks, waypoints: entries.entries });
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(new Blob([text], { type: 'application/gpx+xml' }));
-  link.download = `${name.replace(/[\\/:*?"<>|]+/g, '-').trim() || 'trip'}.gpx`;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 0);
+  download(text, 'application/gpx+xml', name, 'gpx');
 }
 
 const add = () => sheet.start({ tripId: id });
@@ -136,6 +133,14 @@ const thumbs = (entry: EntryView) => entry.photos.slice(0, 3);
           :token="trip.share_token"
           :title="trip.title"
         />
+        <BaseButton
+          v-if="trip.status === 'finished'"
+          :to="`/trips/${trip.client_id}/report`"
+          variant="ghost"
+          :icon="BookOpen"
+        >
+          {{ t('report.open') }}
+        </BaseButton>
         <GpxImport :trip-id="trip.client_id" />
         <BaseButton v-if="side" variant="ghost" :icon="Download" @click="exportGpx">
           {{ t('gpx.export') }}
