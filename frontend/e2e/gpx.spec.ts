@@ -37,6 +37,8 @@ test('a GPX file adds its track, the route on the map and its waypoints as entri
   await expect(page.getByRole('heading', { name: 'Schronisko' })).toBeVisible();
   const map = page.getByRole('region', { name: 'Mapa wyprawy' });
   await expect(map.locator('path.map-route')).toHaveCount(1);
+  // a toast still fading in or out is half-transparent: axe would measure its faded text
+  await expect(page.locator('.toast-enter-active, .toast-leave-active')).toHaveCount(0);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
 

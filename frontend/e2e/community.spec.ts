@@ -6,6 +6,9 @@ import { expect, test } from './fixtures';
 /** Section 12: sharing a trip, the public view, Discover, likes and profiles. */
 
 test.use({
+  // WebKit sends the requests of a page its service worker controls past context.route, to
+  // the real (absent) backend; these tests reload pages, so the worker would be in charge
+  serviceWorkers: 'block',
   permissions: ['geolocation'],
   geolocation: { latitude: 49.07521, longitude: 22.72617, accuracy: 8 },
 });
