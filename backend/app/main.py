@@ -9,6 +9,7 @@ from app.db import make_engine
 from app.logs import configure_logging
 from app.ratelimit import LoginRateLimiter
 from app.routers import auth, health, photos, sync, trips
+from app.services.conditions import ConditionsSource, OpenMeteo
 from app.storage import PhotoStorage, storage_from_settings
 
 
@@ -17,6 +18,7 @@ def create_app(
     *,
     engine: Engine | None = None,
     storage: PhotoStorage | None = None,
+    conditions: ConditionsSource | None = None,
 ) -> FastAPI:
     settings = settings or get_settings()
     if settings.environment != "test":
@@ -29,6 +31,9 @@ def create_app(
     app.state.sessionmaker = sessionmaker(engine, expire_on_commit=False)
     app.state.login_limiter = LoginRateLimiter()
     app.state.storage = storage or storage_from_settings(settings)
+    # Weather and terrain for entries; never called from tests unless a source is given.
+    online = settings.open_meteo_enabled and settings.environment != "test"
+    app.state.conditions = conditions or (OpenMeteo() if online else None)
 
     middleware.install(app)
     app.add_middleware(

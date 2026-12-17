@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, BackgroundTasks, Request
 from sqlalchemy.orm import Session
 
 from app.deps import CurrentUser, DbSession
@@ -13,13 +13,16 @@ from app.schemas.sync import (
     UpsertEntry,
     UpsertTrip,
 )
+from app.services.conditions import enrich
 from app.services.photos import entry_photo_paths, remove_files
 from app.services.trips import apply_visibility, as_utc, entry_by_client_id, trip_by_client_id
 
 router = APIRouter(tags=["sync"])
 
 
-def _apply(db: Session, user: User, op: Operation, orphans: list[str]) -> SyncResult:
+def _apply(
+    db: Session, user: User, op: Operation, orphans: list[str], placed: list[Entry]
+) -> SyncResult:
     """Last write wins on the client's updated_at; replaying an operation changes nothing."""
     match op:
         case UpsertTrip():
@@ -65,17 +68,34 @@ def _apply(db: Session, user: User, op: Operation, orphans: list[str]) -> SyncRe
             if entry is None:
                 entry = Entry(trip_id=trip.id, client_id=op.client_id, title=op.data.title)
                 db.add(entry)
+            where = (entry.lat, entry.lng)
             for name, value in op.data.model_dump(exclude_none=True).items():
                 setattr(entry, name, value)
+            if (entry.lat, entry.lng) != where:
+                entry.weather = None  # weather of the old place: look it up again
             entry.updated_at = op.updated_at
             db.flush()
+            if entry.weather is None and entry.lat is not None:
+                placed.append(entry)
             return SyncResult(client_id=op.client_id, status="applied", id=entry.id)
 
 
 @router.post("/sync")
-def sync(data: SyncRequest, user: CurrentUser, db: DbSession, request: Request) -> SyncResponse:
+def sync(
+    data: SyncRequest,
+    user: CurrentUser,
+    db: DbSession,
+    request: Request,
+    background: BackgroundTasks,
+) -> SyncResponse:
     orphans: list[str] = []
-    results = [_apply(db, user, op, orphans) for op in data.operations]
+    placed: list[Entry] = []
+    results = [_apply(db, user, op, orphans, placed) for op in data.operations]
     db.commit()
     remove_files(request.app.state.storage, orphans)
+    source = request.app.state.conditions
+    if source is not None and placed:
+        # after the response: a slow weather service never holds a sync
+        ids = [entry.id for entry in placed]
+        background.add_task(enrich, request.app.state.sessionmaker, source, ids)
     return SyncResponse(results=results)

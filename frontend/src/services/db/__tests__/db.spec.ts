@@ -3,7 +3,15 @@ import 'fake-indexeddb/auto'; // IDBRequest, IDBKeyRange… as globals, as idb e
 import { IDBFactory } from 'fake-indexeddb';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { DB_VERSION, MIGRATIONS, openTripDb, type LocalEntry, type LocalTrip } from '../index';
+import {
+  DB_VERSION,
+  imageBlob,
+  MIGRATIONS,
+  openTripDb,
+  storeImage,
+  type LocalEntry,
+  type LocalTrip,
+} from '../index';
 
 beforeEach(() => {
   globalThis.indexedDB = new IDBFactory(); // a clean browser profile per test
@@ -59,19 +67,23 @@ describe('trip database', () => {
     db.close();
   });
 
-  it('keeps photos as Blobs', async () => {
+  it('keeps photos as bytes, which every browser stores, and gives them back as Blobs', async () => {
     const db = await openTripDb('u1');
     const blob = new Blob([new Uint8Array([1, 2, 3])], { type: 'image/jpeg' });
     await db.put('photos', {
       id: 'p1',
       entry_client_id: 'e1',
-      blob,
+      image: await storeImage(blob),
+      width: 1600,
+      height: 1200,
       created_at: '2026-07-02T10:00:00Z',
       uploaded: false,
     });
     const stored = await db.get('photos', 'p1');
-    expect(stored?.blob.type).toBe('image/jpeg');
-    expect(stored?.blob.size).toBe(3);
+    expect(stored?.image.bytes).toBeInstanceOf(ArrayBuffer);
+    const back = imageBlob(stored!.image);
+    expect(back.type).toBe('image/jpeg');
+    expect([...new Uint8Array(await back.arrayBuffer())]).toEqual([1, 2, 3]);
     expect(await db.getAllKeysFromIndex('photos', 'by-entry', 'e1')).toEqual(['p1']);
     db.close();
   });

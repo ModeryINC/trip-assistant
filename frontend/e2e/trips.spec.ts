@@ -75,10 +75,37 @@ test('finishing and deleting a trip from its menu', async ({ page }) => {
   await page.getByRole('menuitem', { name: 'Usuń' }).click();
   const dialog = page.getByRole('dialog', { name: 'Usunąć wyprawę „Mazury kajakiem”?' });
   await expect(dialog.getByRole('button', { name: 'Anuluj' })).toBeFocused();
+  // axe on the settled dialog: mid-entrance its colours are still see-through
+  await dialog.evaluate((el) =>
+    Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)),
+  );
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await dialog.getByRole('button', { name: 'Usuń wyprawę' }).click();
   await expect(dialog).toBeHidden();
   await expect(
     page.getByRole('heading', { level: 2, name: 'Pierwsza wyprawa czeka' }),
   ).toBeVisible();
+});
+
+test('the four summary tiles: four in a row, two by two, or one column', async ({ page }) => {
+  await page.goto('/trips/new');
+  await page.getByLabel('Nazwa').fill('Bieszczady');
+  await page.getByRole('button', { name: 'Utwórz wyprawę' }).click();
+  const tiles = page.getByRole('region', { name: 'Podsumowanie' }).locator('.trips__stat');
+  const rows = async () =>
+    new Set(
+      await tiles.evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().top))),
+    ).size;
+  for (const [width, expected] of [
+    [1440, 1],
+    [1024, 1],
+    [768, 1],
+    [600, 2],
+    [390, 2],
+    [320, 2],
+    [240, 4],
+  ] as const) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect.poll(rows, { message: `${width}px` }).toBe(expected);
+  }
 });

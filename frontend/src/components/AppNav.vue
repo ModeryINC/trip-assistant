@@ -5,9 +5,11 @@ import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
 
 import { DESTINATIONS } from '@/navigation';
+import { useEntrySheet } from '@/stores/entrySheet';
 import { useSession } from '@/stores/session';
 import { useSync } from '@/stores/sync';
 import { useToasts } from '@/stores/toasts';
+import { useTrips } from '@/stores/trips';
 import BottomSheet from './BottomSheet.vue';
 import SyncStatus from './SyncStatus.vue';
 import BaseIcon from './ui/BaseIcon.vue';
@@ -25,6 +27,8 @@ const route = useRoute();
 const toasts = useToasts();
 const session = useSession();
 const sync = useSync();
+const trips = useTrips();
+const entrySheet = useEntrySheet();
 // The auth guard takes the user to the login page once the session is gone.
 const logout = () => session.logout().catch(() => toasts.show(t('auth.logoutFailed')));
 
@@ -42,8 +46,8 @@ watch(
   () => (moreOpen.value = false),
 );
 
-// The entry sheet arrives with the field journal (section 7). [PLACEHOLDER]
-const newEntry = () => toasts.show(t('soon.newEntry'));
+// A new entry goes to the trip in progress; without one, the sheet asks which trip.
+const newEntry = () => entrySheet.start({ tripId: trips.active?.client_id ?? null });
 
 // Copper only where adding an entry is the view's main action (DESIGN.md §4).
 const entryAccent = computed(() => route.meta.entryAccent === true);
@@ -190,6 +194,37 @@ const entryAccent = computed(() => route.meta.entryAccent === true);
     block-size: 100%;
     font-size: var(--text-xs);
     line-height: var(--text-xs--line-height);
+  }
+
+  /* Hover (mouse) and press (touch, the only feedback a phone gets): the icon and label rise
+     and grow a little, settling on a spring. The item itself stays put, so the target does not
+     move from under the pointer (no flicker at its edge). Without motion: a light tint. */
+  @media (prefers-reduced-motion: no-preference) {
+    .app-nav__item {
+      > * {
+        transition:
+          translate var(--duration-spring-subtle) var(--ease-spring-subtle),
+          scale var(--duration-spring-subtle) var(--ease-spring-subtle);
+      }
+
+      &:active > * {
+        translate: 0 calc(-1 * var(--space-1));
+        scale: var(--nav-lift-scale);
+      }
+
+      @media (hover: hover) {
+        &:hover > * {
+          translate: 0 calc(-1 * var(--space-1));
+          scale: var(--nav-lift-scale);
+        }
+      }
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .app-nav__item:is(:hover, :active):not([aria-current='page'], .app-nav__entry) .app-nav__icon {
+      background: color-mix(in oklch, var(--color-nav-text) 16%, transparent);
+    }
   }
 
   /* Current page: a pill behind the icon (a shape, not only a colour). */

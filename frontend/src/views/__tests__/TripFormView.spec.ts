@@ -39,6 +39,7 @@ async function setup(id?: string, existing: LocalTrip[] = []) {
       { path: '/trips', component: { template: '<p>dashboard</p>' } },
       { path: '/trips/new', component: TripFormView },
       { path: '/trips/:id/edit', component: TripFormView, props: true },
+      { path: '/trips/:id', component: { template: '<p>trip</p>' } },
     ],
   });
   await router.push(id ? `/trips/${id}/edit` : '/trips/new');
@@ -115,8 +116,9 @@ describe('TripFormView – new trip', () => {
 });
 
 describe('TripFormView – editing', () => {
-  it('starts from the stored trip and saves the changes', async () => {
-    const { update, user } = await setup('t1', [bieszczady]);
+  it('starts from the stored trip, saves the changes and opens the trip', async () => {
+    const { update, user, router } = await setup('t1', [bieszczady]);
+    expect(screen.getByRole('link', { name: 'Anuluj' })).toHaveAttribute('href', '/trips/t1');
     expect(screen.getByRole('heading', { level: 1, name: 'Edytuj wyprawę' })).toBeInTheDocument();
     const name = screen.getByLabelText('Nazwa');
     expect(name).toHaveValue('Bieszczady');
@@ -132,6 +134,7 @@ describe('TripFormView – editing', () => {
       end_date: '2026-07-05',
       visibility: 'private',
     });
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/trips/t1'));
   });
 
   it('says so when the trip does not exist (deleted on another device)', async () => {

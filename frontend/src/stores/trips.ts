@@ -1,7 +1,13 @@
 import { defineStore } from 'pinia';
-import { computed, ref, watch } from 'vue';
+import { computed, ref, shallowRef, watch } from 'vue';
 
-import { deleteTripLocally, type LocalTrip } from '@/services/db';
+import {
+  deleteTripLocally,
+  imageBlob,
+  type LocalEntry,
+  type LocalPhoto,
+  type LocalTrip,
+} from '@/services/db';
 import { pullTrips } from '@/services/sync/pull';
 import { useSync } from './sync';
 
@@ -33,6 +39,30 @@ export function tripDays(
 
 const byRecent = (a: LocalTrip, b: LocalTrip) => b.updated_at.localeCompare(a.updated_at);
 
+export interface Cover {
+  url: string;
+  width: number;
+  height: number;
+}
+
+/**
+ * Each trip's cover (the user's choice: automatic): the first photo of its earliest entry
+ * that has one. Trips without photos get none (the view shows the placeholder sketch).
+ */
+function pickCovers(entries: LocalEntry[], photos: LocalPhoto[]) {
+  const byEntry = new Map<string, LocalPhoto>();
+  for (const photo of photos) {
+    const first = byEntry.get(photo.entry_client_id);
+    if (!first || photo.created_at < first.created_at) byEntry.set(photo.entry_client_id, photo);
+  }
+  const chosen = new Map<string, LocalPhoto>();
+  for (const entry of [...entries].sort((a, b) => a.taken_at.localeCompare(b.taken_at))) {
+    const photo = byEntry.get(entry.client_id);
+    if (photo && !chosen.has(entry.trip_client_id)) chosen.set(entry.trip_client_id, photo);
+  }
+  return chosen;
+}
+
 /**
  * The account's trips, offline-first (DESIGN.md §5): every change is written to IndexedDB
  * and queued at once; the server's copy is pulled whenever it is reachable.
@@ -41,6 +71,7 @@ export const useTrips = defineStore('trips', () => {
   const sync = useSync();
   const trips = ref<LocalTrip[]>([]);
   const counts = ref({ entries: 0, photos: 0 });
+  const covers = shallowRef<Record<string, Cover>>({});
   const loaded = ref(false);
   let api: { get: (path: string) => Promise<unknown> } | null = null;
 
@@ -56,17 +87,28 @@ export const useTrips = defineStore('trips', () => {
       loaded.value = false;
       return;
     }
-    let all: LocalTrip[], entries: number, photos: number;
+    let all: LocalTrip[], entries: LocalEntry[], photos: LocalPhoto[];
     try {
-      all = await db.getAll('trips');
-      [entries, photos] = await Promise.all([db.count('entries'), db.count('photos')]);
+      [all, entries, photos] = await Promise.all([
+        db.getAll('trips'),
+        db.getAll('entries'),
+        db.getAll('photos'),
+      ]);
     } catch (error) {
       if (db !== sync.db) return; // signed out meanwhile: that database is closed
       throw error;
     }
     if (db !== sync.db) return; // the account changed meanwhile
+    photos = photos.filter((photo) => !photo.deleted);
     trips.value = all.sort(byRecent);
-    counts.value = { entries, photos };
+    counts.value = { entries: entries.length, photos: photos.length };
+    for (const cover of Object.values(covers.value)) URL.revokeObjectURL(cover.url);
+    covers.value = Object.fromEntries(
+      [...pickCovers(entries, photos)].map(([trip, { image, width, height }]) => [
+        trip,
+        { url: URL.createObjectURL(imageBlob(image)), width, height },
+      ]),
+    );
     loaded.value = true;
   }
 
@@ -114,6 +156,7 @@ export const useTrips = defineStore('trips', () => {
   return {
     trips,
     loaded,
+    covers,
     /** The trip in progress: the active one changed most recently. */
     active: computed(() => trips.value.find((trip) => trip.status === 'active') ?? null),
     stats: computed(() => {

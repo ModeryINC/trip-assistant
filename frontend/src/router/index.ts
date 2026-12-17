@@ -43,6 +43,19 @@ const routes: RouteRecordRaw[] = [
     props: true,
     meta: { titleKey: 'trips.editTitle' },
   },
+  {
+    name: 'trip',
+    path: '/trips/:id',
+    component: () => import('@/views/TripView.vue'),
+    props: true,
+    meta: { entryAccent: true },
+  },
+  {
+    name: 'entry',
+    path: '/trips/:id/entries/:entryId',
+    component: () => import('@/views/EntryView.vue'),
+    props: true,
+  },
   ...(['login', 'register'] as const).map((mode) => ({
     name: mode,
     path: `/${mode}`,

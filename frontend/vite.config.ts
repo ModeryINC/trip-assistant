@@ -45,7 +45,7 @@ const pwa = () =>
       scope: '.',
       display: 'standalone',
       theme_color: '#1a3d1a', // forest-900, as <meta name="theme-color">
-      background_color: '#c2c5a0', // sage, the page background
+      background_color: '#ebe3cf', // paper-2, the page background in the light theme
       // [PLACEHOLDER] icons until the logo exists (public/icons/icon.svg)
       icons: [
         { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },

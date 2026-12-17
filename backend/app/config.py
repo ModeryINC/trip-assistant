@@ -28,6 +28,7 @@ class Settings(BaseSettings):
     supabase_url: str | None = None
     supabase_service_key: SecretStr | None = None
     supabase_bucket: str = "photos"
+    open_meteo_enabled: bool = True
     gemini_api_key: SecretStr | None = None
     gemini_model: str | None = None
 

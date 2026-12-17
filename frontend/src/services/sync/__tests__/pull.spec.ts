@@ -4,7 +4,7 @@ import { IDBFactory } from 'fake-indexeddb';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { openTripDb, type LocalTrip } from '@/services/db';
-import { pullTrips } from '../pull';
+import { pullEntries, pullTrips } from '../pull';
 import { enqueue } from '../queue';
 
 beforeEach(() => {
@@ -123,5 +123,75 @@ describe('pulling trips', () => {
     await pullTrips(db, api);
     expect(await db.count('trips')).toBe(230);
     expect(api.get).toHaveBeenCalledTimes(3);
+  });
+});
+
+const entry = (client_id: string, over: Record<string, unknown> = {}) => ({
+  id: `srv-${client_id}`,
+  trip_id: 'srv-t',
+  client_id,
+  title: 'Tarnica',
+  body: null,
+  lat: 49.1,
+  lng: 22.6,
+  accuracy: 8,
+  altitude: null,
+  weather: null,
+  tags: [],
+  taken_at: '2026-07-01T10:00:00Z',
+  created_at: '2026-07-01T10:00:00Z',
+  updated_at: '2026-07-01T10:00:00Z',
+  ...over,
+});
+
+function entriesServer(items: ReturnType<typeof entry>[]) {
+  return {
+    get: vi.fn<(path: string) => Promise<unknown>>(async () => ({ items, total: items.length })),
+  };
+}
+
+describe('pulling entries', () => {
+  const trip = { client_id: 't', id: 'srv-t' };
+
+  it('brings a trip’s entries, under the trip’s local id', async () => {
+    const db = await openTripDb('u');
+    const api = entriesServer([entry('e1')]);
+    await pullEntries(db, api, trip);
+    expect(api.get).toHaveBeenCalledWith('/trips/srv-t/entries?limit=100&offset=0');
+    expect(await db.get('entries', 'e1')).toMatchObject({ trip_client_id: 't', id: 'srv-e1' });
+  });
+
+  it('takes the weather the server added without overwriting the entry', async () => {
+    const db = await openTripDb('u');
+    const { id: _id, trip_id: _t, created_at: _c, ...mine } = entry('e1', { title: 'Moja' });
+    await db.put('entries', { ...mine, trip_client_id: 't' });
+    const weather = { temperature_c: 14, elevation_m: 1300, source: 'open-meteo' };
+    await pullEntries(db, entriesServer([entry('e1', { weather, altitude: 1300 })]), trip);
+    expect(await db.get('entries', 'e1')).toMatchObject({ title: 'Moja', weather, altitude: 1300 });
+  });
+
+  it('removes an entry deleted elsewhere, with its photos', async () => {
+    const db = await openTripDb('u');
+    const { id: _id, trip_id: _t, created_at: _c, ...gone } = entry('gone');
+    await db.put('entries', { ...gone, id: 'srv-gone', trip_client_id: 't' });
+    await db.put('photos', {
+      id: 'p',
+      entry_client_id: 'gone',
+      image: { bytes: new TextEncoder().encode('x').buffer as ArrayBuffer, type: 'image/webp' },
+      width: 1600,
+      height: 1200,
+      created_at: '',
+      uploaded: true,
+    });
+    await pullEntries(db, entriesServer([]), trip);
+    expect(await db.count('entries')).toBe(0);
+    expect(await db.count('photos')).toBe(0);
+  });
+
+  it('asks nothing for a trip the server does not have yet', async () => {
+    const db = await openTripDb('u');
+    const api = entriesServer([]);
+    await pullEntries(db, api, { client_id: 't' });
+    expect(api.get).not.toHaveBeenCalled();
   });
 });

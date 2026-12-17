@@ -57,6 +57,7 @@
   --duration-spin: 800ms;
   --duration-shimmer: 1600ms;
   --press-scale: 0.97;
+  --nav-lift-scale: 1.08; /* bottom bar item on hover or press */
 
   /* type */
   --tracking-display: -0.01em;
@@ -81,9 +82,9 @@
   --spacing: 4px;
 
   /* colors (light, dark) */
-  --color-bg: light-dark(var(--sage), #0f2410);
+  --color-bg: light-dark(var(--paper-2), #0f2410);
   --color-surface: light-dark(var(--paper), #17331a);
-  --color-surface-2: light-dark(var(--paper-2), #1f4022);
+  --color-surface-2: light-dark(var(--sage), #1f4022);
   --color-text: light-dark(var(--bark), #e9e2cf);
   --color-muted: light-dark(var(--bark-muted), #c7bea6);
   --color-border: light-dark(#8a7a5c, #6b8a66);

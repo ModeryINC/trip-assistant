@@ -184,6 +184,56 @@
   }
 }
 
+/*
+ * <details> opens and closes smoothly (modern-web-guidance animate-to-intrinsic-sizes): the
+ * content box grows from 0 to auto where interpolate-size exists (Chromium) and the content
+ * slides and fades in wherever ::details-content does; elsewhere it opens at once.
+ */
+:root {
+  interpolate-size: allow-keywords;
+}
+
+details::details-content {
+  block-size: 0;
+  overflow: clip;
+  overflow-clip-margin: calc(var(--focus-ring-width) + var(--focus-ring-offset)); /* whole rings */
+  opacity: 0;
+  translate: 0 calc(-1 * var(--space-2));
+}
+
+details[open]::details-content {
+  block-size: auto;
+  opacity: 1;
+  translate: 0;
+}
+
+/* Moves only where motion is welcome: the global reduced-motion rule does not reach this
+   pseudo-element. */
+@media (prefers-reduced-motion: no-preference) {
+  details::details-content {
+    transition:
+      block-size var(--duration-exit) var(--ease-exit),
+      opacity var(--duration-exit) var(--ease-exit),
+      translate var(--duration-exit) var(--ease-exit),
+      content-visibility var(--duration-exit) allow-discrete;
+  }
+
+  details[open]::details-content {
+    transition:
+      block-size var(--duration-spring-subtle) var(--ease-spring-subtle),
+      opacity var(--duration-fade) var(--ease-constant),
+      translate var(--duration-spring-subtle) var(--ease-spring-subtle),
+      content-visibility var(--duration-spring-subtle) allow-discrete;
+  }
+}
+
+/* No height animation here: nothing to clip once open (Safari has no overflow-clip-margin). */
+@supports not (interpolate-size: allow-keywords) {
+  details[open]::details-content {
+    overflow: visible;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*),
   ::view-transition-old(*),

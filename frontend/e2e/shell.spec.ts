@@ -46,15 +46,13 @@ test.describe('app shell on a phone', () => {
     expect((await last.boundingBox())!.y + 24).toBeLessThanOrEqual(bar.y);
   });
 
-  test('“+ Entry” says what is coming', async ({ page }) => {
+  test('“+ Entry” without any trip says a trip comes first', async ({ page }) => {
     await page.goto('/trips');
     await nav(page).getByRole('button', { name: 'Nowy wpis' }).click();
-    // the visible toast (a hidden live region repeats the text for screen readers)
-    await expect(
-      page
-        .getByRole('region', { name: 'Powiadomienia' })
-        .getByText('Dodawanie wpisów pojawi się wkrótce.'),
-    ).toBeVisible();
+    const sheet = page.getByRole('dialog', { name: 'Nowy wpis' });
+    await expect(sheet.getByText('Wpis należy do wyprawy. Najpierw załóż wyprawę.')).toBeVisible();
+    await sheet.getByRole('link', { name: 'Nowa wyprawa' }).click();
+    await expect(page).toHaveURL(/\/trips\/new$/);
   });
 });
 
@@ -125,5 +123,38 @@ test.describe('navigating', () => {
     await nav(page).getByRole('link', { name: 'Mapa' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Mapa' })).toBeFocused();
     expect(await page.evaluate(() => (window as unknown as { vt: number }).vt)).toBe(0);
+  });
+});
+
+test.describe('bottom bar feedback', () => {
+  test('its icon rises and grows a little under the pointer; the target stays put', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/trips');
+    const map = page
+      .getByRole('navigation', { name: 'Główna nawigacja' })
+      .getByRole('link', { name: 'Mapa' });
+    const before = await map.boundingBox();
+    await map.hover();
+    const icon = map.locator('.app-nav__icon');
+    await expect
+      .poll(() =>
+        icon.evaluate((el) => [getComputedStyle(el).translate, getComputedStyle(el).scale]),
+      )
+      .toEqual(['0px -4px', '1.08']);
+    expect(await map.boundingBox()).toEqual(before);
+  });
+
+  test('without motion it only tints', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/trips');
+    const map = page
+      .getByRole('navigation', { name: 'Główna nawigacja' })
+      .getByRole('link', { name: 'Mapa' });
+    await map.hover();
+    const icon = map.locator('.app-nav__icon');
+    expect(await icon.evaluate((el) => getComputedStyle(el).translate)).toBe('none');
   });
 });
