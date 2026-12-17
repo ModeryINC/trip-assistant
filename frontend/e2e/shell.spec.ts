@@ -46,15 +46,13 @@ test.describe('app shell on a phone', () => {
     expect((await last.boundingBox())!.y + 24).toBeLessThanOrEqual(bar.y);
   });
 
-  test('“+ Entry” says what is coming', async ({ page }) => {
+  test('“+ Entry” without any trip says a trip comes first', async ({ page }) => {
     await page.goto('/trips');
     await nav(page).getByRole('button', { name: 'Nowy wpis' }).click();
-    // the visible toast (a hidden live region repeats the text for screen readers)
-    await expect(
-      page
-        .getByRole('region', { name: 'Powiadomienia' })
-        .getByText('Dodawanie wpisów pojawi się wkrótce.'),
-    ).toBeVisible();
+    const sheet = page.getByRole('dialog', { name: 'Nowy wpis' });
+    await expect(sheet.getByText('Wpis należy do wyprawy. Najpierw załóż wyprawę.')).toBeVisible();
+    await sheet.getByRole('link', { name: 'Nowa wyprawa' }).click();
+    await expect(page).toHaveURL(/\/trips\/new$/);
   });
 });
 

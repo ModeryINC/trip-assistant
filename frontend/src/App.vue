@@ -1,14 +1,24 @@
 <script setup lang="ts">
 import AppNav from '@/components/AppNav.vue';
 import ToastRegion from '@/components/ui/ToastRegion.vue';
+import { useEntrySheet } from '@/stores/entrySheet';
 import { useSession } from '@/stores/session';
-import { computed } from 'vue';
+import { computed, defineAsyncComponent, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 
 const session = useSession();
 const route = useRoute();
 // Guests on public pages (login, privacy) get no navigation: every destination needs a session.
 const withNav = computed(() => Boolean(session.user) || !route.meta.public);
+
+// The entry sheet (form, photo compression) loads the first time it is opened.
+const EntrySheet = defineAsyncComponent(() => import('@/components/EntrySheet.vue'));
+const entrySheet = useEntrySheet();
+const sheetUsed = ref(false);
+watch(
+  () => entrySheet.open,
+  (open) => open && (sheetUsed.value = true),
+);
 </script>
 
 <template>
@@ -19,6 +29,7 @@ const withNav = computed(() => Boolean(session.user) || !route.meta.public);
       <RouterView />
     </main>
   </div>
+  <EntrySheet v-if="sheetUsed && session.user" />
   <ToastRegion />
 </template>
 
