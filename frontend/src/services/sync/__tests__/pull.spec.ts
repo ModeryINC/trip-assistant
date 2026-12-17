@@ -1,0 +1,127 @@
+// @vitest-environment node -- see services/db tests
+import 'fake-indexeddb/auto';
+import { IDBFactory } from 'fake-indexeddb';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { openTripDb, type LocalTrip } from '@/services/db';
+import { pullTrips } from '../pull';
+import { enqueue } from '../queue';
+
+beforeEach(() => {
+  globalThis.indexedDB = new IDBFactory();
+});
+
+const local = (client_id: string, over: Partial<LocalTrip> = {}): LocalTrip => ({
+  client_id,
+  title: 'Lokalna',
+  description: null,
+  start_date: null,
+  end_date: null,
+  status: 'active',
+  visibility: 'private',
+  updated_at: '2026-07-01T10:00:00Z',
+  ...over,
+});
+
+const remote = (client_id: string, over: Record<string, unknown> = {}) => ({
+  id: `srv-${client_id}`,
+  client_id,
+  title: 'Z serwera',
+  description: null,
+  start_date: '2026-07-01',
+  end_date: null,
+  status: 'active',
+  visibility: 'private',
+  share_token: null,
+  created_at: '2026-07-01T09:00:00Z',
+  updated_at: '2026-07-01T10:00:00Z',
+  ...over,
+});
+
+function server(trips: ReturnType<typeof remote>[]) {
+  return {
+    get: vi.fn<(path: string) => Promise<unknown>>(async (path) => {
+      const url = new URL(path, 'http://x');
+      const limit = Number(url.searchParams.get('limit'));
+      const offset = Number(url.searchParams.get('offset'));
+      return { items: trips.slice(offset, offset + limit), total: trips.length };
+    }),
+  };
+}
+
+describe('pulling trips', () => {
+  it('brings the account’s trips to a new device', async () => {
+    const db = await openTripDb('u');
+    await pullTrips(db, server([remote('a'), remote('b')]));
+    const trips = await db.getAll('trips');
+    expect(trips.map((t) => t.client_id).sort()).toEqual(['a', 'b']);
+    expect(trips[0]).toMatchObject({ id: 'srv-a', title: 'Z serwera', start_date: '2026-07-01' });
+  });
+
+  it('takes a newer server version and keeps a newer local one', async () => {
+    const db = await openTripDb('u');
+    await db.put('trips', local('old', { id: 'srv-old', updated_at: '2026-07-01T10:00:00Z' }));
+    await db.put('trips', local('new', { id: 'srv-new', updated_at: '2026-07-05T10:00:00Z' }));
+    await pullTrips(
+      db,
+      server([
+        remote('old', { title: 'Nowszy tytuł', updated_at: '2026-07-02T10:00:00+00:00' }),
+        remote('new', { title: 'Starszy tytuł', updated_at: '2026-07-03T10:00:00' }), // naive = UTC
+      ]),
+    );
+    expect((await db.get('trips', 'old'))?.title).toBe('Nowszy tytuł');
+    expect((await db.get('trips', 'new'))?.title).toBe('Lokalna');
+  });
+
+  it('never overwrites a change that still waits to be sent', async () => {
+    const db = await openTripDb('u');
+    await db.put('trips', local('a', { title: 'Moja zmiana' }));
+    await enqueue(db, {
+      op: 'upsert_trip',
+      client_id: 'a',
+      updated_at: '2026-07-01T10:00:00Z',
+      data: {
+        title: 'Moja zmiana',
+        description: null,
+        start_date: null,
+        end_date: null,
+        status: 'active',
+        visibility: 'private',
+      },
+    });
+    await pullTrips(db, server([remote('a', { updated_at: '2026-08-01T10:00:00Z' })]));
+    expect((await db.get('trips', 'a'))?.title).toBe('Moja zmiana');
+  });
+
+  it('removes a trip deleted on another device, keeps one not sent yet', async () => {
+    const db = await openTripDb('u');
+    await db.put('trips', local('gone', { id: 'srv-gone' }));
+    await db.put('entries', {
+      client_id: 'e1',
+      trip_client_id: 'gone',
+      title: 'Wpis',
+      body: null,
+      lat: null,
+      lng: null,
+      accuracy: null,
+      altitude: null,
+      tags: [],
+      taken_at: '2026-07-01T10:00:00Z',
+      updated_at: '2026-07-01T10:00:00Z',
+    });
+    await db.put('trips', local('fresh')); // made here, no server id yet
+    await pullTrips(db, server([]));
+    expect(await db.get('trips', 'gone')).toBeUndefined();
+    expect(await db.count('entries')).toBe(0);
+    expect(await db.get('trips', 'fresh')).toBeDefined();
+  });
+
+  it('reads every page', async () => {
+    const db = await openTripDb('u');
+    const many = Array.from({ length: 230 }, (_, i) => remote(`t${i}`));
+    const api = server(many);
+    await pullTrips(db, api);
+    expect(await db.count('trips')).toBe(230);
+    expect(api.get).toHaveBeenCalledTimes(3);
+  });
+});

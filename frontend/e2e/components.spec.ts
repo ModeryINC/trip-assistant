@@ -439,14 +439,11 @@ test.describe('action menu', () => {
     const { trigger, menu } = await setup(page);
     await trigger.click();
     await expect(menu).toBeVisible();
-    await menu.evaluate((el) =>
-      Promise.all(
-        el
-          .closest('[popover]')!
-          .getAnimations({ subtree: true })
-          .map((a) => a.finished),
-      ),
-    );
+    // Fully faded in. Waiting on getAnimations() was not enough: WebKit sometimes starts the
+    // @starting-style transition a frame later, so axe measured the half-transparent red.
+    await expect
+      .poll(() => menu.evaluate((el) => getComputedStyle(el.closest('[popover]')!).opacity))
+      .toBe('1');
     const results = await new AxeBuilder({ page }).include('.menu').analyze();
     expect(results.violations).toEqual([]);
   });

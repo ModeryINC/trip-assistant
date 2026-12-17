@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="400" height="300">
+  <!-- [PLACEHOLDER] cover until the trip has photos: contour lines, a dashed route and a pin -->
+  <style>
+    .paper { fill: #ece5d3 }
+    .contour { fill: none; stroke: #2e6b3d; stroke-opacity: .35; stroke-width: 2 }
+    .route { fill: none; stroke: #4a1a0a; stroke-width: 3; stroke-dasharray: 2 10; stroke-linecap: round }
+    .pin { fill: #b37646 }
+    @media (prefers-color-scheme: dark) {
+      .paper { fill: #1f3a22 }
+      .contour { stroke: #c2c5a0; stroke-opacity: .3 }
+      .route { stroke: #ece5d3 }
+      .pin { fill: #d49a6a }
+    }
+  </style>
+  <rect class="paper" width="400" height="300" />
+  <path class="contour" d="M-10 240 C 60 200 120 250 190 210 S 320 150 410 190" />
+  <path class="contour" d="M-10 200 C 70 160 130 205 200 170 S 320 110 410 150" />
+  <path class="contour" d="M70 130 C 110 80 190 70 230 105 S 250 170 190 175 S 40 180 70 130 Z" />
+  <path class="contour" d="M115 128 C 135 100 185 95 205 115 S 200 150 165 152 S 100 150 115 128 Z" />
+  <path class="contour" d="M270 60 C 300 30 370 40 380 80 S 330 120 300 105 S 250 85 270 60 Z" />
+  <path class="route" d="M40 270 C 90 250 100 200 160 190 S 230 150 250 120 S 300 100 320 80" />
+  <path class="pin" d="M320 42 a18 18 0 0 1 18 18 c0 14 -18 32 -18 32 s-18 -18 -18 -32 a18 18 0 0 1 18 -18 Z m0 11 a7 7 0 1 0 0 14 a7 7 0 1 0 0 -14 Z" fill-rule="evenodd" />
+</svg>

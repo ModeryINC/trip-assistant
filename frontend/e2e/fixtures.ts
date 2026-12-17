@@ -32,6 +32,19 @@ function fakeBackend(signedIn: boolean) {
     user: user(a),
   });
 
+  // Trips the server holds, per account: what POST /sync applied, listed by GET /trips.
+  const trips = new Map<string, Map<string, Record<string, unknown>>>();
+  const tripsOf = (a: Account) => trips.get(a.email) ?? trips.set(a.email, new Map()).get(a.email)!;
+  type Operation = { op: string; client_id: string; updated_at: string; data?: object };
+  const apply = (a: Account, { op, client_id, updated_at, data }: Operation) => {
+    const mine = tripsOf(a);
+    if (op === 'delete_trip') mine.delete(client_id);
+    if (op === 'upsert_trip') {
+      const id = (mine.get(client_id)?.id as string | undefined) ?? `srv-${client_id}`;
+      mine.set(client_id, { ...data, id, client_id, updated_at, created_at: updated_at });
+    }
+  };
+
   return async (route: Route) => {
     const request = route.request();
     const path = new URL(request.url()).pathname.replace(/^\/api/, '');
@@ -67,9 +80,15 @@ function fakeBackend(signedIn: boolean) {
         return reply(200, { status: 'ok' });
       case 'POST /sync':
         if (!current) return reply(401, { detail: 'invalid_token' });
+        for (const operation of operations as Operation[]) apply(current, operation);
         return reply(200, {
           results: operations!.map(({ client_id }) => ({ client_id, status: 'applied' })),
         });
+      case 'GET /trips': {
+        if (!current) return reply(401, { detail: 'invalid_token' });
+        const items = [...tripsOf(current).values()];
+        return reply(200, { items, total: items.length });
+      }
       case 'GET /me':
         return current ? reply(200, user(current)) : reply(401, { detail: 'invalid_token' });
       default:

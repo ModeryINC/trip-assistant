@@ -75,21 +75,31 @@ export const useSync = defineStore('sync', () => {
     return waking;
   }
 
+  let lastFlush: Promise<boolean> = Promise.resolve(true);
+
   /** Returns whether everything due went out. */
-  async function flush({ force = false } = {}) {
+  function flush(options: { force?: boolean } = {}) {
+    return (lastFlush = send(options));
+  }
+
+  async function send({ force = false } = {}) {
     if (!engine || !online.value) return false;
     const mine = session;
     if (!(await wake()) || mine !== session) return false;
     clearTimeout(retry);
     syncing.value = true;
+    const current = engine!; // stop() may clear it while we wait
     try {
-      const outcome = await engine.flush({ force });
+      const outcome = await current.flush({ force });
       if (mine !== session) return false;
       pending.value = outcome.pending;
       if (outcome.retryAt !== null) {
         retry = setTimeout(() => void flush(), Math.max(0, outcome.retryAt - Date.now()));
       }
       return outcome.pending === 0;
+    } catch (error) {
+      if (mine !== session) return false; // signed out meanwhile: its database is closed
+      throw error;
     } finally {
       if (mine === session) syncing.value = false;
     }
@@ -139,13 +149,18 @@ export const useSync = defineStore('sync', () => {
       await flush();
     },
     stop,
-    /** Queues a local change and sends it right away when possible. */
+    /**
+     * Queues a local change; resolves once it is safe on the device. Sending starts right
+     * away in the background (it may wait a minute for a sleeping server; the UI must not).
+     */
     async record(operation: SyncOperation) {
       if (!db.value) throw new Error('useSync: not started');
       await enqueue(db.value, operation);
       pending.value = await pendingCount(db.value);
-      await flush();
+      void flush();
     },
+    /** The send in progress (or the last one) has finished: for tests and the button. */
+    settled: () => lastFlush,
     /** The button: try everything now, backoff or not. */
     syncNow: () => flush({ force: true }),
   };

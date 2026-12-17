@@ -190,6 +190,8 @@ Synchronizacja offline (6.1–6.2): każde konto ma na urządzeniu własną baz�
 
 Lazy loading: Leaflet i mapa, wykres profilu wysokości, parser GPX, edytor relacji AI, galeria, eksport HTML, widoki Analityka/Diagnostyka — dynamiczny `import()` ze stanem ładowania i błędu. LCP: okładka aktywnej wyprawy na dashboardzie (`fetchpriority="high"`), reszta zdjęć `loading="lazy"` + wymiary.
 
+Okładka wyprawy jest automatyczna: pierwsze zdjęcie z jej wpisów; do tego czasu szkic mapy-placeholder (`src/assets/trip-cover.svg`, jasny i ciemny wariant w samym SVG). Formularz wyprawy nie ma uploadu okładki. Szybkie statystyki dashboardu: wyprawy, wpisy, dni w terenie, zdjęcia (kilometry dołączą, gdy będą ślady GPX). Synchronizacja wyprawy niesie też `status` i `visibility`, więc zakończenie i zmiana widoczności działają offline.
+
 ## 6. Prawa UX
 
 | Prawo | Reguła w Trip Assistant |

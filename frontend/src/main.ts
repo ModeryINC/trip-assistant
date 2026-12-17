@@ -12,6 +12,7 @@ import { installNavigationEffects } from './router/effects';
 import { installAuthGuard } from './router/guard';
 import { useSession } from './stores/session';
 import { useSync } from './stores/sync';
+import { useTrips } from './stores/trips';
 
 const pinia = createPinia();
 const preferences = usePreferences(pinia);
@@ -27,6 +28,7 @@ session.use(api);
 // Each account works on its own local database; signing out closes it.
 const sync = useSync(pinia);
 sync.use({ api });
+useTrips(pinia).use(api); // pulls the server's trips whenever it is up
 watch(
   () => session.user?.id,
   (id) => (id ? void sync.start(id) : sync.stop()),

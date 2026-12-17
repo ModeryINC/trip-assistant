@@ -3,6 +3,7 @@ from typing import Annotated, Literal
 
 from pydantic import AwareDatetime, BaseModel, Field
 
+from app.models import TripStatus, TripVisibility
 from app.schemas.trips import EntryData, TripFields
 
 
@@ -11,9 +12,16 @@ class _Operation(BaseModel):
     updated_at: AwareDatetime
 
 
+class SyncTripData(TripFields):
+    """Trip payload inside a sync operation; status and visibility: None keeps them as they are."""
+
+    status: TripStatus | None = None
+    visibility: TripVisibility | None = None
+
+
 class UpsertTrip(_Operation):
     op: Literal["upsert_trip"]
-    data: TripFields
+    data: SyncTripData
 
 
 class DeleteTrip(_Operation):

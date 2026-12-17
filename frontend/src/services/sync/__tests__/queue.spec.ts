@@ -15,7 +15,14 @@ const tripOp = (client_id: string, title: string, updated_at = '2026-07-01T08:00
   op: 'upsert_trip' as const,
   client_id,
   updated_at,
-  data: { title, description: null, start_date: null, end_date: null },
+  data: {
+    title,
+    description: null,
+    start_date: null,
+    end_date: null,
+    status: 'active' as const,
+    visibility: 'private' as const,
+  },
 });
 const entryOp = (client_id: string, trip_client_id: string) => ({
   op: 'upsert_entry' as const,
