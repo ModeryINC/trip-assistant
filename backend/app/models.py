@@ -5,6 +5,7 @@ from typing import Any
 
 from sqlalchemy import (
     JSON,
+    Boolean,
     DateTime,
     Enum,
     Float,
@@ -141,18 +142,28 @@ class Photo(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
-class GpxTrack(Base):
+class GpxTrack(Timestamped, Base):
+    """A route imported from a GPX file, simplified on the device (up to TRACK_POINTS).
+
+    points: [lat, lng, elevation m or null, unix time s or null]. Distance and climb were
+    measured on the device from the whole file; elevation_filled: the server looked up the
+    elevations the file lacked (Open-Meteo) and measured the climb again.
+    """
+
     __tablename__ = "gpx_tracks"
+    __table_args__ = (UniqueConstraint("trip_id", "client_id"),)
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=new_id)
     trip_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("trips.id", ondelete="CASCADE"), index=True
     )
+    client_id: Mapped[uuid.UUID] = mapped_column(Uuid)
     name: Mapped[str] = mapped_column(String(120))
-    geojson: Mapped[dict[str, Any]] = mapped_column(JSON)
-    distance_m: Mapped[float | None] = mapped_column(Float)
+    points: Mapped[list[list[float | None]]] = mapped_column(JSON)
+    distance_m: Mapped[float] = mapped_column(Float)
     elevation_gain_m: Mapped[float | None] = mapped_column(Float)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    elevation_loss_m: Mapped[float | None] = mapped_column(Float)
+    elevation_filled: Mapped[bool] = mapped_column(Boolean, default=False)
 
 
 class Like(Base):

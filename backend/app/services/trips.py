@@ -6,7 +6,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import Entry, Trip, TripVisibility, User
+from app.models import Entry, GpxTrack, Trip, TripVisibility, User
 
 
 def as_utc(moment: datetime) -> datetime:
@@ -38,6 +38,12 @@ def trip_by_client_id(db: Session, user: User, client_id: uuid.UUID) -> Trip | N
 
 def entry_by_client_id(db: Session, trip: Trip, client_id: uuid.UUID) -> Entry | None:
     return db.scalar(select(Entry).where(Entry.trip_id == trip.id, Entry.client_id == client_id))
+
+
+def track_by_client_id(db: Session, trip: Trip, client_id: uuid.UUID) -> GpxTrack | None:
+    return db.scalar(
+        select(GpxTrack).where(GpxTrack.trip_id == trip.id, GpxTrack.client_id == client_id)
+    )
 
 
 def apply_visibility(trip: Trip, visibility: TripVisibility) -> None:

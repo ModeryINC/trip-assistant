@@ -2,26 +2,40 @@ from fastapi import APIRouter, BackgroundTasks, Request
 from sqlalchemy.orm import Session
 
 from app.deps import CurrentUser, DbSession
-from app.models import Entry, Trip, User
+from app.models import Entry, GpxTrack, Trip, User
 from app.schemas.sync import (
     DeleteEntry,
+    DeleteTrack,
     DeleteTrip,
     Operation,
     SyncRequest,
     SyncResponse,
     SyncResult,
     UpsertEntry,
+    UpsertTrack,
     UpsertTrip,
 )
 from app.services.conditions import enrich
 from app.services.photos import entry_photo_paths, remove_files
-from app.services.trips import apply_visibility, as_utc, entry_by_client_id, trip_by_client_id
+from app.services.tracks import ElevationSource, fill_elevation
+from app.services.trips import (
+    apply_visibility,
+    as_utc,
+    entry_by_client_id,
+    track_by_client_id,
+    trip_by_client_id,
+)
 
 router = APIRouter(tags=["sync"])
 
 
 def _apply(
-    db: Session, user: User, op: Operation, orphans: list[str], placed: list[Entry]
+    db: Session,
+    user: User,
+    op: Operation,
+    orphans: list[str],
+    placed: list[Entry],
+    unmeasured: list[GpxTrack],
 ) -> SyncResult:
     """Last write wins on the client's updated_at; replaying an operation changes nothing."""
     match op:
@@ -78,6 +92,37 @@ def _apply(
             if entry.weather is None and entry.lat is not None:
                 placed.append(entry)
             return SyncResult(client_id=op.client_id, status="applied", id=entry.id)
+        case UpsertTrack():
+            trip = trip_by_client_id(db, user, op.trip_client_id)
+            if trip is None:
+                return SyncResult(client_id=op.client_id, status="not_found")
+            track = track_by_client_id(db, trip, op.client_id)
+            if track and as_utc(track.updated_at) > op.updated_at:
+                return SyncResult(client_id=op.client_id, status="skipped", id=track.id)
+            data = op.data.model_dump()
+            data["points"] = [list(point) for point in op.data.points]
+            if track is None:
+                track = GpxTrack(trip_id=trip.id, client_id=op.client_id, **data)
+                db.add(track)
+            elif track.points != data["points"]:
+                for name, value in data.items():
+                    setattr(track, name, value)
+                track.elevation_filled = False  # other points: look them up again
+            else:
+                track.name = op.data.name  # a rename keeps the server's elevations
+            track.updated_at = op.updated_at
+            db.flush()
+            if not track.elevation_filled and any(p[2] is None for p in track.points):
+                unmeasured.append(track)
+            return SyncResult(client_id=op.client_id, status="applied", id=track.id)
+        case DeleteTrack():
+            trip = trip_by_client_id(db, user, op.trip_client_id)
+            track = track_by_client_id(db, trip, op.client_id) if trip else None
+            if track is None:
+                return SyncResult(client_id=op.client_id, status="not_found")
+            db.delete(track)
+            db.flush()
+            return SyncResult(client_id=op.client_id, status="applied", id=track.id)
 
 
 @router.post("/sync")
@@ -90,7 +135,8 @@ def sync(
 ) -> SyncResponse:
     orphans: list[str] = []
     placed: list[Entry] = []
-    results = [_apply(db, user, op, orphans, placed) for op in data.operations]
+    unmeasured: list[GpxTrack] = []
+    results = [_apply(db, user, op, orphans, placed, unmeasured) for op in data.operations]
     db.commit()
     remove_files(request.app.state.storage, orphans)
     source = request.app.state.conditions
@@ -98,4 +144,7 @@ def sync(
         # after the response: a slow weather service never holds a sync
         ids = [entry.id for entry in placed]
         background.add_task(enrich, request.app.state.sessionmaker, source, ids)
+    if isinstance(source, ElevationSource) and unmeasured:
+        tracks = [track.id for track in unmeasured]
+        background.add_task(fill_elevation, request.app.state.sessionmaker, source, tracks)
     return SyncResponse(results=results)

@@ -4,6 +4,7 @@ from typing import Annotated, Literal
 from pydantic import AwareDatetime, BaseModel, Field
 
 from app.models import TripStatus, TripVisibility
+from app.schemas.tracks import TrackData
 from app.schemas.trips import EntryData, TripFields
 
 
@@ -39,8 +40,20 @@ class DeleteEntry(_Operation):
     trip_client_id: uuid.UUID
 
 
+class UpsertTrack(_Operation):
+    op: Literal["upsert_track"]
+    trip_client_id: uuid.UUID
+    data: TrackData
+
+
+class DeleteTrack(_Operation):
+    op: Literal["delete_track"]
+    trip_client_id: uuid.UUID
+
+
 Operation = Annotated[
-    UpsertTrip | DeleteTrip | UpsertEntry | DeleteEntry, Field(discriminator="op")
+    UpsertTrip | DeleteTrip | UpsertEntry | DeleteEntry | UpsertTrack | DeleteTrack,
+    Field(discriminator="op"),
 ]
 
 
