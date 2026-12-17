@@ -4,7 +4,10 @@ import { expect, test } from './fixtures';
 
 /** Section 14.2: versions, the server, sync, permissions, storage, clearing local data. */
 
-test.use({ seed: { trips: [{ client_id: 'bieszczady', title: 'Bieszczady' }], entries: [] } });
+test.use({
+  serviceWorkers: 'block', // see community.spec.ts: WebKit and context.route
+  seed: { trips: [{ client_id: 'bieszczady', title: 'Bieszczady' }], entries: [] },
+});
 
 test('diagnostics name what runs, and clearing local data brings the server copy back', async ({
   page,
