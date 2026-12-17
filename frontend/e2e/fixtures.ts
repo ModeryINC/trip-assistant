@@ -12,7 +12,20 @@ interface Account {
   display_name: string;
 }
 
-function fakeBackend(signedIn: boolean) {
+/** Trips and entries the demo account already has on the server (another device wrote them). */
+export interface Seed {
+  trips: { client_id: string; title: string; status?: string }[];
+  entries: {
+    client_id: string;
+    trip_client_id: string;
+    title: string;
+    lat: number | null;
+    lng: number | null;
+    taken_at: string;
+  }[];
+}
+
+function fakeBackend(signedIn: boolean, seed: Seed | null) {
   const accounts = new Map<string, Account>([
     [DEMO.email, { email: DEMO.email, password: DEMO.password, display_name: DEMO.name }],
   ]);
@@ -35,11 +48,46 @@ function fakeBackend(signedIn: boolean) {
   // Trips the server holds, per account: what POST /sync applied, listed by GET /trips.
   const trips = new Map<string, Map<string, Record<string, unknown>>>();
   const tripsOf = (a: Account) => trips.get(a.email) ?? trips.set(a.email, new Map()).get(a.email)!;
-  type Operation = { op: string; client_id: string; updated_at: string; data?: object };
+  type Operation = {
+    op: string;
+    client_id: string;
+    trip_client_id?: string;
+    updated_at: string;
+    data?: object;
+  };
   // Entries by client id (with the trip's server id) and the photos uploaded to them.
   const entries = new Map<string, Record<string, unknown>>();
   const photos = new Map<string, string>(); // photo id → entry server id
-  const apply = (a: Account, { op, client_id, updated_at, data }: Operation) => {
+  for (const trip of seed?.trips ?? []) {
+    const at = '2026-07-01T08:00:00Z';
+    tripsOf(accounts.get(DEMO.email)!).set(trip.client_id, {
+      status: 'active',
+      visibility: 'private',
+      description: null,
+      start_date: '2026-07-01',
+      end_date: null,
+      ...trip,
+      id: `srv-${trip.client_id}`,
+      created_at: at,
+      updated_at: at,
+    });
+  }
+  for (const entry of seed?.entries ?? []) {
+    entries.set(entry.client_id, {
+      body: null,
+      tags: [],
+      accuracy: 12,
+      altitude: null,
+      place_name: null,
+      weather: null,
+      ...entry,
+      id: `srv-${entry.client_id}`,
+      trip_id: `srv-${entry.trip_client_id}`,
+      created_at: entry.taken_at,
+      updated_at: entry.taken_at,
+    });
+  }
+  const apply = (a: Account, { op, client_id, trip_client_id, updated_at, data }: Operation) => {
     const mine = tripsOf(a);
     const id = `srv-${client_id}`;
     if (op === 'delete_trip') mine.delete(client_id);
@@ -48,7 +96,7 @@ function fakeBackend(signedIn: boolean) {
     }
     if (op === 'delete_entry') entries.delete(client_id);
     if (op === 'upsert_entry') {
-      const trip = `srv-${(data as { trip_client_id: string }).trip_client_id}`;
+      const trip = `srv-${trip_client_id}`; // the app sends it beside the data
       entries.set(client_id, { weather: null, ...data, id, trip_id: trip, client_id, updated_at });
     }
     return id;
@@ -121,11 +169,25 @@ function fakeBackend(signedIn: boolean) {
   };
 }
 
-export const test = base.extend<{ signedIn: boolean }>({
+/** A 1×1 sage PNG standing in for every OpenStreetMap tile: no real tile server in tests. */
+const TILE = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGM4dmQjAAXfAmd30xqTAAAAAElFTkSuQmCC',
+  'base64',
+);
+
+export const test = base.extend<{ signedIn: boolean; seed: Seed | null }>({
   signedIn: [true, { option: true }],
+  seed: [null, { option: true }],
   // On the context: every tab shares one backend, as they would share the refresh cookie.
-  context: async ({ context, signedIn }, use) => {
-    await context.route('**/api/**', fakeBackend(signedIn));
+  context: async ({ context, signedIn, seed }, use) => {
+    await context.route('**/api/**', fakeBackend(signedIn, seed));
+    await context.route('https://tile.openstreetmap.org/**', (route) =>
+      route.fulfill({
+        body: TILE,
+        contentType: 'image/png',
+        headers: { 'Access-Control-Allow-Origin': '*' },
+      }),
+    );
     await use(context);
   },
 });

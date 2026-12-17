@@ -13,6 +13,7 @@ import {
 import type { CompressedPhoto } from '@/services/photos/compress';
 import { pullEntries } from '@/services/sync/pull';
 import { useSync } from './sync';
+import { useTrips } from './trips';
 
 /** What the entry form edits. */
 export type EntryFields = EntryData;
@@ -49,6 +50,7 @@ const byTime = (a: LocalEntry, b: LocalEntry) => a.taken_at.localeCompare(b.take
  */
 export const useEntries = defineStore('entries', () => {
   const sync = useSync();
+  const trips = useTrips();
   const tripId = ref<string | null>(null);
   const entries = ref<EntryView[]>([]);
   const loaded = ref(false);
@@ -113,9 +115,10 @@ export const useEntries = defineStore('entries', () => {
 
   watch(() => sync.db, load);
   watch(() => sync.pending, load); // the queue writes server ids; photos change state
+  // the server waking up, or the open trip arriving from it (opened by its address)
   watch(
-    () => sync.server,
-    (server) => server === 'up' && void pull(),
+    () => `${sync.server} ${tripId.value && trips.byId(tripId.value)?.id}`, // changes only
+    () => sync.server === 'up' && void pull(),
   );
 
   async function addPhotos(entryId: string, photos: CompressedPhoto[]) {

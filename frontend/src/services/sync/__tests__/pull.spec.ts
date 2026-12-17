@@ -188,6 +188,29 @@ describe('pulling entries', () => {
     expect(await db.count('photos')).toBe(0);
   });
 
+  it('keeps an entry sent while the server was answering (its list is too old for it)', async () => {
+    const db = await openTripDb('u');
+    const { id: _id, trip_id: _t, created_at: _c, ...fresh } = entry('fresh');
+    await db.put('entries', { ...fresh, trip_client_id: 't' });
+    await enqueue(db, {
+      op: 'upsert_entry',
+      client_id: 'fresh',
+      trip_client_id: 't',
+      updated_at: fresh.updated_at,
+      data: { ...fresh, weather: undefined } as never,
+    });
+    const api = {
+      get: vi.fn<(path: string) => Promise<unknown>>(async () => {
+        // the sync goes through meanwhile: the entry gets its id, the queue empties
+        await db.put('entries', { ...fresh, id: 'srv-fresh', trip_client_id: 't' });
+        await db.clear('queue');
+        return { items: [], total: 0 };
+      }),
+    };
+    await pullEntries(db, api, trip);
+    expect(await db.get('entries', 'fresh')).toMatchObject({ id: 'srv-fresh' });
+  });
+
   it('asks nothing for a trip the server does not have yet', async () => {
     const db = await openTripDb('u');
     const api = entriesServer([]);

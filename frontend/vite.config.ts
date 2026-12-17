@@ -63,6 +63,24 @@ const pwa = () =>
       globIgnores: ['dev/**'],
       navigateFallback: 'index.html',
       navigateFallbackDenylist: [/\/api\//],
+      // Map tiles already seen stay for the field without signal (no bulk download: OSM's
+      // tile policy): a tile seen comes from the cache, new ones from the network; 500 tiles
+      // are kept for up to 30 days.
+      runtimeCaching: [
+        {
+          urlPattern: /^https:\/\/tile\.openstreetmap\.org\//,
+          handler: 'CacheFirst',
+          options: {
+            cacheName: 'osm-tiles',
+            expiration: {
+              maxEntries: 500,
+              maxAgeSeconds: 30 * 24 * 60 * 60,
+              purgeOnQuotaError: true,
+            },
+            cacheableResponse: { statuses: [200] },
+          },
+        },
+      ],
     },
   });
 

@@ -22,6 +22,7 @@ Z wywiadu (2026-12-16). Źródło: **U** = odpowiedź użytkownika, **U✓** = z
 | AI | Gemini (klucz Google AI Studio) wywoływany wyłącznie z backendu; nazwa modelu w konfiguracji | U |
 | Pogoda / wysokość | Open-Meteo przez backend, uzupełniane po synchronizacji, z pamięcią podręczną (warunki sprawdzone 2026-12-17: bezpłatnie do użytku niekomercyjnego, dane CC BY 4.0, limit 10 000 zapytań dziennie). Przy pogodzie we wpisie widoczny podpis „Dane pogodowe: Open-Meteo.com (CC BY 4.0)” z linkiem | U✓ |
 | Zdjęcia | Kompresowane na urządzeniu do WebP ok. 2 MB (JPEG, gdy przeglądarka nie zapisze WebP), bez limitu liczby; EXIF usuwany | U✓ |
+| Mapa | `/map`: wpisy wszystkich wypraw z filtrem wyprawy; w wyprawie mapa obok osi czasu (telefon: niższa, nad nią). Bliskie pinezki łączą się w kółko z liczbą (własna siatka). Kafelki obejrzane online zostają na drogę bez zasięgu (500, 30 dni; bez masowego pobierania — zasady OSM). Korekta pozycji: mapa przesuwana pod stałym celownikiem albo wpisane współrzędne | U✓ |
 | Nowy wpis | „+” otwiera arkusz dla trwającej wyprawy; bez niej arkusz najpierw pyta o wyprawę albo proponuje nową. Na szerokim ekranie arkusz wpisu otwiera się na środku | U✓ |
 | GPX | Import i eksport pliku; trasa na mapie + profil wysokościowy; bez nagrywania na żywo | U✓ |
 | Relacja / eksport | Szkic AI (z widocznym postępem) → edycja → eksport jednego samodzielnego pliku HTML (zdjęcia base64, trasa jako statyczny SVG) | U |
@@ -228,7 +229,8 @@ Lucide (`@lucide/vue`, tree-shaking), outline, stroke 1.75, rozmiary 16 / 20 / 2
 |---|---|---|---|---|
 | vue, vue-router, pinia, vue-i18n | rdzeń SPA | wybór użytkownika | – | 2026-12-16 |
 | tailwindcss v4 | utility CSS z tokenami | wybór użytkownika | – | 2026-12-16 |
-| leaflet | mapa OSM | wybór użytkownika | – | 2026-12-16 |
+| leaflet 1.9.4 (+ @types/leaflet) | mapa OSM | wybór użytkownika; BSD-2-Clause; osobny leniwy plik (45 kB gz); 2.0 wciąż beta | – | 2026-12-17 |
+| klastrowanie pinezek | grupy bliskich wpisów | własne (siatka w pikselach, ~30 linii), decyzja użytkownika | leaflet.markercluster (~40 kB, style i dostępność do nadpisania) | 2026-12-17 |
 | @fontsource-variable/fraunces, @fontsource/source-sans-3 | fonty self-hosted | OFL-1.1, aktywnie utrzymywane, WOFF2 z latin-ext | ręczne pobranie (więcej pracy, brak aktualizacji) | 2026-12-16 |
 | eslint-plugin-vuejs-accessibility, stylelint(+config-standard, postcss-html), prettier-plugin-tailwindcss, knip | jakość kodu | utrzymywane, zgodne z ESLint 10 / Stylelint 18 | – | 2026-12-16 |
 | @testing-library/vue, @testing-library/jest-dom, axe-core, @axe-core/playwright | testy | utrzymywane | vitest-axe (ostatnie wydanie 2025-01) | 2026-12-16 |

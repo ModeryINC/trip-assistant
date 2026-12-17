@@ -230,3 +230,39 @@ test('on a tablet the edit form sits in the middle, and saving opens the trip', 
   await expect(page.getByRole('heading', { level: 1, name: 'Bieszczady 2026' })).toBeVisible();
   await expect(page).toHaveURL(/\/trips\/[^/]+$/);
 });
+
+test('the position can be corrected on the map or typed', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await newTrip(page);
+  await page
+    .getByRole('navigation', { name: 'Główna nawigacja' })
+    .getByRole('button', { name: 'Nowy wpis' })
+    .click();
+  const sheet = await sheetOpen(page);
+  await expect(sheet.getByText('49.07520, 22.72620 (±8 m)')).toBeVisible();
+  await sheet.getByRole('button', { name: 'Popraw na mapie' }).click();
+
+  const picker = page.getByRole('dialog', { name: 'Popraw pozycję' });
+  const lat = picker.getByLabel('Szerokość (°)');
+  await expect(lat).toHaveValue('49.0752');
+  // the map moves under the crosshair: the fields follow
+  const map = picker.getByRole('region', { name: 'Popraw pozycję' });
+  await expect(map.locator('.leaflet-tile-loaded').first()).toBeAttached();
+  const box = (await map.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 + 80, { steps: 8 });
+  await page.mouse.up();
+  await expect(lat).not.toHaveValue('49.0752');
+  expect(
+    (await new AxeBuilder({ page }).include('dialog[open] dialog').analyze()).violations,
+  ).toEqual([]);
+
+  await lat.fill('49,1');
+  await picker.getByLabel('Długość (°)').fill('222');
+  await expect(picker.getByText('Długość to liczba od -180 do 180.')).toBeVisible();
+  await picker.getByLabel('Długość (°)').fill('22.65');
+  await picker.getByRole('button', { name: 'Użyj tej pozycji' }).click();
+  await expect(picker).toBeHidden();
+  await expect(sheet.getByText('49.10000, 22.65000 · Ustawione ręcznie')).toBeVisible();
+});

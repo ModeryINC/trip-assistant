@@ -10,6 +10,8 @@ import { createApiClient } from './api/client';
 import router from './router';
 import { installNavigationEffects } from './router/effects';
 import { installAuthGuard } from './router/guard';
+import { useEntries } from './stores/entries';
+import { usePlaces } from './stores/places';
 import { useSession } from './stores/session';
 import { useSync } from './stores/sync';
 import { useTrips } from './stores/trips';
@@ -29,6 +31,8 @@ session.use(api);
 const sync = useSync(pinia);
 sync.use({ api });
 useTrips(pinia).use(api); // pulls the server's trips whenever it is up
+useEntries(pinia).use(api); // and the open trip's entries
+usePlaces(pinia).use(api); // and, for the map, every trip's entries once
 watch(
   () => session.user?.id,
   (id) => (id ? void sync.start(id) : sync.stop()),
