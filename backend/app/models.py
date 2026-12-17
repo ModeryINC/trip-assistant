@@ -58,6 +58,7 @@ class User(Timestamped, Base):
     password_hash: Mapped[str] = mapped_column(String(255))
     display_name: Mapped[str] = mapped_column(String(80))
     bio: Mapped[str | None] = mapped_column(Text)
+    avatar_path: Mapped[str | None] = mapped_column(String(255))
 
 
 class RefreshToken(Base):

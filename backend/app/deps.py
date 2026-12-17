@@ -52,3 +52,20 @@ def require_csrf_header(request: Request) -> None:
     """Cookie-authenticated endpoints need a custom header: cross-site forms cannot send one."""
     if request.headers.get("x-requested-with") != "fetch":
         raise HTTPException(status.HTTP_403_FORBIDDEN, "csrf_header_missing")
+
+
+def optional_user(
+    db: DbSession,
+    settings: AppSettings,
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)],
+) -> User | None:
+    """The signed-in user on a page anyone may read (a shared trip); None for a guest."""
+    if credentials is None:
+        return None
+    try:
+        return current_user(db, settings, credentials)
+    except HTTPException:
+        return None
+
+
+MaybeUser = Annotated[User | None, Depends(optional_user)]

@@ -35,6 +35,7 @@ class UserOut(BaseModel):
     display_name: str
     bio: str | None
     created_at: datetime
+    avatar_url: str | None = None
 
 
 class TokenOut(BaseModel):

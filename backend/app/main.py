@@ -8,7 +8,7 @@ from app.config import Settings, get_settings
 from app.db import make_engine
 from app.logs import configure_logging
 from app.ratelimit import LoginRateLimiter
-from app.routers import auth, health, photos, sync, trips
+from app.routers import auth, community, health, photos, sync, trips
 from app.services.conditions import ConditionsSource, OpenMeteo
 from app.storage import PhotoStorage, storage_from_settings
 
@@ -44,6 +44,6 @@ def create_app(
         allow_headers=["*"],
         expose_headers=["Retry-After", "X-Request-ID"],
     )
-    for module in (health, auth, trips, photos, sync):
+    for module in (health, auth, trips, photos, sync, community):
         app.include_router(module.router, prefix="/api")
     return app
