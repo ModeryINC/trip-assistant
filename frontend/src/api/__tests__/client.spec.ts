@@ -188,6 +188,36 @@ describe('api client', () => {
     expect(header(fetch.mock.calls[0]![1], 'Authorization')).toBeNull();
   });
 
+  it('a refresh begun before signing in never signs the new session out', async () => {
+    let release!: () => void;
+    const slow = new Promise<void>((r) => (release = r));
+    let refreshes = 0;
+    let rejected = false;
+    const { api, onSignedOut } = setup(async (url, init) => {
+      const body = init.body ? (JSON.parse(String(init.body)) as { email: string }) : null;
+      if (url.endsWith('/auth/login')) return json(200, token(body!.email));
+      if (url.endsWith('/auth/refresh')) {
+        if (++refreshes === 1) {
+          await slow; // start-up, on a sleepy server
+          return json(401, { detail: 'invalid_token' });
+        }
+        return json(200, token('NEW'));
+      }
+      if (!rejected) {
+        rejected = true; // the new token was refused once (expired on a skewed clock)
+        return json(401, { detail: 'invalid_token' });
+      }
+      return json(200, { ok: true });
+    });
+    const restoring = api.restore();
+    await api.login({ email: 'ala', password: 'x' });
+
+    expect(await api.get('/trips')).toEqual({ ok: true });
+    expect(onSignedOut).not.toHaveBeenCalled();
+    release();
+    expect(await restoring).toBeNull();
+  });
+
   it('keeps the session when the refresh only failed to reach the server', async () => {
     let refreshUp = true;
     const { api, fetch, onSignedOut } = setup((url, init) => {

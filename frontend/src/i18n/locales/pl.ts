@@ -361,6 +361,7 @@ export default {
     failed: 'Nie udało się wysłać zmian. Spróbujemy ponownie sami.',
     offlineHint: 'Zmiany są zapisane na tym urządzeniu. Wyślemy je, gdy wróci sieć.',
     photoFailed: 'Nie udało się przesłać zdjęcia na serwer. Zostaje na tym urządzeniu.',
+    refused: 'Serwer nie przyjął jednej ze zmian. Zostaje tylko na tym urządzeniu.',
   },
   finished: {
     title: 'Wyprawa zakończona',

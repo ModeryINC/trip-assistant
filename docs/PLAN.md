@@ -209,10 +209,11 @@ Każde zadanie: pętla komponentu (testy najpierw, axe, reduced motion, check:gr
 - [x] 14.3 Ustawienia: motyw, język, jednostki (metryczne/imperialne: dystans, wysokość, temperatura, wiatr)
 
 ## 15. Agentic Coding i dług techniczny · gałąź `chore/debt`
-- [ ] 15.1 Przegląd kodu wygenerowanego przez agenta: `/code-review`, `simplify`, `security-review`; lista ustaleń w `docs/REVIEW.md`
-- [ ] 15.2 knip / nieużywany kod, duplikaty, zależności do usunięcia
-- [ ] 15.3 Pokrycie testami: cel ≥ 80% logiki (stores, services, backend services); brakujące testy integracyjne
-- [ ] 15.4 Aktualizacja DESIGN.md (changelog) i web-platform.md
+- [x] 15.1 Przegląd kodu wygenerowanego przez agenta: `/code-review`, `simplify`, `security-review`; lista ustaleń w `docs/REVIEW.md`
+  - 15 ustaleń z `/code-review` (synchronizacja, wyścigi, limity, prywatność) poprawionych z testami; `simplify` i `security-review` niedostępne w tej sesji
+- [x] 15.2 knip / nieużywany kod, duplikaty, zależności do usunięcia — czysto (knip, jscpd 0 klonów, każda zależność backendu używana)
+- [x] 15.3 Pokrycie testami: cel ≥ 80% logiki (stores, services, backend services); brakujące testy integracyjne — frontend 93% linii, backend 96%
+- [x] 15.4 Aktualizacja DESIGN.md (changelog) i web-platform.md
 
 ## 16. Finisz i odbiór · gałąź `chore/finish`
 - [ ] 16.1 `npm run check` + backend check + e2e (chromium, firefox, webkit) zielone
@@ -251,3 +252,4 @@ Każde zadanie: pętla komponentu (testy najpierw, axe, reduced motion, check:gr
 | 24 | 2026-12-18 | 12 | Testy e2e wpisywały tekst, zanim okienko wpisu skończyło się wysuwać na szerokim ekranie: Playwright przewijał pole do widoku, a przyciąganie przewijania zamykało okienko | Testy czekają na koniec wysuwania (jak `sheetOpen` w entries.spec) |
 | 19 | 2026-12-17 | 8.3b | CI WebKit: wiersz komunikatu walidacji pojawia się bez wzrostu (przejście `grid-template-rows` nie widoczne); lokalnie WebKit nie startuje (#5) | Komunikat działa, tylko bez animacji; test wzrostu pominięty w WebKit — do sprawdzenia na prawdziwym Safari |
 | 25 | 2026-12-17 | 13.4 | Chromium zapisuje pobierany plik z „ł”, „ż” itp. w atrybucie `download` jako „download” (dotyczyło też eksportu GPX) | Nazwy plików w ASCII (`services/download`: „Połoniny” → „Poloniny”), wspólne dla GPX i HTML; test e2e sprawdza nazwę |
+| 26 | 2026-12-19 | 15.1 | Przy poprawce pętli w kolejce (R1) wyszedł wyścig: zmiana zapisana pod koniec trwającej synchronizacji nie szła, bo `flush` dołączał do kończącego się przebiegu | Wywołanie w trakcie przebiegu zamawia jeszcze jeden (R16) |

@@ -97,7 +97,7 @@ export function prepareTrack(track: ParsedTrack, fileName: string): TrackData {
   const all = track.segments.flat();
   const { gain, loss } = climb(all.map((point) => point[2]));
   return {
-    name: (track.name ?? fileName.replace(/\.gpx$/i, '')).slice(0, 120) || 'GPX',
+    name: (track.name ?? fileName.replace(/\.gpx$/i, '')).trim().slice(0, 120) || 'GPX',
     points: simplify(all),
     distance_m: Math.round(distance(track.segments)),
     elevation_gain_m: gain,

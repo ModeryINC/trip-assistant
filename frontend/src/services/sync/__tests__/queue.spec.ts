@@ -140,7 +140,7 @@ describe('sync queue', () => {
     expect(await createSyncEngine({ db, api }).flush()).toMatchObject({ sent: 0, pending: 1 });
   });
 
-  it('keeps a newer change made while the older one was being sent', async () => {
+  it('keeps a newer change made while the older one was being sent, and sends it', async () => {
     const db = await openTripDb('u');
     await enqueue(db, tripOp('t1', 'Stara'));
     const api = fakeApi();
@@ -149,9 +149,9 @@ describe('sync queue', () => {
       return { results: [{ client_id: 't1', status: 'applied', id: 'srv' }] } as never;
     });
     await createSyncEngine({ db, api }).flush();
-    const left = await db.getAll('queue');
-    expect(left).toHaveLength(1);
-    expect(left[0]!.operation).toMatchObject({ data: { title: 'Nowa' } });
+    expect(api.post).toHaveBeenCalledTimes(2);
+    expect(api.post.mock.calls[1]![1]).toMatchObject({ operations: [{ data: { title: 'Nowa' } }] });
+    expect(await db.count('queue')).toBe(0);
   });
 
   it('runs one flush at a time', async () => {
@@ -161,6 +161,17 @@ describe('sync queue', () => {
     const engine = createSyncEngine({ db, api });
     await Promise.all([engine.flush(), engine.flush(), engine.flush()]);
     expect(api.post).toHaveBeenCalledTimes(1);
+  });
+
+  it('a change made while a flush ends still goes, in one more run', async () => {
+    const db = await openTripDb('u');
+    await enqueue(db, tripOp('t1', 'X'));
+    const api = fakeApi();
+    const engine = createSyncEngine({ db, api });
+    const first = engine.flush();
+    await enqueue(db, tripOp('t2', 'Y')); // as the running flush may have looked already
+    await Promise.all([first, engine.flush()]);
+    expect(await db.count('queue')).toBe(0);
   });
 
   it('sends in batches the backend accepts (200)', async () => {
@@ -194,6 +205,43 @@ describe('sync queue', () => {
     const sizes = api.post.mock.calls.map(([, b]) => JSON.stringify(b).length);
     expect(sizes.length).toBeGreaterThan(1);
     expect(Math.max(...sizes)).toBeLessThan(1_100_000);
+  });
+});
+
+describe('a change the server will not take', () => {
+  it('pressing the button sends each change once, even past one batch', async () => {
+    const db = await openTripDb('u');
+    // entries of a trip deleted on another device: more than one request holds
+    for (let i = 0; i < 201; i++) await enqueue(db, entryOp(`e${i}`, 't-gone'));
+    const api = fakeApi((body) => ({
+      results: body.operations.map((o) => ({ client_id: o.client_id, status: 'not_found' })),
+    }));
+
+    const outcome = await createSyncEngine({ db, api }).flush({ force: true });
+
+    expect(outcome).toMatchObject({ sent: 0, pending: 201 });
+    expect(api.post).toHaveBeenCalledTimes(2);
+  });
+
+  it('a change refused as invalid is set aside; the rest still goes', async () => {
+    const db = await openTripDb('u');
+    await enqueue(db, tripOp('t1', 'Bieszczady'));
+    await enqueue(db, tripOp('bad', 'Zły'));
+    await enqueue(db, tripOp('t2', 'Mazury'));
+    const api = fakeApi((body) => {
+      if (body.operations.some((o) => o.client_id === 'bad')) {
+        throw new ApiError(422, 'validation_error');
+      }
+      return undefined;
+    });
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    const outcome = await createSyncEngine({ db, api }).flush();
+
+    expect(outcome).toMatchObject({ sent: 2, pending: 0, refused: true });
+    expect(warn).toHaveBeenCalledOnce();
+    expect(await db.count('queue')).toBe(0);
+    warn.mockRestore();
   });
 });
 

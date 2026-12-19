@@ -362,6 +362,7 @@ export default {
     offlineHint:
       'Your changes are saved on this device. They will be sent when you are back online.',
     photoFailed: 'A photo could not be uploaded. It stays on this device.',
+    refused: 'The server did not accept a change. It stays only on this device.',
   },
   finished: {
     title: 'Trip finished',
