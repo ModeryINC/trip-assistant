@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.db import utcnow
 from app.deps import CurrentUser, DbSession
-from app.models import Entry, GpxTrack, Report, Trip
+from app.models import Entry, GpxTrack, Report, ReportStatus, Trip
 from app.schemas.reports import GeneratedOut, GenerateIn, QuotaOut, ReportIn, ReportOut, Story
 from app.services import ai
 from app.services.trips import as_utc, not_found, owned_trip
@@ -93,12 +93,12 @@ def generate_report(
         report is None or body.section >= len(story_of(report).sections)
     ):
         raise HTTPException(status.HTTP_409_CONFLICT, "no_section")
-    wait = ai.take_token(user, utcnow())
+    wait = ai.take_token(db, user, utcnow())
     if wait:
         raise HTTPException(
             status.HTTP_429_TOO_MANY_REQUESTS, "ai_quota", headers={"Retry-After": str(wait)}
         )
-    db.commit()  # the token is spent before the slow call, so two tabs cannot both use the last
+    db.commit()  # spent before the slow call; take_token settles two tabs racing for the last
 
     entries = db.scalars(select(Entry).where(Entry.trip_id == trip.id).order_by(Entry.taken_at))
     tracks = db.scalars(select(GpxTrack).where(GpxTrack.trip_id == trip.id))
@@ -111,7 +111,7 @@ def generate_report(
     try:
         story = writer.write(instructions, facts)
     except ai.AiFailed as error:
-        ai.give_back(user, utcnow())
+        ai.give_back(db, user, utcnow())
         db.commit()
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, "ai_failed") from error
 
@@ -123,6 +123,7 @@ def generate_report(
         story = old
     report = report or Report(trip_id=trip.id)
     report.content = story.model_dump_json()
+    report.status = ReportStatus.DRAFT  # new text is read before it goes public again
     report.model = writer.model
     db.add(report)
     db.commit()

@@ -72,6 +72,20 @@ describe('parseGpx', () => {
     ]);
   });
 
+  it('keeps only what the server takes: tracks of two points or more, real elevations', () => {
+    const file = parseGpx(
+      gpx(
+        `<trk><name>Jeden punkt</name><trkseg><trkpt lat="1" lon="2"/></trkseg></trk>` +
+          `<trk><trkseg><trkpt lat="1" lon="2"><ele>-9999</ele></trkpt><trkpt lat="1.1" lon="2"><ele>12000</ele></trkpt><trkpt lat="1.2" lon="2"><ele>2499</ele></trkpt></trkseg></trk>` +
+          `<wpt lat="1" lon="2"><ele>-777</ele><desc>${'x'.repeat(25_000)}</desc></wpt>`,
+      ),
+    );
+    expect(file.tracks).toHaveLength(1);
+    expect(file.tracks[0]!.segments[0]!.map((point) => point[2])).toEqual([null, null, 2499]);
+    expect(file.waypoints[0]!.elevation).toBeNull();
+    expect(file.waypoints[0]!.description).toHaveLength(20_000);
+  });
+
   it('refuses a broken file and one with nothing to show', () => {
     expect(() => parseGpx('<gpx><trk>')).toThrow(GpxError);
     expect(() => parseGpx('<kml></kml>')).toThrow(expect.objectContaining({ reason: 'not_gpx' }));

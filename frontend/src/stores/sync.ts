@@ -23,6 +23,7 @@ type ServerState = 'unknown' | 'connecting' | 'up' | 'down';
 
 const WAKE_MS = 2 * 60_000; // a sleeping Render instance takes up to about a minute
 const KNOCK_GAP_MS = 3_000;
+const REWAKE_MS = 60_000; // after giving up: changes still waiting try again this much later
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
@@ -35,6 +36,8 @@ export const useSync = defineStore('sync', () => {
   const pending = ref(0);
   /** The last send left a photo off the server: the app says so once (App.vue). */
   const photoFailed = ref(false);
+  /** The server refused a change as invalid in the last send (it stays on this device). */
+  const refused = ref(false);
   const syncing = ref(false);
   const server = ref<ServerState>('unknown');
   let waking: Promise<boolean> | null = null;
@@ -92,7 +95,14 @@ export const useSync = defineStore('sync', () => {
   async function send({ force = false } = {}) {
     if (!engine || !online.value) return false;
     const mine = session;
-    if (!(await wake()) || mine !== session) return false;
+    const up = await wake();
+    if (mine !== session) return false;
+    if (!up) {
+      // still down after the whole wake window: try again later on our own
+      clearTimeout(retry);
+      if (pending.value > 0) retry = setTimeout(() => void flush(), REWAKE_MS);
+      return false;
+    }
     clearTimeout(retry);
     syncing.value = true;
     const current = engine!; // stop() may clear it while we wait
@@ -101,6 +111,7 @@ export const useSync = defineStore('sync', () => {
       if (mine !== session) return false;
       pending.value = outcome.pending;
       photoFailed.value = outcome.photoFailed;
+      refused.value = outcome.refused;
       if (outcome.retryAt !== null) {
         retry = setTimeout(() => void flush(), Math.max(0, outcome.retryAt - Date.now()));
       }
@@ -143,6 +154,7 @@ export const useSync = defineStore('sync', () => {
     engine = null;
     pending.value = 0;
     photoFailed.value = false;
+    refused.value = false;
     syncing.value = false;
     server.value = 'unknown';
     waking = null;
@@ -152,6 +164,7 @@ export const useSync = defineStore('sync', () => {
     online,
     pending,
     photoFailed,
+    refused,
     syncing,
     status,
     server,

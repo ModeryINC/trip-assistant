@@ -45,7 +45,7 @@ def _out(photo: Photo, storage: PhotoStorage) -> PhotoOut:
 
 
 @router.post("/entries/{entry_id}/photos", status_code=status.HTTP_201_CREATED)
-async def upload_photo(
+def upload_photo(  # sync: storage and the database block, so a worker thread
     entry_id: uuid.UUID,
     file: Annotated[UploadFile, File()],
     user: CurrentUser,
@@ -55,7 +55,7 @@ async def upload_photo(
     height: Annotated[int | None, Form(ge=1, le=20_000)] = None,
 ) -> PhotoOut:
     entry = owned_entry(db, user, entry_id)
-    data = await file.read(MAX_BYTES + 1)
+    data = file.file.read(MAX_BYTES + 1)
     if len(data) > MAX_BYTES:
         raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE, "file_too_large")
     content_type = file.content_type or ""

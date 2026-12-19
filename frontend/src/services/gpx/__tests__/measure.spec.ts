@@ -49,5 +49,6 @@ describe('measure', () => {
     expect(track.distance_m).toBeGreaterThan(33_000);
     expect(track.elevation_gain_m).toBeGreaterThan(1000);
     expect(prepareTrack({ name: null, segments: [segment] }, 'Tarnica.gpx').name).toBe('Tarnica');
+    expect(prepareTrack({ name: null, segments: [segment] }, '  .gpx').name).toBe('GPX');
   });
 });

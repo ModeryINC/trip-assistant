@@ -53,6 +53,10 @@ Project: Trip Assistant (Vue 3 + Tailwind v4 PWA). Browser policy: Baseline (cur
 - **Service worker / Web App Manifest** — via vite-plugin-pwa; install prompt via standard manifest only (MWG `install-web-app` guide is gated as volatile; not used). source: MDN
 - **Screen wake lock** (N) — optional "keep screen on" while adding entries/navigating map; feature-detected. source: MDN
 - **Fetch priority / loading=lazy** (W) — LCP trip cover `fetchpriority="high"`, everything else lazy. source: MDN
+- **Permissions API** (W) — `navigator.permissions.query` for geolocation, camera and persistent storage on Diagnostics (14.2); a name a browser does not know reads as "unsupported". source: MDN
+- **Storage API** (W) — `navigator.storage.estimate()` for used/quota and `persist()` on request only (Diagnostics), never at start. source: MDN
+- **ResizeObserver** (W) — charts draw at their real width (`useElementWidth`). source: MDN
+- **Web Locks + BroadcastChannel** (W) — one session refresh across tabs, sign-out told to every tab (`api/client`). source: MDN
 - **Web Share** (X, no Firefox desktop) — "Share trip link" enhancement; fallback: Async Clipboard copy. source: MDN
 
 ## HTML (37)

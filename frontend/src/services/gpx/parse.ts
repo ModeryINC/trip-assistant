@@ -50,6 +50,16 @@ function number(value: string | null) {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
+/** The server's limits (backend schemas): what passes them is kept, the rest left out. */
+const ELEVATION = { min: -500, max: 9000 };
+const NOTE_MAX = 20_000;
+
+/** An elevation the server accepts, or none (it looks the terrain up itself). */
+function elevation(value: string | null) {
+  const metres = number(value);
+  return metres !== null && metres >= ELEVATION.min && metres <= ELEVATION.max ? metres : null;
+}
+
 function position(el: Element) {
   const lat = number(el.getAttribute('lat'));
   const lng = number(el.getAttribute('lon'));
@@ -69,7 +79,12 @@ function points(elements: Element[]): TrackPoint[] {
     const at = position(el);
     if (!at) continue;
     const ms = time(el);
-    out.push([at.lat, at.lng, number(text(el, 'ele')), ms === null ? null : Math.round(ms / 1000)]);
+    out.push([
+      at.lat,
+      at.lng,
+      elevation(text(el, 'ele')),
+      ms === null ? null : Math.round(ms / 1000),
+    ]);
   }
   return out;
 }
@@ -85,11 +100,12 @@ export function parseGpx(source: string): ParsedGpx {
     const segments = children(trk, 'trkseg')
       .map((seg) => points(children(seg, 'trkpt')))
       .filter((segment) => segment.length);
-    if (segments.length) tracks.push({ name: text(trk, 'name'), segments });
+    // a line needs two points (one alone is not a track the server takes)
+    if (segments.flat().length > 1) tracks.push({ name: text(trk, 'name'), segments });
   }
   for (const rte of children(root, 'rte')) {
     const segment = points(children(rte, 'rtept'));
-    if (segment.length) tracks.push({ name: text(rte, 'name'), segments: [segment] });
+    if (segment.length > 1) tracks.push({ name: text(rte, 'name'), segments: [segment] });
   }
   const waypoints: Waypoint[] = [];
   for (const wpt of children(root, 'wpt')) {
@@ -98,9 +114,9 @@ export function parseGpx(source: string): ParsedGpx {
     const ms = time(wpt);
     waypoints.push({
       name: text(wpt, 'name'),
-      description: text(wpt, 'desc'),
+      description: text(wpt, 'desc')?.slice(0, NOTE_MAX) ?? null,
       ...at,
-      elevation: number(text(wpt, 'ele')),
+      elevation: elevation(text(wpt, 'ele')),
       time: ms === null ? null : new Date(ms).toISOString(),
     });
   }

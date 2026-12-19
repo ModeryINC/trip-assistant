@@ -1,4 +1,5 @@
 import uuid
+from datetime import timedelta
 from typing import Any
 
 import httpx2
@@ -143,3 +144,43 @@ def test_missing_elevations_come_from_open_meteo(engine: Engine) -> None:
         assert filled.elevation_gain_m is not None
         assert filled.updated_at == updated  # the server's addition, not an edit
     assert api.calls == [100, 49]  # the 149 missing, at most 100 places per call
+
+
+def test_elevations_for_old_points_never_overwrite_newer_ones(engine: Engine) -> None:
+    make_session = sessionmaker(engine)
+    with make_session() as db:
+        from app.models import Trip, User
+
+        user = User(email="a@example.com", password_hash="x", display_name="A")
+        db.add(user)
+        db.flush()
+        trip = Trip(owner_id=user.id, title="T")
+        db.add(trip)
+        db.flush()
+        track = GpxTrack(
+            trip_id=trip.id, client_id=uuid.uuid4(), name="D", points=POINTS, distance_m=1
+        )
+        db.add(track)
+        db.commit()
+        track_id = track.id
+    corrected = [[49.5, 22.0, 700.0, None], [49.6, 22.1, 720.0, None]]
+
+    class Slow:
+        """A sync replaces the points while Open-Meteo is still answering."""
+
+        def elevations(self, places: list[tuple[float, float]]) -> list[float]:
+            with make_session() as other:
+                newer = other.get(GpxTrack, track_id)
+                assert newer is not None
+                newer.points = corrected
+                newer.updated_at = newer.updated_at + timedelta(minutes=1)
+                other.commit()
+            return [1.0 for _ in places]
+
+    fill_elevation(make_session, Slow(), [track_id])  # type: ignore[arg-type]
+
+    with make_session() as db:
+        kept = db.get(GpxTrack, track_id)
+        assert kept is not None
+        assert kept.points == corrected
+        assert kept.elevation_filled is False

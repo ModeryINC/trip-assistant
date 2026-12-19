@@ -22,6 +22,10 @@ watch(
   () => sync.photoFailed,
   (failed) => failed && toasts.show(t('sync.photoFailed'), { tone: 'error' }),
 );
+watch(
+  () => sync.refused,
+  (refused) => refused && toasts.show(t('sync.refused'), { tone: 'error' }),
+);
 // Guests on public pages (login, privacy) get no navigation: every destination needs a session.
 const withNav = computed(() => Boolean(session.user) || !route.meta.public);
 

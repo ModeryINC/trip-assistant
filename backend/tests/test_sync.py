@@ -124,3 +124,73 @@ def test_upsert_trip_carries_status_and_visibility(client: TestClient, ala: Head
         "finished",
         "link",
     )
+
+
+def test_clearing_an_entry_field_offline_reaches_the_server(
+    client: TestClient, ala: Headers
+) -> None:
+    trip, entry = str(uuid.uuid4()), str(uuid.uuid4())
+    first = upsert_entry(entry, trip, "Tarnica")
+    first["data"] |= {"body": "Notatka", "accuracy": 8, "altitude": 1346}
+    sync(client, ala, upsert_trip(trip, "Bieszczady"), first)
+
+    cleared = upsert_entry(entry, trip, "Tarnica", "2026-07-01T11:00:00Z")
+    cleared["data"] |= {"body": None, "lat": None, "lng": None, "accuracy": None}
+    cleared["data"] |= {"altitude": None, "weather": None}
+    (result,) = sync(client, ala, cleared)
+
+    assert result["status"] == "applied"
+    trip_id = client.get("/api/trips", headers=ala).json()["items"][0]["id"]
+    (stored,) = client.get(f"/api/trips/{trip_id}/entries", headers=ala).json()["items"]
+    assert stored["body"] is None
+    assert (stored["lat"], stored["lng"], stored["accuracy"]) == (None, None, None)
+    assert stored["altitude"] is None  # the place is gone, and its height with it
+
+
+def test_an_entry_without_altitude_keeps_the_one_the_server_found(
+    client: TestClient, ala: Headers
+) -> None:
+    trip, entry = str(uuid.uuid4()), str(uuid.uuid4())
+    first = upsert_entry(entry, trip, "Tarnica")
+    first["data"] |= {"altitude": 1346}
+    sync(client, ala, upsert_trip(trip, "Bieszczady"), first)
+
+    renamed = upsert_entry(entry, trip, "Tarnica, szczyt", "2026-07-01T11:00:00Z")
+    renamed["data"] |= {"altitude": None, "taken_at": None}
+    sync(client, ala, renamed)
+
+    trip_id = client.get("/api/trips", headers=ala).json()["items"][0]["id"]
+    (stored,) = client.get(f"/api/trips/{trip_id}/entries", headers=ala).json()["items"]
+    assert (stored["title"], stored["altitude"]) == ("Tarnica, szczyt", 1346)
+
+
+def test_a_delete_older_than_the_last_edit_is_skipped(client: TestClient, ala: Headers) -> None:
+    trip, entry, track = str(uuid.uuid4()), str(uuid.uuid4()), str(uuid.uuid4())
+    points = [[49.1, 22.5, None, None], [49.2, 22.6, None, None]]
+    edited = "2026-07-01T11:00:00Z"
+    sync(
+        client,
+        ala,
+        upsert_trip(trip, "Bieszczady", edited),
+        upsert_entry(entry, trip, "Tarnica", edited),
+        {
+            "op": "upsert_track",
+            "client_id": track,
+            "trip_client_id": trip,
+            "updated_at": edited,
+            "data": {"name": "Dzień 1", "points": points, "distance_m": 1000},
+        },
+    )
+    before = "2026-07-01T10:00:00Z"  # deleted offline before the edit above
+    ids = {"trip_client_id": trip, "updated_at": before}
+
+    results = sync(
+        client,
+        ala,
+        {"op": "delete_entry", "client_id": entry, **ids},
+        {"op": "delete_track", "client_id": track, **ids},
+        {"op": "delete_trip", "client_id": trip, "updated_at": before},
+    )
+
+    assert [r["status"] for r in results] == ["skipped", "skipped", "skipped"]
+    assert client.get("/api/trips", headers=ala).json()["total"] == 1

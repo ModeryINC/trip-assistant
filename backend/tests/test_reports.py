@@ -10,9 +10,11 @@ import httpx2
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine
+from sqlalchemy.orm import Session, sessionmaker
 
 from app.config import Settings
 from app.main import create_app
+from app.models import User
 from app.routers import reports
 from app.schemas.reports import Section, Story
 from app.services import ai
@@ -298,3 +300,39 @@ def test_the_writer_exists_only_with_a_key_and_a_model() -> None:
     assert ai.writer_from_settings(None, "m") is None
     assert ai.writer_from_settings("k", None) is None
     assert isinstance(ai.writer_from_settings("k", "m"), ai.Gemini)
+
+
+def test_new_text_for_a_final_report_goes_back_to_a_draft(client: TestClient, ala: Headers) -> None:
+    made = trip(client, ala)
+    token = client.patch(
+        f"/api/trips/{made['id']}", json={"visibility": "link"}, headers=ala
+    ).json()["share_token"]
+    entry(client, ala, made["id"])
+    story = generate(client, ala, made["id"]).json()["report"]
+    final = {"title": story["title"], "sections": story["sections"], "status": "final"}
+    client.put(f"/api/trips/{made['id']}/report", json=final, headers=ala)
+
+    again = generate(client, ala, made["id"], section=0).json()["report"]
+
+    assert again["status"] == "draft"
+    assert client.get(f"/api/shared/{token}").json()["report"] is None
+
+
+def test_two_tabs_racing_for_tokens_each_spend_one(engine: Engine, db: Session) -> None:
+    user = User(email="ala@example.com", password_hash="x", display_name="Ala")
+    user.ai_tokens, user.ai_tokens_at = 1.5, NOW
+    db.add(user)
+    db.commit()
+    with sessionmaker(engine)() as other:
+        mine = db.get(User, user.id)
+        theirs = other.get(User, user.id)
+        assert mine and theirs and mine.ai_tokens == theirs.ai_tokens == 1.5
+
+        assert ai.take_token(other, theirs, NOW) == 0  # the other tab wins the race
+        other.commit()
+        waited = ai.take_token(db, mine, NOW)  # this one read 1.5 before it
+
+    assert waited > 0  # 0.5 left: no report, not a second one from the same token
+    db.commit()
+    db.refresh(user)
+    assert user.ai_tokens == 0.5

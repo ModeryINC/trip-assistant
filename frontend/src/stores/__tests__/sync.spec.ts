@@ -193,6 +193,25 @@ describe('sync store – waking the server', () => {
     expect(api.get.mock.calls.length).toBeGreaterThan(10); // kept knocking for two minutes
   });
 
+  it('tries again on its own after giving up, while changes wait', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+    const { sync, api } = setup();
+    api.get.mockRejectedValue(new Error('down'));
+    const first = await import('@/services/db').then((db) => db.openTripDb('u1'));
+    await import('@/services/sync/queue').then((q) => q.enqueue(first, op('t1')));
+    first.close();
+    await runUntil(sync.start('u1'), 1_000, 5 * 60_000);
+    expect(sync.server).toBe('down');
+
+    api.get.mockResolvedValue({}); // the server is back; nobody touches the app
+    await runUntil(
+      vi.waitFor(() => expect(sync.pending).toBe(0), { timeout: 10 * 60_000, interval: 1_000 }),
+      1_000,
+      10 * 60_000,
+    );
+    expect(api.post).toHaveBeenCalledTimes(1);
+  });
+
   it('does not knock while offline, and does when the network comes back', async () => {
     const { sync, api, events } = setup({ online: false });
     await sync.start('u1');

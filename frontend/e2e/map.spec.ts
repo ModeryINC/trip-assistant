@@ -148,6 +148,7 @@ test('pins settle without motion when reduced motion is asked for', async ({ pag
 test('the map is tall, and a button opens it full screen; Escape leaves it', async ({ page }) => {
   await page.goto('/map');
   const map = page.getByRole('region', { name: 'Mapa wpisów' });
+  await expect(map).toBeVisible(); // the lazy view has rendered: boundingBox does not wait
   const viewport = page.viewportSize()!;
   expect((await map.boundingBox())!.height).toBeGreaterThanOrEqual(viewport.height * 0.6);
 

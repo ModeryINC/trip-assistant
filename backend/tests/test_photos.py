@@ -1,12 +1,15 @@
+import inspect
 import uuid
 from typing import Any
 
 import pytest
+from fastapi.routing import APIRoute
 from fastapi.testclient import TestClient
 
 from app.config import Settings
 from app.db import Base, make_engine
 from app.main import create_app
+from app.routers import auth, community, health, photos, reports, sync, trips
 from tests.fakes import FakeStorage
 
 Headers = dict[str, str]
@@ -136,3 +139,12 @@ def test_upload_without_configured_storage_is_unavailable(settings: Settings) ->
 
     assert response.status_code == 503
     assert response.json()["detail"] == "storage_unavailable"
+
+
+def test_no_endpoint_blocks_the_event_loop() -> None:
+    """Storage (sync httpx) and the database block: an `async def` endpoint would run them on
+    the event loop and stall every other request while a photo uploads."""
+    modules = (health, auth, trips, photos, sync, community, reports)
+    routes = [route for m in modules for route in m.router.routes if isinstance(route, APIRoute)]
+    assert len(routes) > 20
+    assert [route.path for route in routes if inspect.iscoroutinefunction(route.endpoint)] == []

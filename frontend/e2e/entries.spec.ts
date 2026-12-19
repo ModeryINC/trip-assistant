@@ -264,7 +264,20 @@ test('the position can be corrected on the map or typed', async ({ page }) => {
   await picker.getByLabel('Długość (°)').fill('22.65');
   await picker.getByRole('button', { name: 'Użyj tej pozycji' }).click();
   await expect(picker).toBeHidden();
-  await expect(sheet.getByText('49.10000, 22.65000 · Ustawione ręcznie')).toBeVisible();
+  // what the dialogs hold, printed if the position is not there (WebKit, PLAN.md problem 27)
+  const dialogs = async () =>
+    JSON.stringify(
+      await page.locator('dialog').evaluateAll((all) =>
+        all.map((d) => ({
+          open: (d as HTMLDialogElement).open,
+          text: (d as HTMLElement).innerText.replace(/\s+/g, ' ').slice(0, 300),
+        })),
+      ),
+    );
+  await expect(
+    sheet.getByText('49.10000, 22.65000 · Ustawione ręcznie'),
+    await dialogs().catch(String),
+  ).toBeVisible();
 });
 
 test('asking for the position again keeps the form open', async ({ page }) => {

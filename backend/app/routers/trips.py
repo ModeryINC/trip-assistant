@@ -1,7 +1,7 @@
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Query, Request, Response, status
+from fastapi import APIRouter, BackgroundTasks, Query, Request, Response, status
 from sqlalchemy import func, select
 
 from app.deps import CurrentUser, DbSession
@@ -16,6 +16,7 @@ from app.schemas.trips import (
     TripOut,
     TripUpdate,
 )
+from app.services.conditions import enrich
 from app.services.photos import entry_photo_paths, remove_files
 from app.services.trips import (
     apply_visibility,
@@ -119,12 +120,24 @@ def create_entry(
 
 @router.patch("/entries/{entry_id}")
 def update_entry(
-    entry_id: uuid.UUID, data: EntryUpdate, user: CurrentUser, db: DbSession
+    entry_id: uuid.UUID,
+    data: EntryUpdate,
+    user: CurrentUser,
+    db: DbSession,
+    request: Request,
+    background: BackgroundTasks,
 ) -> EntryOut:
     entry = owned_entry(db, user, entry_id)
+    where = (entry.lat, entry.lng)
     for name, value in data.model_dump(exclude_unset=True).items():
         setattr(entry, name, value)
+    moved = (entry.lat, entry.lng) != where and "weather" not in data.model_fields_set
+    if moved:
+        entry.weather = None  # weather of the old place: look it up again, as sync does
     db.commit()
+    source = request.app.state.conditions
+    if moved and entry.lat is not None and source is not None:
+        background.add_task(enrich, request.app.state.sessionmaker, source, [entry.id])
     return EntryOut.model_validate(entry)
 
 

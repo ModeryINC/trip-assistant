@@ -41,7 +41,17 @@ def test_a_shared_trip_opens_without_an_account_with_rounded_places(
     client: TestClient, ala: Headers, visibility: str
 ) -> None:
     shared = trip(client, ala, visibility)
-    made = entry(client, ala, shared["id"], lat=49.07521, lng=22.72617, altitude=1346, accuracy=8)
+    weather = {"temperature_c": 9.0, "weather_code": 3, "elevation_m": 1338}
+    made = entry(
+        client,
+        ala,
+        shared["id"],
+        lat=49.07521,
+        lng=22.72617,
+        altitude=1346,
+        accuracy=8,
+        weather=weather,
+    )
     photo(client, ala, made["id"])
 
     response = client.get(f"/api/shared/{shared['share_token']}")
@@ -54,6 +64,7 @@ def test_a_shared_trip_opens_without_an_account_with_rounded_places(
     (seen,) = body["entries"]
     assert (seen["lat"], seen["lng"]) == (49.08, 22.73)  # about 1 km, as the owner chose
     assert "altitude" not in seen and "accuracy" not in seen
+    assert seen["weather"] == {"temperature_c": 9.0, "weather_code": 3}  # no exact height
     assert seen["photos"][0]["url"].startswith("https://storage.test/")
     assert "tracks" not in body
     assert body["likes"] == 0 and body["liked"] is False

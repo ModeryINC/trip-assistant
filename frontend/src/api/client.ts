@@ -67,7 +67,8 @@ export function createApiClient({
   channel = 'trip-assistant-session',
 }: Options) {
   let accessToken: string | null = null;
-  let refreshing: Promise<User | null> | null = null;
+  /** The running refresh and the session it began in (a newer session does not join it). */
+  let refreshing: { session: number; promise: Promise<User | null> } | null = null;
   /**
    * Bumped whenever the signed-in person may change (sign-in, sign-up, sign-out). A refresh or
    * a retry that started under an older session never installs or uses the new one's token.
@@ -149,15 +150,21 @@ export function createApiClient({
    * which says nothing about the session, so nothing is cleared then.
    */
   function refresh(): Promise<User | null> {
+    if (refreshing?.session === session) return refreshing.promise;
     const started = session;
-    refreshing ??= acrossTabs(() => signIn(cookieCall('/auth/refresh'), started))
+    const promise: Promise<User | null> = acrossTabs(() =>
+      signIn(cookieCall('/auth/refresh'), started),
+    )
       .catch((error: unknown) => {
         if (!isRejection(error)) throw error;
         if (started === session) accessToken = null;
         return null;
       })
-      .finally(() => (refreshing = null));
-    return refreshing;
+      .finally(() => {
+        if (refreshing?.promise === promise) refreshing = null;
+      });
+    refreshing = { session: started, promise };
+    return promise;
   }
 
   async function request<T>(path: string, init: RequestInit = {}): Promise<T> {

@@ -148,3 +148,17 @@ def test_deleting_a_trip_deletes_its_entries(client: TestClient, ala: Headers) -
 
     assert client.delete(f"/api/trips/{trip_id}", headers=ala).status_code == 204
     assert client.get(f"/api/trips/{trip_id}", headers=ala).status_code == 404
+
+
+def test_a_required_field_cannot_be_cleared(client: TestClient, ala: Headers) -> None:
+    trip_id = create_trip(client, ala)["id"]
+    entry_id = create_entry(client, ala, trip_id)["id"]
+
+    for field in ("title", "status", "visibility"):
+        cleared = client.patch(f"/api/trips/{trip_id}", json={field: None}, headers=ala)
+        assert cleared.status_code == 422, (field, cleared.text)
+    for field in ("title", "tags", "taken_at"):
+        cleared = client.patch(f"/api/entries/{entry_id}", json={field: None}, headers=ala)
+        assert cleared.status_code == 422, (field, cleared.text)
+    kept = client.patch(f"/api/trips/{trip_id}", json={"description": None}, headers=ala)
+    assert kept.status_code == 200

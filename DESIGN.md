@@ -67,6 +67,7 @@ Wszystkie kolory w CSS przez `light-dark()`; surowe wartości trzymane osobno (`
 | `--color-link` | `#235230` forest-700 | `#9cc79a` | linki w tekście | 7.95 na surface · 5.08 na bg / 7.25 |
 | `--color-secondary` | `#2e6b3d` forest-600 | `#9cc79a` | tagi, ikony aktywne, hover, przyciski drugorzędne | 5.62 na surface / 7.25 |
 | `--color-route` | `#2e6b3d` | `#2e6b3d` | trasy na mapie (kafelki OSM zawsze jasne) | ≥3 na kafelkach (sprawdzić w fazie 4) |
+| `--color-chart` | `#2f7d3f` | `#5fb365` | jedna seria danych na wykresach analityki (14.1); leśna zieleń marki nie przeszła progu nasycenia walidatora `dataviz` | przechodzi walidator `dataviz` na jasnym i ciemnym tle |
 | `--color-accent` | `#8a5530` copper-700 | `#d49a68` | **tylko** tło głównego CTA danego widoku | 5.39 na surface / 5.65 |
 | `--color-on-accent` | `#ffffff` | `#4a1a0a` | tekst na CTA | 6.14 / 5.97 |
 | `--color-highlight` | `#b37646` copper | `#d49a68` | pinezki, wyróżnienie aktywnego punktu (zawsze z obwódką 2px `--color-surface`) | 3.30 na surface (element graficzny ≥3) |
@@ -251,3 +252,6 @@ Lucide (`@lucide/vue`, tree-shaking), outline, stroke 1.75, rozmiary 16 / 20 / 2
 
 - 2026-12-16 — wersja początkowa po wywiadzie.
 - 2026-12-16 — fokus: `outline-offset` 4px (siatka 4px); ziarno papieru: liczbowy token krycia + `multiply`; zależności narzędziowe w §9.
+- 2026-12-17 — sekcja 13: relacja AI (ekran „Wyprawa zakończona”, edytor, eksport jednego pliku HTML; nazwy pobieranych plików w ASCII).
+- 2026-12-17 — sekcja 14: analityka (kafelki, wykres kolumnowy obsługiwany klawiaturą, lista dystansów; tabele jako alternatywa), token `--color-chart`; diagnostyka (wersje, połączenie, uprawnienia, miejsce, „Wyczyść dane lokalne”); ustawienie jednostek (metryczne / imperialne).
+- 2026-12-19 — sekcja 15: przegląd kodu (`docs/REVIEW.md`); bez zmian wizualnych poza komunikatem „Serwer nie przyjął jednej ze zmian…”, gdy serwer odrzuci zmianę jako błędną.

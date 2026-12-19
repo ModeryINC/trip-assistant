@@ -35,12 +35,14 @@ type Db = IDBPDatabase<TripDb>;
 /**
  * retryAt: when the earliest waiting change may be tried again (null: nothing waits).
  * photoFailed: a photo did not reach the server (it will be tried again, or it was refused).
+ * refused: the server refused a change as invalid; it was set aside (stays on this device).
  */
 interface FlushOutcome {
   sent: number;
   pending: number;
   retryAt: number | null;
   photoFailed: boolean;
+  refused: boolean;
 }
 
 const BATCH = 200; // backend: SyncRequest.operations max_length
@@ -105,6 +107,8 @@ export function createSyncEngine({
   now?: () => number;
 }) {
   let flushing: Promise<FlushOutcome> | null = null;
+  let next: Promise<FlushOutcome> | null = null; // asked for while one ran
+  let nextForce = false;
 
   async function retryLater(items: QueueItem[]) {
     const tx = db.transaction('queue', 'readwrite');
@@ -197,25 +201,55 @@ export function createSyncEngine({
     await tx.done;
   }
 
+  /** Takes a change the server will never accept out of the queue (it stays on the device). */
+  async function setAside(item: QueueItem) {
+    const tx = db.transaction('queue', 'readwrite');
+    const stored = await tx.store.get(item.seq!);
+    if (stored && same(stored.operation, item.operation)) await tx.store.delete(item.seq!);
+    await tx.done;
+    console.warn('sync: the server refused a change', item.operation.op, item.operation.client_id);
+  }
+
   async function run(force: boolean) {
     let sent = 0;
+    let refused = false;
+    // each change goes at most once a flush; a newer one for the same record still goes
+    const tried = new Map<number, SyncOperation>();
+    const fresh = (item: QueueItem) => {
+      const sent = tried.get(item.seq!);
+      return !sent || !same(sent, item.operation);
+    };
+    let alone: QueueItem[] = []; // a refused request, sent again one change at a time
     for (;;) {
-      const due = (await db.getAll('queue')).filter((item) => force || item.next_at <= now());
-      if (due.length === 0) break;
-      const batch = take(due);
+      let batch: QueueItem[];
+      if (alone.length) batch = [alone.shift()!];
+      else {
+        const due = (await db.getAll('queue')).filter(
+          (item) => fresh(item) && (force || item.next_at <= now()),
+        );
+        if (due.length === 0) break;
+        batch = take(due);
+        for (const item of batch) tried.set(item.seq!, item.operation);
+      }
       let results: SyncResult[];
       try {
         ({ results } = (await api.post('/sync', {
           operations: batch.map((item) => item.operation),
         })) as { results: SyncResult[] });
-      } catch {
-        await retryLater(batch); // offline, server down, session over: all wait
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 422) {
+          // one bad change fails the whole request: find it, and let the others through
+          if (batch.length > 1) alone = batch;
+          else await setAside(batch[0]!);
+          refused ||= batch.length === 1;
+          continue;
+        }
+        await retryLater([...batch, ...alone]); // offline, server down, session over: all wait
         break;
       }
       const { done, again } = await settle(batch, results);
       sent += done;
       await retryLater(again);
-      if (batch.length === due.length) break;
     }
     const photos = await sendPhotos();
     sent += photos.sent;
@@ -228,16 +262,28 @@ export function createSyncEngine({
       pending: await pendingCount(db),
       retryAt,
       photoFailed: photos.failed || photos.refused,
+      refused,
     };
   }
 
   /**
    * Sends what is due (force: everything, e.g. the user pressed the button); one flush at
-   * a time (callers share the running one).
+   * a time. A call while one runs gets one more run after it: a change made during the
+   * running one may have missed its last look at the queue.
    */
-  function flush({ force = false } = {}) {
-    flushing ??= run(force).finally(() => (flushing = null));
-    return flushing;
+  function flush({ force = false } = {}): Promise<FlushOutcome> {
+    if (!flushing) {
+      flushing = run(force).finally(() => (flushing = null));
+      return flushing;
+    }
+    nextForce ||= force;
+    next ??= flushing.then(() => {
+      const forced = nextForce;
+      next = null;
+      nextForce = false;
+      return flush({ force: forced });
+    });
+    return next;
   }
 
   return { flush };
